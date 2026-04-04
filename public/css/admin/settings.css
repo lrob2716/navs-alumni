@@ -1,0 +1,188 @@
+/* ══════════════════════════
+   SETTINGS PAGE STYLES
+══════════════════════════ */
+
+/* ── Flash Alerts ── */
+.set-alert {
+  display: flex; align-items: center; gap: 9px;
+  padding: 13px 18px; border-radius: 12px;
+  font-size: 13px; font-weight: 600;
+  margin-bottom: 22px;
+  animation: fadeUp .4s ease both;
+}
+.set-alert-success {
+  background: rgba(22,163,74,.10); color: #15803d;
+  border: 1px solid rgba(22,163,74,.22);
+}
+.set-alert-error {
+  background: rgba(155,28,28,.09); color: var(--primary);
+  border: 1px solid rgba(155,28,28,.22);
+}
+
+/* ── Tabs ── */
+.set-tabs {
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 22px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 6px;
+  width: fit-content;
+  box-shadow: var(--shadow-sm);
+}
+
+.set-tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 20px; border-radius: 10px;
+  font-size: 13px; font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer; border: none;
+  background: transparent; color: var(--muted);
+  transition: var(--transition);
+}
+.set-tab:hover { color: var(--text); background: var(--surface2); }
+.set-tab.active {
+  background: linear-gradient(135deg, var(--primary), var(--gold));
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(155,28,28,.28);
+}
+.set-tab i { font-size: 13px; }
+
+/* ── Section visibility ── */
+.set-section { display: none; }
+.set-section.active { display: block; }
+
+/* ── Panel body ── */
+.set-body {
+  padding: 26px 28px 28px;
+}
+
+.set-desc {
+  font-size: 13px; color: var(--muted); margin-bottom: 22px; font-weight: 400;
+}
+
+/* ── Form rows ── */
+.set-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+  margin-bottom: 18px;
+}
+@media (max-width: 700px) {
+  .set-row { grid-template-columns: 1fr; }
+}
+
+.set-group {
+  display: flex; flex-direction: column; gap: 7px;
+  margin-bottom: 18px;
+}
+.set-group:last-child { margin-bottom: 0; }
+
+.set-label {
+  font-size: 12px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted);
+}
+
+.set-input {
+  width: 100%; height: 46px;
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 0 15px;
+  color: var(--text); font-size: 13.5px;
+  font-family: 'Inter', sans-serif;
+  outline: none; appearance: none;
+  transition: border-color .28s, box-shadow .28s, background .28s;
+}
+.set-input:focus {
+  border-color: rgba(155,28,28,.40);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(155,28,28,.07);
+}
+.set-textarea {
+  height: 110px; padding: 13px 15px;
+  resize: vertical; line-height: 1.65;
+}
+
+/* ── Password wrap ── */
+.set-pass-wrap { position: relative; }
+.set-pass-wrap .set-input { padding-right: 46px; }
+.set-eye {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer;
+  color: var(--muted); font-size: 14px;
+  transition: color var(--transition);
+}
+.set-eye:hover { color: var(--primary); }
+
+/* ── Checkboxes ── */
+.set-checks {
+  display: flex; flex-direction: column; gap: 14px;
+}
+.set-check-label {
+  display: flex; align-items: flex-start; gap: 14px;
+  cursor: pointer;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+}
+.set-check-label:hover {
+  border-color: rgba(155,28,28,.22);
+  background: rgba(155,28,28,.025);
+  box-shadow: var(--shadow-sm);
+}
+.set-checkbox { display: none; }
+.set-check-custom {
+  width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0; margin-top: 2px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  display: grid; place-items: center;
+  transition: border-color var(--transition), background var(--transition);
+  position: relative;
+}
+.set-check-custom::after {
+  content: '';
+  width: 5px; height: 9px;
+  border: 2px solid #fff; border-top: none; border-left: none;
+  transform: rotate(45deg) scale(0);
+  transition: transform .2s ease;
+  margin-top: -2px;
+}
+.set-checkbox:checked + .set-check-custom {
+  background: linear-gradient(135deg, var(--primary), var(--gold));
+  border-color: transparent;
+}
+.set-checkbox:checked + .set-check-custom::after { transform: rotate(45deg) scale(1); }
+
+.set-check-text { display: flex; flex-direction: column; gap: 3px; }
+.set-check-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.set-check-sub   { font-size: 12px; color: var(--muted); }
+
+/* ── Form footer ── */
+.set-footer {
+  display: flex; justify-content: flex-end; gap: 12px;
+  margin-top: 24px;
+}
+.set-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 26px; border-radius: 12px;
+  font-size: 13.5px; font-weight: 700;
+  font-family: 'Inter', sans-serif; cursor: pointer; border: none;
+  transition: transform .20s, box-shadow .22s;
+}
+.set-btn:hover  { transform: translateY(-2px); }
+.set-btn:active { transform: translateY(0); }
+
+.set-btn-cancel {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1.5px solid var(--border) !important;
+}
+.set-btn-cancel:hover { border-color: rgba(155,28,28,.25) !important; }
+
+.set-btn-save {
+  background: linear-gradient(135deg, #16a34a, #22c55e);
+  color: #fff;
+  box-shadow: 0 6px 22px rgba(22,163,74,.30);
+}
+.set-btn-save:hover { box-shadow: 0 10px 30px rgba(22,163,74,.42); }

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NAVS Alumni – Login</title>
+  <link rel="stylesheet" href="{{ asset('css/login.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+
+<!-- ─── BACKGROUND ─── -->
+<div class="bg-animation">
+  <div class="aurora"></div>
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+  <div class="blob blob4"></div>
+  <div class="blob blob5"></div>
+  <canvas id="rainCanvas"></canvas>
+</div>
+
+<!-- ─── LOADER ─── -->
+<div class="loader-overlay" id="loaderOverlay">
+  <div class="loader-content">
+    <div class="loader-ring-wrap">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="loader-logo">
+        <img src="{{ asset('images/navslogo.png') }}" alt="NAVS Logo"/>
+      </div>
+    </div>
+    <p class="loader-text">
+      Authenticating<span class="dots"><span>.</span><span>.</span><span>.</span></span>
+    </p>
+  </div>
+</div>
+
+<!-- ─── LOGIN CARD ─── -->
+<div class="login-wrapper login-page">
+  <div class="login-card">
+
+    <div class="card-banner">
+      <div class="banner-shimmer"></div>
+      <div class="logo-wrap">
+        <div class="logo-ring-outer"></div>
+        <div class="logo-ring-inner"></div>
+        <img src="{{ asset('images/navslogo.png') }}" alt="NAVS Logo" class="logo-img"/>
+      </div>
+      <h1 class="brand-title">NAVS Alumni</h1>
+      <p class="brand-sub">Admin Portal</p>
+      <div class="banner-dots">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <div class="card-body">
+
+      @if(session('success'))
+        <div class="alert-error"
+          style="background:rgba(22,163,74,.10);border-color:rgba(22,163,74,.30);color:#15803d;">
+          <i class="fa fa-circle-check"></i> {{ session('success') }}
+        </div>
+      @endif
+
+      @if($errors->any())
+        <div class="alert-error">
+          <i class="fa fa-circle-exclamation"></i>
+          {{ $errors->first() }}
+        </div>
+      @endif
+
+      <form id="loginForm" method="POST" action="{{ route('login') }}">
+        @csrf
+
+        <div class="field-group">
+          <label class="field-label">
+            <span class="lbl-dot"></span> Username or Email
+          </label>
+          <div class="input-wrap">
+            <i class="fa fa-user input-icon"></i>
+            <input type="text" name="email" class="field-input"
+              placeholder="Enter your email address"
+              value="{{ old('email') }}" required autocomplete="off"/>
+            <div class="input-glow-bar"></div>
+          </div>
+        </div>
+
+        <div class="field-divider"><span>secure login</span></div>
+
+        <div class="field-group">
+          <label class="field-label">
+            <span class="lbl-dot" style="background:var(--green)"></span> Password
+          </label>
+          <div class="input-wrap">
+            <i class="fa fa-lock input-icon"></i>
+            <input type="password" name="password" id="passwordInput"
+              class="field-input" placeholder="Enter your password" required/>
+            <button type="button" class="toggle-pass" id="togglePass">
+              <i class="fa fa-eye" id="eyeIcon"></i>
+            </button>
+            <div class="input-glow-bar"></div>
+          </div>
+        </div>
+
+        <div class="remember-row">
+          <label class="remember-label">
+            <input type="checkbox" name="remember" class="remember-check"/>
+            <span class="check-custom"></span>
+            <span>Remember me</span>
+          </label>
+          <a href="#" class="forgot-link">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn-login" id="loginBtn">
+          <span class="btn-text">Sign In</span>
+          <i class="fa fa-arrow-right btn-icon"></i>
+          <div class="btn-shimmer"></div>
+        </button>
+        <div class="btn-accent"></div>
+
+      </form>
+
+      <!-- ─── Register prompt ─── -->
+      <div class="login-divider">
+        <span>or</span>
+      </div>
+
+      <a href="{{ route('register') }}" class="btn-register">
+        <i class="fa fa-user-plus"></i>
+        <span>Create Alumni Account</span>
+      </a>
+
+      <div class="login-footer">
+        <div class="footer-badges">
+          <span class="fbadge fbadge-red"><i class="fa fa-shield-halved"></i> Secure</span>
+          <span class="fbadge fbadge-green"><i class="fa fa-circle-check"></i> Verified</span>
+        </div>
+        Northern Antique Vocational School &copy; {{ date('Y') }}
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="{{ asset('js/login.js') }}"></script>
+</body>
+</html>
