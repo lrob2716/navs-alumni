@@ -20,10 +20,14 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        // Share live counts to ALL admin blade views
         View::composer('admin.*', function ($view) {
-            $view->with('pendingCount', AlumniRequest::where('status', 'pending')->count());
-            $view->with('chatUnread',   Message::where('sender_role', 'alumnus')->where('is_read', false)->count());
+            try {
+                $view->with('pendingCount', AlumniRequest::where('status', 'pending')->count());
+                $view->with('chatUnread', Message::where('sender_role', 'alumnus')->where('is_read', false)->count());
+            } catch (\Exception $e) {
+                $view->with('pendingCount', 0);
+                $view->with('chatUnread', 0);
+            }
         });
     }
 }
