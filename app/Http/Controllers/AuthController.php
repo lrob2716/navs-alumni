@@ -28,12 +28,11 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            // Redirect by role
             $user = Auth::user();
             if ($user->role === 'admin') {
-                return redirect()->intended(route('dashboard'));
+                return redirect(route('dashboard'));
             }
-            return redirect()->intended(route('alumnus.dashboard'));
+            return redirect(route('alumnus.dashboard'));
         }
 
         return back()->withErrors([
