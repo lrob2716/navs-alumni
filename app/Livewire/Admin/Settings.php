@@ -1,7 +1,5 @@
 <?php
-// ═══════════════════════════════════════
-// app/Livewire/Admin/Settings.php
-// ═══════════════════════════════════════
+// ── app/Livewire/Admin/Settings.php ────────────────────────
 namespace App\Livewire\Admin;
 
 use Livewire\Component;
@@ -13,7 +11,7 @@ class Settings extends Component
     {
         $settings = Setting::allAsArray();
 
-        return view('livewire.admin.settings', compact('settings'))
+        return view('components.admin.settings', compact('settings'))
             ->layout('layouts.app', ['pageTitle' => 'System Settings']);
     }
 }

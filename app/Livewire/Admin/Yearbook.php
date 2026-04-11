@@ -1,7 +1,5 @@
 <?php
-// ═══════════════════════════════════════
-// app/Livewire/Admin/Yearbook.php
-// ═══════════════════════════════════════
+// ── app/Livewire/Admin/Yearbook.php ────────────────────────
 namespace App\Livewire\Admin;
 
 use Livewire\Component;
@@ -26,7 +24,7 @@ class Yearbook extends Component
         $latestBatch    = YearbookModel::max('batch_year') ?? date('Y');
         $totalDownloads = YearbookModel::sum('downloads');
 
-        return view('livewire.admin.yearbook', compact(
+        return view('components.admin.yearbook', compact(
             'yearbooks', 'totalFiles', 'totalSizeMB', 'latestBatch', 'totalDownloads'
         ))->layout('layouts.app', ['pageTitle' => 'Yearbook Files']);
     }

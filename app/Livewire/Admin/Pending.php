@@ -1,7 +1,5 @@
 <?php
-// ═══════════════════════════════════════
-// app/Livewire/Admin/Pending.php
-// ═══════════════════════════════════════
+// ── app/Livewire/Admin/Pending.php ─────────────────────────
 namespace App\Livewire\Admin;
 
 use Livewire\Component;
@@ -25,7 +23,7 @@ class Pending extends Component
         $approvedCount = collect($requests)->where('status', 'approved')->count();
         $rejectedCount = collect($requests)->where('status', 'rejected')->count();
 
-        return view('livewire.admin.pending', compact(
+        return view('components.admin.pending', compact(
             'requests', 'pendingCount', 'approvedCount', 'rejectedCount'
         ))->layout('layouts.app', ['pageTitle' => 'Pending Requests']);
     }

@@ -8,10 +8,36 @@
   <link rel="stylesheet" href="{{ asset('css/register.css') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017.esm.js"></script>
+  <style>
+    #rainCanvas,
+    .bg-animation,
+    .blob { pointer-events: none !important; }
+    .login-wrapper { position: relative; z-index: 10; }
+    .card-body { position: relative; z-index: 10; }
+    .toggle-pass {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: rgba(26,26,26,.40);
+      font-size: 14px;
+      z-index: 20;
+      padding: 6px 8px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+    .toggle-pass:hover { color: #9b1c1c; }
+    .reg-btn-row { position: relative; z-index: 10; }
+    .reg-btn-row .btn-login,
+    .reg-btn-row .reg-btn-back { position: relative; z-index: 10; cursor: pointer; }
+  </style>
 </head>
 <body>
 
-<!-- BACKGROUND -->
 <div class="bg-animation">
   <div class="aurora"></div>
   <div class="blob blob1"></div>
@@ -19,14 +45,12 @@
   <div class="blob blob3"></div>
   <div class="blob blob4"></div>
   <div class="blob blob5"></div>
-  <canvas id="rainCanvas" style="pointer-events:none;position:fixed;inset:0;z-index:1;"></canvas>
+  <canvas id="rainCanvas"></canvas>
 </div>
 
-<!-- WRAPPER -->
-<div class="login-wrapper" style="position:relative;z-index:10;">
+<div class="login-wrapper">
   <div class="login-card reg-card">
 
-    <!-- Banner -->
     <div class="card-banner">
       <div class="banner-shimmer"></div>
       <div class="logo-wrap">
@@ -41,7 +65,6 @@
       </div>
     </div>
 
-    <!-- Body -->
     <div class="card-body">
 
       @if(session('success'))
@@ -59,7 +82,6 @@
       <form id="registerForm" method="POST" action="{{ route('register') }}" data-turbo="false">
         @csrf
 
-        <!-- Step Indicator -->
         <div class="reg-steps">
           <div class="reg-step active" id="step1Dot">
             <span>1</span><small>Account</small>
@@ -74,7 +96,7 @@
           </div>
         </div>
 
-        <!-- STEP 1: Account -->
+        <!-- STEP 1 -->
         <div class="reg-step-content active" id="regStep1">
           <p class="reg-step-title">Account Information</p>
 
@@ -90,7 +112,9 @@
           </div>
 
           <div class="field-group">
-            <label class="field-label"><span class="lbl-dot" style="background:#c8960c"></span> Email Address</label>
+            <label class="field-label">
+              <span class="lbl-dot" style="background:#c8960c"></span> Email Address
+            </label>
             <div class="input-wrap">
               <i class="fa fa-envelope input-icon"></i>
               <input type="email" name="email" class="field-input"
@@ -101,15 +125,14 @@
           </div>
 
           <div class="field-group">
-            <label class="field-label"><span class="lbl-dot" style="background:#1a5c2a"></span> Password</label>
-            <div class="input-wrap" style="position:relative;">
+            <label class="field-label">
+              <span class="lbl-dot" style="background:#1a5c2a"></span> Password
+            </label>
+            <div class="input-wrap">
               <i class="fa fa-lock input-icon"></i>
               <input type="password" name="password" id="regPassword"
                 class="field-input" placeholder="At least 8 characters"/>
-              <button type="button" id="toggleRegPass"
-                style="position:absolute;right:12px;top:50%;transform:translateY(-50%);
-                       background:none;border:none;cursor:pointer;color:rgba(26,26,26,.40);
-                       font-size:14px;z-index:10;padding:4px 6px;line-height:1;">
+              <button type="button" class="toggle-pass" id="toggleRegPass">
                 <i class="fa fa-eye" id="regEyeIcon"></i>
               </button>
               <div class="input-glow-bar"></div>
@@ -121,7 +144,9 @@
           </div>
 
           <div class="field-group">
-            <label class="field-label"><span class="lbl-dot" style="background:#7c3aed"></span> Confirm Password</label>
+            <label class="field-label">
+              <span class="lbl-dot" style="background:#7c3aed"></span> Confirm Password
+            </label>
             <div class="input-wrap">
               <i class="fa fa-lock input-icon"></i>
               <input type="password" name="password_confirmation" id="regConfirm"
@@ -136,7 +161,7 @@
               <i class="fa fa-arrow-left" style="font-size:12px;"></i>
               <span>Back</span>
             </a>
-            <button type="button" class="btn-login" style="flex:2;position:relative;z-index:5;" onclick="goStep(2)">
+            <button type="button" class="btn-login" style="flex:2" onclick="goStep(2)">
               <span class="btn-text">Next</span>
               <i class="fa fa-arrow-right btn-icon"></i>
               <div class="btn-shimmer"></div>
@@ -144,7 +169,7 @@
           </div>
         </div>
 
-        <!-- STEP 2: Education -->
+        <!-- STEP 2 -->
         <div class="reg-step-content" id="regStep2">
           <p class="reg-step-title">Education Details</p>
 
@@ -163,7 +188,9 @@
           </div>
 
           <div class="field-group">
-            <label class="field-label"><span class="lbl-dot" style="background:#c8960c"></span> Year Graduated</label>
+            <label class="field-label">
+              <span class="lbl-dot" style="background:#c8960c"></span> Year Graduated
+            </label>
             <div class="input-wrap">
               <i class="fa fa-calendar input-icon"></i>
               <input type="number" name="year_graduated" class="field-input"
@@ -176,7 +203,8 @@
           <div class="field-group">
             <label class="field-label">
               <span class="lbl-dot" style="background:#1a5c2a"></span>
-              Student ID <span style="opacity:.50;font-weight:400;text-transform:none;letter-spacing:0">(optional)</span>
+              Student ID
+              <span style="opacity:.50;font-weight:400;text-transform:none;letter-spacing:0">(optional)</span>
             </label>
             <div class="input-wrap">
               <i class="fa fa-id-card input-icon"></i>
@@ -188,12 +216,11 @@
           </div>
 
           <div class="reg-btn-row">
-            <button type="button" class="btn-login reg-btn-back" onclick="goStep(1)"
-              style="position:relative;z-index:5;">
+            <button type="button" class="btn-login reg-btn-back" onclick="goStep(1)">
               <i class="fa fa-arrow-left" style="font-size:12px;margin-right:4px;"></i>
               <span>Back</span>
             </button>
-            <button type="button" class="btn-login" style="flex:2;position:relative;z-index:5;" onclick="goStep(3)">
+            <button type="button" class="btn-login" style="flex:2" onclick="goStep(3)">
               <span class="btn-text">Next</span>
               <i class="fa fa-arrow-right btn-icon"></i>
               <div class="btn-shimmer"></div>
@@ -201,7 +228,7 @@
           </div>
         </div>
 
-        <!-- STEP 3: Confirm -->
+        <!-- STEP 3 -->
         <div class="reg-step-content" id="regStep3">
           <p class="reg-step-title">Confirm &amp; Submit</p>
 
@@ -230,12 +257,11 @@
           </p>
 
           <div class="reg-btn-row">
-            <button type="button" class="btn-login reg-btn-back" onclick="goStep(2)"
-              style="position:relative;z-index:5;">
+            <button type="button" class="btn-login reg-btn-back" onclick="goStep(2)">
               <i class="fa fa-arrow-left" style="font-size:12px;margin-right:4px;"></i>
               <span>Back</span>
             </button>
-            <button type="submit" class="btn-login" style="flex:2;position:relative;z-index:5;">
+            <button type="submit" class="btn-login" style="flex:2">
               <span class="btn-text">Create Account</span>
               <i class="fa fa-check btn-icon"></i>
               <div class="btn-shimmer"></div>

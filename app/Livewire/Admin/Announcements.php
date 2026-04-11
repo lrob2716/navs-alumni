@@ -1,7 +1,5 @@
 <?php
-// ═══════════════════════════════════════
-// app/Livewire/Admin/Announcements.php
-// ═══════════════════════════════════════
+// ── app/Livewire/Admin/Announcements.php ───────────────────
 namespace App\Livewire\Admin;
 
 use Livewire\Component;
@@ -24,7 +22,7 @@ class Announcements extends Component
         $publishedCount = collect($announcements)->where('status', 'published')->count();
         $draftCount     = collect($announcements)->where('status', 'draft')->count();
 
-        return view('livewire.admin.announcements', compact(
+        return view('components.admin.announcements', compact(
             'announcements', 'totalCount', 'publishedCount', 'draftCount'
         ))->layout('layouts.app', ['pageTitle' => 'Announcements']);
     }

@@ -1,7 +1,5 @@
 <?php
-// ═══════════════════════════════════════
-// app/Livewire/Admin/Strands.php
-// ═══════════════════════════════════════
+// ── app/Livewire/Admin/Strands.php ─────────────────────────
 namespace App\Livewire\Admin;
 
 use Livewire\Component;
@@ -24,9 +22,11 @@ class Strands extends Component
         $totalGraduates = collect($strands)->sum('graduates');
         $topStrand      = collect($strands)->sortByDesc('graduates')->first();
         $avgGraduates   = $totalStrands > 0 ? round($totalGraduates / $totalStrands) : 0;
+        $maxGraduates   = $topStrand['graduates'] ?? 1;
 
-        return view('livewire.admin.strands', compact(
-            'strands', 'totalStrands', 'totalGraduates', 'topStrand', 'avgGraduates'
+        return view('components.admin.strands', compact(
+            'strands', 'totalStrands', 'totalGraduates',
+            'topStrand', 'avgGraduates', 'maxGraduates'
         ))->layout('layouts.app', ['pageTitle' => 'Academic Strands']);
     }
 }

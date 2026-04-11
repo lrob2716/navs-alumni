@@ -1,16 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>NAVS Alumni – Login</title>
   <link rel="stylesheet" href="{{ asset('css/login.css') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017.esm.js"></script>
+  <style>
+    #rainCanvas,
+    .bg-animation,
+    .blob { pointer-events: none !important; }
+    .login-wrapper { position: relative; z-index: 10; }
+    .card-body { position: relative; z-index: 10; }
+    .toggle-pass {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: rgba(26,26,26,.40);
+      font-size: 14px;
+      z-index: 20;
+      padding: 6px 8px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+    .toggle-pass:hover { color: #9b1c1c; }
+  </style>
 </head>
 <body>
 
-<!-- BACKGROUND -->
 <div class="bg-animation">
   <div class="aurora"></div>
   <div class="blob blob1"></div>
@@ -18,10 +41,9 @@
   <div class="blob blob3"></div>
   <div class="blob blob4"></div>
   <div class="blob blob5"></div>
-  <canvas id="rainCanvas" style="pointer-events:none;position:fixed;inset:0;z-index:1;"></canvas>
+  <canvas id="rainCanvas"></canvas>
 </div>
 
-<!-- LOADER -->
 <div class="loader-overlay" id="loaderOverlay">
   <div class="loader-content">
     <div class="loader-ring-wrap">
@@ -38,8 +60,7 @@
   </div>
 </div>
 
-<!-- LOGIN CARD -->
-<div class="login-wrapper login-page" style="position:relative;z-index:10;">
+<div class="login-wrapper login-page">
   <div class="login-card">
 
     <div class="card-banner">
@@ -67,8 +88,7 @@
 
       @if($errors->any())
         <div class="alert-error">
-          <i class="fa fa-circle-exclamation"></i>
-          {{ $errors->first() }}
+          <i class="fa fa-circle-exclamation"></i> {{ $errors->first() }}
         </div>
       @endif
 
@@ -94,14 +114,11 @@
           <label class="field-label">
             <span class="lbl-dot" style="background:var(--green)"></span> Password
           </label>
-          <div class="input-wrap" style="position:relative;">
+          <div class="input-wrap">
             <i class="fa fa-lock input-icon"></i>
             <input type="password" name="password" id="passwordInput"
               class="field-input" placeholder="Enter your password" required/>
-            <button type="button" id="togglePass"
-              style="position:absolute;right:12px;top:50%;transform:translateY(-50%);
-                     background:none;border:none;cursor:pointer;color:rgba(26,26,26,.40);
-                     font-size:14px;z-index:10;padding:4px 6px;line-height:1;">
+            <button type="button" class="toggle-pass" id="togglePass">
               <i class="fa fa-eye" id="eyeIcon"></i>
             </button>
             <div class="input-glow-bar"></div>
@@ -126,9 +143,7 @@
 
       </form>
 
-      <div class="login-divider">
-        <span>or</span>
-      </div>
+      <div class="login-divider"><span>or</span></div>
 
       <a href="{{ route('register') }}" class="btn-register">
         <i class="fa fa-user-plus"></i>

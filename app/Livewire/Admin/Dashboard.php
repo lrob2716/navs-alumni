@@ -31,7 +31,7 @@ class Dashboard extends Component
                 },
             ])->toArray();
 
-        return view('livewire.admin.dashboard', compact(
+        return view('components.admin.dashboard', compact(
             'totalAlumni', 'totalStrands',
             'pendingCount', 'totalYearbooks',
             'recentActivities'

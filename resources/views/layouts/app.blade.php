@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>NAVS Alumni – Admin Portal</title>
+  <title>NAVS Alumni – {{ $pageTitle ?? 'Admin Portal' }}</title>
   <link rel="stylesheet" href="{{ asset('css/admin/dashboard.css') }}">
-  @livewireStyles
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   @stack('styles')
+  @livewireStyles
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017.esm.js"></script>
 </head>
 <body>
 
-<!-- SIDEBAR -->
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sb-logo-wrap">
@@ -97,7 +97,6 @@
   </div>
 </aside>
 
-<!-- MAIN -->
 <div class="main-wrap">
 
   <header class="topbar">
@@ -108,7 +107,7 @@
       <nav class="breadcrumb">
         <span class="bc-home"><i class="fa fa-house"></i> Admin</span>
         <i class="fa fa-chevron-right bc-sep"></i>
-        <span class="bc-current" id="bcCurrent">{{ $pageTitle ?? 'Dashboard' }}</span>
+        <span class="bc-current">{{ $pageTitle ?? 'Dashboard' }}</span>
       </nav>
     </div>
     <div class="topbar-center">
@@ -138,14 +137,12 @@
     </div>
   </header>
 
-  <!-- PAGE CONTENT — each Livewire page renders here -->
   <main class="content">
     {{ $slot }}
   </main>
 
 </div>
 
-<!-- Chat FAB -->
 <a href="{{ route('admin.chat.index') }}" class="chat-fab" style="text-decoration:none;">
   <i class="fa fa-comment"></i>
   @if(($chatUnread ?? 0) > 0)

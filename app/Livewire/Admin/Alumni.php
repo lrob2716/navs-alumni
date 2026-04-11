@@ -1,7 +1,5 @@
 <?php
-// ═══════════════════════════════════════
-// app/Livewire/Admin/Alumni.php
-// ═══════════════════════════════════════
+// ── app/Livewire/Admin/Alumni.php ──────────────────────────
 namespace App\Livewire\Admin;
 
 use Livewire\Component;
@@ -27,7 +25,7 @@ class Alumni extends Component
         $strandCount    = collect($alumni)->pluck('strand')->unique()->count();
         $batch2023Count = collect($alumni)->where('year', '2023')->count();
 
-        return view('livewire.admin.alumni', compact(
+        return view('components.admin.alumni', compact(
             'alumni', 'totalCount', 'verifiedCount',
             'strandCount', 'batch2023Count'
         ))->layout('layouts.app', ['pageTitle' => 'Alumni Records']);
