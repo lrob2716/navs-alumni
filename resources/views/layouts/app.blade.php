@@ -6,8 +6,8 @@
   <title>NAVS Alumni – Admin Portal</title>
   <link rel="stylesheet" href="{{ asset('css/admin/dashboard.css') }}">
   @livewireStyles
-  @stack('styles')
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  @stack('styles')
 </head>
 <body>
 

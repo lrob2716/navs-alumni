@@ -1,13 +1,198 @@
 <?php
 
 use Livewire\Component;
+use App\Models\Setting;
 
 new class extends Component
 {
-    //
+    public function render()
+    {
+        $settings = Setting::allAsArray();
+
+        return view('components.admin.settings', compact('settings'))
+            ->layout('layouts.app', ['pageTitle' => 'System Settings']);
+    }
 };
 ?>
 
 <div>
-    {{-- I have not failed. I've just found 10,000 ways that won't work. - Thomas Edison --}}
+    <div class="page-header">
+        <div class="page-title-wrap">
+            <h1 class="page-title">System Settings</h1>
+            <p class="page-subtitle">Configure system preferences and account security.</p>
+        </div>
+    </div>
+
+    @if(session('success'))
+        <div class="set-alert set-alert-success">
+            <i class="fa fa-circle-check"></i> {{ session('success') }}
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="set-alert set-alert-error">
+            <i class="fa fa-circle-exclamation"></i> {{ session('error') }}
+        </div>
+    @endif
+
+    <form method="POST" action="{{ route('settings.update') }}" id="settingsForm">
+        @csrf @method('PUT')
+
+        <div class="set-tabs">
+            <button type="button" class="set-tab active" data-tab="general">
+                <i class="fa fa-sliders"></i> General
+            </button>
+            <button type="button" class="set-tab" data-tab="notifications">
+                <i class="fa fa-bell"></i> Notifications
+            </button>
+            <button type="button" class="set-tab" data-tab="security">
+                <i class="fa fa-shield-halved"></i> Security
+            </button>
+        </div>
+
+        <div class="set-section active" id="tab-general">
+            <div class="panel" style="--delay:.10s">
+                <div class="panel-header">
+                    <h2 class="panel-title"><i class="fa fa-sliders"></i> General Settings</h2>
+                </div>
+                <div class="set-body">
+                    <div class="set-row">
+                        <div class="set-group">
+                            <label class="set-label">School Name</label>
+                            <input type="text" name="school_name" class="set-input"
+                                value="{{ old('school_name', $settings['school_name'] ?? 'Northern Antique Vocational School') }}"
+                                placeholder="Enter school name"/>
+                        </div>
+                        <div class="set-group">
+                            <label class="set-label">System Name</label>
+                            <input type="text" name="system_name" class="set-input"
+                                value="{{ old('system_name', $settings['system_name'] ?? 'NAVS Alumni System') }}"
+                                placeholder="Enter system name"/>
+                        </div>
+                    </div>
+                    <div class="set-row">
+                        <div class="set-group">
+                            <label class="set-label">Admin Email</label>
+                            <input type="email" name="admin_email" class="set-input"
+                                value="{{ old('admin_email', $settings['admin_email'] ?? 'admin@navs.edu.ph') }}"
+                                placeholder="Enter admin email"/>
+                        </div>
+                        <div class="set-group">
+                            <label class="set-label">Contact Number</label>
+                            <input type="text" name="contact_number" class="set-input"
+                                value="{{ old('contact_number', $settings['contact_number'] ?? '') }}"
+                                placeholder="+63 XXX XXX XXXX"/>
+                        </div>
+                    </div>
+                    <div class="set-group">
+                        <label class="set-label">School Address</label>
+                        <textarea name="school_address" class="set-input set-textarea"
+                            placeholder="Enter school address">{{ old('school_address', $settings['school_address'] ?? '') }}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="set-section" id="tab-notifications">
+            <div class="panel" style="--delay:.10s">
+                <div class="panel-header">
+                    <h2 class="panel-title"><i class="fa fa-bell"></i> Email Notifications</h2>
+                </div>
+                <div class="set-body">
+                    <p class="set-desc">Choose which events trigger an email notification to the admin.</p>
+                    <div class="set-checks">
+                        <label class="set-check-label">
+                            <input type="checkbox" name="notif_new_alumni" value="1"
+                                class="set-checkbox"
+                                {{ ($settings['notif_new_alumni'] ?? false) ? 'checked' : '' }}/>
+                            <span class="set-check-custom"></span>
+                            <div class="set-check-text">
+                                <span class="set-check-title">New Alumni Registration</span>
+                                <span class="set-check-sub">Send email when a new alumni registers</span>
+                            </div>
+                        </label>
+                        <label class="set-check-label">
+                            <input type="checkbox" name="notif_pending" value="1"
+                                class="set-checkbox"
+                                {{ ($settings['notif_pending'] ?? false) ? 'checked' : '' }}/>
+                            <span class="set-check-custom"></span>
+                            <div class="set-check-text">
+                                <span class="set-check-title">Pending Approvals</span>
+                                <span class="set-check-sub">Send email for pending alumni approvals</span>
+                            </div>
+                        </label>
+                        <label class="set-check-label">
+                            <input type="checkbox" name="notif_weekly" value="1"
+                                class="set-checkbox"
+                                {{ ($settings['notif_weekly'] ?? false) ? 'checked' : '' }}/>
+                            <span class="set-check-custom"></span>
+                            <div class="set-check-text">
+                                <span class="set-check-title">Weekly Activity Summary</span>
+                                <span class="set-check-sub">Receive a weekly digest of system activity</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="set-section" id="tab-security">
+            <div class="panel" style="--delay:.10s">
+                <div class="panel-header">
+                    <h2 class="panel-title"><i class="fa fa-shield-halved"></i> Account Security</h2>
+                </div>
+                <div class="set-body">
+                    <p class="set-desc">Change your admin password. Leave blank to keep the current password.</p>
+                    <div class="set-row">
+                        <div class="set-group">
+                            <label class="set-label">Current Password</label>
+                            <div class="set-pass-wrap">
+                                <input type="password" name="current_password" id="curPass"
+                                    class="set-input" placeholder="Enter current password"/>
+                                <button type="button" class="set-eye" onclick="togglePass('curPass','eyeCur')">
+                                    <i class="fa fa-eye" id="eyeCur"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="set-group">
+                            <label class="set-label">New Password</label>
+                            <div class="set-pass-wrap">
+                                <input type="password" name="new_password" id="newPass"
+                                    class="set-input" placeholder="Enter new password"/>
+                                <button type="button" class="set-eye" onclick="togglePass('newPass','eyeNew')">
+                                    <i class="fa fa-eye" id="eyeNew"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="set-group" style="max-width:calc(50% - 8px)">
+                        <label class="set-label">Confirm New Password</label>
+                        <div class="set-pass-wrap">
+                            <input type="password" name="new_password_confirmation" id="confPass"
+                                class="set-input" placeholder="Confirm new password"/>
+                            <button type="button" class="set-eye" onclick="togglePass('confPass','eyeConf')">
+                                <i class="fa fa-eye" id="eyeConf"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="set-footer">
+            <button type="button" class="set-btn set-btn-cancel" onclick="window.location.reload()">
+                <i class="fa fa-xmark"></i> Cancel
+            </button>
+            <button type="submit" class="set-btn set-btn-save">
+                <i class="fa fa-floppy-disk"></i> Save Changes
+            </button>
+        </div>
+    </form>
+
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('css/admin/settings.css') }}">
+    @endpush
+
+    @push('scripts')
+        <script src="{{ asset('js/admin/settings.js') }}"></script>
+    @endpush
 </div>
