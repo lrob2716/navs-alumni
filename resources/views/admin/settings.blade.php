@@ -294,8 +294,8 @@
       </div>
 
     </form>
-  </turbo-frame>
   </main>
+  </turbo-frame>
 </div>
 
 <!-- Chat FAB -->

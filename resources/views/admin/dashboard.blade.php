@@ -220,8 +220,8 @@
         </table>
       </div>
     </div>
-</turbo-frame>
   </main>
+  </turbo-frame>
 </div>
 
 <!-- Chat FAB -->

@@ -280,8 +280,8 @@
         <p>No requests found.</p>
       </div>
     </div>
-</turbo-frame>
   </main>
+  </turbo-frame>
 </div>
 
 <!-- ─── DETAIL MODAL ─── -->

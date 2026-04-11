@@ -240,8 +240,8 @@
       </div>
       @endforeach
     </div>
-</turbo-frame>
   </main>
+  </turbo-frame>
 </div>
 
 <!-- ─── ADD / EDIT MODAL ─── -->

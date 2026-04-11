@@ -245,8 +245,8 @@
         <p>No yearbook files found.</p>
       </div>
     </div>
-</turbo-frame>
   </main>
+  </turbo-frame>
 </div>
 
 <!-- Chat FAB -->
