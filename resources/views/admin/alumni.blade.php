@@ -4,8 +4,8 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>NAVS Alumni – Alumni Records</title>
-  <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
-  <link rel="stylesheet" href="{{ asset('css/alumni.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/admin/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/admin/alumni.css') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
 </head>
 <body>
@@ -473,7 +473,7 @@
   <span class="chat-badge">3</span>
 </button>
 
-<script src="{{ asset('js/dashboard.js') }}"></script>
-<script src="{{ asset('js/alumni.js') }}"></script>
+<script src="{{ asset('js/admin/dashboard.js') }}"></script>
+<script src="{{ asset('js/admin/alumni.js') }}"></script>
 </body>
 </html>

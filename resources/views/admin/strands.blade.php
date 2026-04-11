@@ -336,7 +336,7 @@
   <span class="chat-badge">3</span>
 </button>
 
-<script src="{{ asset('js/dashboard.js') }}"></script>
-<script src="{{ asset('js/strands.js') }}"></script>
+<script src="{{ asset('js/admin/dashboard.js') }}"></script>
+<script src="{{ asset('js/admin/strands.js') }}"></script>
 </body>
 </html>
