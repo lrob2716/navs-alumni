@@ -1,3 +1,4 @@
+document.addEventListener('turbo:load', function() {
 /* ══════════════════════════
    DRAG & DROP UPLOAD ZONE
 ══════════════════════════ */
@@ -73,4 +74,5 @@ document.querySelectorAll('.yb-alert').forEach(alert => {
     alert.style.opacity = '0';
     setTimeout(() => alert.remove(), 500);
   }, 3500);
+});
 });

@@ -1,3 +1,4 @@
+document.addEventListener('turbo:load', function() {
 /* ══════════════════════════
    TABS
 ══════════════════════════ */
@@ -189,3 +190,4 @@ function alRemovePhoto() {
   document.getElementById('alRemovePhotoFlag').value = '1';
   document.getElementById('alPhotoRemove').style.display = 'none';
 }
+});

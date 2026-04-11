@@ -1,3 +1,4 @@
+document.addEventListener('turbo:load', function() {
 /* ══════════════════════════
    MULTI-STEP FORM
    - Next always proceeds
@@ -186,3 +187,4 @@ function showFormError(msg) {
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   setTimeout(() => { box.style.display = 'none'; }, 4000);
 }
+});

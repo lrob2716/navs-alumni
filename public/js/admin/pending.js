@@ -1,3 +1,4 @@
+document.addEventListener('turbo:load', function() { 
 /* ══════════════════════════
    FILTER TABS
 ══════════════════════════ */
@@ -106,4 +107,5 @@ document.querySelectorAll('#pendingBody tr').forEach((tr, i) => {
     tr.style.opacity   = '1';
     tr.style.transform = 'translateX(0)';
   }, 380 + i * 80);
+});
 });

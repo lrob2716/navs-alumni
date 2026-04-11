@@ -6,6 +6,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="stylesheet" href="{{ asset('css/alumnus/dashboard.css') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017.esm.js"></script>
 </head>
 <body>
 
@@ -196,7 +197,7 @@
     </div>
 
     <!-- Profile Form -->
-    <form method="POST" action="{{ route('alumnus.profile.update') }}"
+    <form method="POST" action="{{ route('alumnus.profile.update') }}" data-turbo="false"
           id="profileForm" enctype="multipart/form-data">
       @csrf @method('PUT')
 

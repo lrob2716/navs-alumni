@@ -1,3 +1,4 @@
+document.addEventListener('turbo:load', function() {
 /* ══════════════════════════
    ADMIN CHAT — chat-show page
    Polling every 3 seconds
@@ -83,3 +84,4 @@ document.getElementById('adminMsgInput')?.addEventListener('input', function () 
 
 // Start polling every 3 seconds
 setInterval(poll, 3000);
+});

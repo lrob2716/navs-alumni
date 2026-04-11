@@ -1,3 +1,4 @@
+document.addEventListener('turbo:load', function() {
 /* ══════════════════════════
    GRADUATE COUNTER ANIMATION
    (for strand cards specifically)
@@ -158,4 +159,5 @@ document.addEventListener('keydown', e => {
     overlay.classList.remove('open');
     viewOverlay.classList.remove('open');
   }
+});
 });

@@ -1,3 +1,4 @@
+document.addEventListener('turbo:load', function() {
 /* ── Password Toggle ── */
 const togglePass  = document.getElementById('togglePass');
 const passwordInp = document.getElementById('passwordInput');
@@ -329,3 +330,4 @@ document.querySelectorAll('.field-input').forEach(inp => {
   }
   loop();
 })();
+});

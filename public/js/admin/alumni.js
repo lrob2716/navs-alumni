@@ -1,3 +1,4 @@
+document.addEventListener('turbo:load', function() {
 /* ══════════════════════════
    FILTER — STRAND + YEAR + NAME
 ══════════════════════════ */
@@ -195,10 +196,11 @@ document.querySelectorAll('#alumniBody tr').forEach((tr, i) => {
 /* ══════════════════════════
    FLASH AUTO-DISMISS
 ══════════════════════════ */
-document.querySelectorAll('.alm-flash').forEach(el => {
-  setTimeout(() => {
-    el.style.transition = 'opacity .5s ease';
-    el.style.opacity    = '0';
-    setTimeout(() => el.remove(), 500);
-  }, 3500);
+  document.querySelectorAll('.alm-flash').forEach(el => {
+    setTimeout(() => {
+      el.style.transition = 'opacity .5s ease';
+      el.style.opacity    = '0';
+      setTimeout(() => el.remove(), 500);
+    }, 3500);
+  });
 });

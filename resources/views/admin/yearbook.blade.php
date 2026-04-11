@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
   <link rel="stylesheet" href="{{ asset('css/yearbook.css') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017.esm.js"></script>
 </head>
 <body>
 
@@ -174,7 +175,7 @@
         </div>
         <p class="yb-upload-title">Upload Yearbook File</p>
         <p class="yb-upload-sub">Click to browse or drag and drop PDF files</p>
-        <form method="POST" action="{{ route('yearbook.store') }}" enctype="multipart/form-data" id="uploadForm">
+        <form method="POST" action="{{ route('yearbook.store') }}" enctype="multipart/form-data" id="uploadForm" data-turbo="false">
           @csrf
           <input type="file" name="yearbook_file" id="fileInput" accept=".pdf" style="display:none"/>
           <input type="number" name="batch_year" id="batchYear" placeholder="Batch Year e.g. 2024"
