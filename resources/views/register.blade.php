@@ -11,7 +11,7 @@
 </head>
 <body>
 
-<!-- ─── BACKGROUND ─── -->
+<!-- BACKGROUND -->
 <div class="bg-animation">
   <div class="aurora"></div>
   <div class="blob blob1"></div>
@@ -19,11 +19,11 @@
   <div class="blob blob3"></div>
   <div class="blob blob4"></div>
   <div class="blob blob5"></div>
-  <canvas id="rainCanvas"></canvas>
+  <canvas id="rainCanvas" style="pointer-events:none;position:fixed;inset:0;z-index:1;"></canvas>
 </div>
 
-<!-- ─── WRAPPER ─── -->
-<div class="login-wrapper">
+<!-- WRAPPER -->
+<div class="login-wrapper" style="position:relative;z-index:10;">
   <div class="login-card reg-card">
 
     <!-- Banner -->
@@ -56,7 +56,7 @@
         </div>
       @endif
 
-      <form id="registerForm" method="POST" action="{{ route('register') }}">
+      <form id="registerForm" method="POST" action="{{ route('register') }}" data-turbo="false">
         @csrf
 
         <!-- Step Indicator -->
@@ -74,7 +74,7 @@
           </div>
         </div>
 
-        <!-- ── STEP 1: Account ── -->
+        <!-- STEP 1: Account -->
         <div class="reg-step-content active" id="regStep1">
           <p class="reg-step-title">Account Information</p>
 
@@ -102,11 +102,14 @@
 
           <div class="field-group">
             <label class="field-label"><span class="lbl-dot" style="background:#1a5c2a"></span> Password</label>
-            <div class="input-wrap">
+            <div class="input-wrap" style="position:relative;">
               <i class="fa fa-lock input-icon"></i>
               <input type="password" name="password" id="regPassword"
                 class="field-input" placeholder="At least 8 characters"/>
-              <button type="button" class="toggle-pass" id="toggleRegPass">
+              <button type="button" id="toggleRegPass"
+                style="position:absolute;right:12px;top:50%;transform:translateY(-50%);
+                       background:none;border:none;cursor:pointer;color:rgba(26,26,26,.40);
+                       font-size:14px;z-index:10;padding:4px 6px;line-height:1;">
                 <i class="fa fa-eye" id="regEyeIcon"></i>
               </button>
               <div class="input-glow-bar"></div>
@@ -128,11 +131,12 @@
           </div>
 
           <div class="reg-btn-row">
-            <a href="{{ route('login') }}" class="btn-login reg-btn-back">
-              <i class="fa fa-arrow-left btn-icon" style="margin-right:4px"></i>
-              <span class="btn-text">Back</span>
+            <a href="{{ route('login') }}" class="btn-login reg-btn-back"
+               style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;">
+              <i class="fa fa-arrow-left" style="font-size:12px;"></i>
+              <span>Back</span>
             </a>
-            <button type="button" class="btn-login" style="flex:2" onclick="goStep(2)">
+            <button type="button" class="btn-login" style="flex:2;position:relative;z-index:5;" onclick="goStep(2)">
               <span class="btn-text">Next</span>
               <i class="fa fa-arrow-right btn-icon"></i>
               <div class="btn-shimmer"></div>
@@ -140,7 +144,7 @@
           </div>
         </div>
 
-        <!-- ── STEP 2: Education ── -->
+        <!-- STEP 2: Education -->
         <div class="reg-step-content" id="regStep2">
           <p class="reg-step-title">Education Details</p>
 
@@ -184,11 +188,12 @@
           </div>
 
           <div class="reg-btn-row">
-            <button type="button" class="btn-login reg-btn-back" onclick="goStep(1)">
-              <i class="fa fa-arrow-left btn-icon" style="margin-right:4px"></i>
-              <span class="btn-text">Back</span>
+            <button type="button" class="btn-login reg-btn-back" onclick="goStep(1)"
+              style="position:relative;z-index:5;">
+              <i class="fa fa-arrow-left" style="font-size:12px;margin-right:4px;"></i>
+              <span>Back</span>
             </button>
-            <button type="button" class="btn-login" style="flex:2" onclick="goStep(3)">
+            <button type="button" class="btn-login" style="flex:2;position:relative;z-index:5;" onclick="goStep(3)">
               <span class="btn-text">Next</span>
               <i class="fa fa-arrow-right btn-icon"></i>
               <div class="btn-shimmer"></div>
@@ -196,7 +201,7 @@
           </div>
         </div>
 
-        <!-- ── STEP 3: Confirm ── -->
+        <!-- STEP 3: Confirm -->
         <div class="reg-step-content" id="regStep3">
           <p class="reg-step-title">Confirm &amp; Submit</p>
 
@@ -225,11 +230,12 @@
           </p>
 
           <div class="reg-btn-row">
-            <button type="button" class="btn-login reg-btn-back" onclick="goStep(2)">
-              <i class="fa fa-arrow-left btn-icon" style="margin-right:4px"></i>
-              <span class="btn-text">Back</span>
+            <button type="button" class="btn-login reg-btn-back" onclick="goStep(2)"
+              style="position:relative;z-index:5;">
+              <i class="fa fa-arrow-left" style="font-size:12px;margin-right:4px;"></i>
+              <span>Back</span>
             </button>
-            <button type="submit" class="btn-login" style="flex:2">
+            <button type="submit" class="btn-login" style="flex:2;position:relative;z-index:5;">
               <span class="btn-text">Create Account</span>
               <i class="fa fa-check btn-icon"></i>
               <div class="btn-shimmer"></div>
@@ -239,7 +245,6 @@
 
       </form>
 
-      <!-- Footer -->
       <div class="login-footer" style="margin-top:20px">
         Already have an account?
         <a href="{{ route('login') }}" class="reg-login-link"> Sign In</a>

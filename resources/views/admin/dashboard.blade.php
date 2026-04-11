@@ -10,7 +10,7 @@
 </head>
 <body>
 
-<!-- ─── SIDEBAR ─── -->
+<!-- SIDEBAR -->
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sb-logo-wrap">
@@ -25,7 +25,7 @@
 
   <nav class="sidebar-nav">
     <span class="nav-section-label">Main</span>
-    <a href="#" class="nav-item active" data-page="dashboard">
+    <a href="{{ route('dashboard') }}" class="nav-item active">
       <span class="nav-icon"><i class="fa fa-chart-line"></i></span>
       <span class="nav-label">Dashboard</span>
       <span class="nav-indicator"></span>
@@ -33,36 +33,50 @@
     <a href="{{ route('pending.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-clock"></i></span>
       <span class="nav-label">Pending Requests</span>
-      <span class="nav-badge">5</span>
+      <span class="nav-badge">{{ $pendingCount ?? 0 }}</span>
+      <span class="nav-indicator"></span>
     </a>
     <a href="{{ route('announcements.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-bullhorn"></i></span>
       <span class="nav-label">Announcements</span>
+      <span class="nav-indicator"></span>
     </a>
 
     <span class="nav-section-label">Records</span>
     <a href="{{ route('alumni.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-users"></i></span>
       <span class="nav-label">Alumni Records</span>
+      <span class="nav-indicator"></span>
     </a>
     <a href="{{ route('strands.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-graduation-cap"></i></span>
       <span class="nav-label">Strands</span>
+      <span class="nav-indicator"></span>
     </a>
     <a href="{{ route('yearbook.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-book"></i></span>
       <span class="nav-label">Yearbook Files</span>
+      <span class="nav-indicator"></span>
     </a>
 
     <span class="nav-section-label">System</span>
+    <a href="{{ route('admin.chat.index') }}" class="nav-item">
+      <span class="nav-icon"><i class="fa fa-comments"></i></span>
+      <span class="nav-label">Messages</span>
+      @if(($chatUnread ?? 0) > 0)
+        <span class="nav-badge">{{ $chatUnread }}</span>
+      @endif
+      <span class="nav-indicator"></span>
+    </a>
     <a href="{{ route('settings.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-gear"></i></span>
       <span class="nav-label">Settings</span>
+      <span class="nav-indicator"></span>
     </a>
   </nav>
 
   <div class="sidebar-footer">
-    <form method="POST" action="{{ route('logout') }}">
+    <form method="POST" action="{{ route('logout') }}" data-turbo="false">
       @csrf
       <button type="submit" class="btn-logout">
         <i class="fa fa-right-from-bracket"></i>
@@ -72,10 +86,9 @@
   </div>
 </aside>
 
-<!-- ─── MAIN ─── -->
+<!-- MAIN -->
 <div class="main-wrap">
 
-  <!-- Topbar -->
   <header class="topbar">
     <div class="topbar-left">
       <button class="hamburger" id="hamburger">
@@ -99,7 +112,9 @@
       </button>
       <button class="icon-btn notif-btn" title="Notifications">
         <i class="fa fa-bell"></i>
-        <span class="notif-dot">3</span>
+        @if(($pendingCount ?? 0) > 0)
+          <span class="notif-dot">{{ $pendingCount }}</span>
+        @endif
       </button>
       <div class="user-pill">
         <div class="user-avatar">A</div>
@@ -112,7 +127,6 @@
     </div>
   </header>
 
-  <!-- Content -->
   <main class="content">
 
     <div class="page-header">
@@ -126,42 +140,42 @@
     <!-- Stat Cards -->
     <div class="stats-grid">
 
-      <div class="stat-card" style="--delay:.05s; --card-top:linear-gradient(90deg,#9b1c1c,#c8960c); --card-orb:radial-gradient(circle,rgba(155,28,28,0.08),transparent 70%)">
+      <div class="stat-card" style="--delay:.05s;--card-top:linear-gradient(90deg,#9b1c1c,#c8960c);--card-orb:radial-gradient(circle,rgba(155,28,28,0.08),transparent 70%)">
         <div class="stat-top">
           <div class="stat-icon ic1"><i class="fa fa-users"></i></div>
           <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 12%</span>
         </div>
-        <span class="stat-num" data-target="1234">0</span>
+        <span class="stat-num" data-target="{{ $totalAlumni ?? 0 }}">0</span>
         <span class="stat-label">Total Alumni</span>
         <div class="stat-shimmer"></div>
       </div>
 
-      <div class="stat-card" style="--delay:.12s; --card-top:linear-gradient(90deg,#c8960c,#f5c842); --card-orb:radial-gradient(circle,rgba(200,150,12,0.08),transparent 70%)">
+      <div class="stat-card" style="--delay:.12s;--card-top:linear-gradient(90deg,#c8960c,#f5c842);--card-orb:radial-gradient(circle,rgba(200,150,12,0.08),transparent 70%)">
         <div class="stat-top">
           <div class="stat-icon ic2"><i class="fa fa-graduation-cap"></i></div>
           <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 2%</span>
         </div>
-        <span class="stat-num" data-target="5">0</span>
+        <span class="stat-num" data-target="{{ $totalStrands ?? 0 }}">0</span>
         <span class="stat-label">Active Strands</span>
         <div class="stat-shimmer"></div>
       </div>
 
-      <div class="stat-card" style="--delay:.19s; --card-top:linear-gradient(90deg,#d97706,#fbbf24); --card-orb:radial-gradient(circle,rgba(217,119,6,0.08),transparent 70%)">
+      <div class="stat-card" style="--delay:.19s;--card-top:linear-gradient(90deg,#d97706,#fbbf24);--card-orb:radial-gradient(circle,rgba(217,119,6,0.08),transparent 70%)">
         <div class="stat-top">
           <div class="stat-icon ic3"><i class="fa fa-clock"></i></div>
           <span class="stat-trend trend-down"><i class="fa fa-arrow-down"></i> 1</span>
         </div>
-        <span class="stat-num" data-target="3">0</span>
+        <span class="stat-num" data-target="{{ $pendingCount ?? 0 }}">0</span>
         <span class="stat-label">Pending Requests</span>
         <div class="stat-shimmer"></div>
       </div>
 
-      <div class="stat-card" style="--delay:.26s; --card-top:linear-gradient(90deg,#7c3aed,#a78bfa); --card-orb:radial-gradient(circle,rgba(124,58,237,0.08),transparent 70%)">
+      <div class="stat-card" style="--delay:.26s;--card-top:linear-gradient(90deg,#7c3aed,#a78bfa);--card-orb:radial-gradient(circle,rgba(124,58,237,0.08),transparent 70%)">
         <div class="stat-top">
           <div class="stat-icon ic4"><i class="fa fa-book"></i></div>
           <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 3</span>
         </div>
-        <span class="stat-num" data-target="12">0</span>
+        <span class="stat-num" data-target="{{ $totalYearbooks ?? 0 }}">0</span>
         <span class="stat-label">Yearbook Files</span>
         <div class="stat-shimmer"></div>
       </div>
@@ -172,7 +186,7 @@
     <div class="panel" style="--delay:.34s">
       <div class="panel-header">
         <h2 class="panel-title"><i class="fa fa-bolt"></i> Recent Activities</h2>
-        <span class="panel-badge">5 entries</span>
+        <span class="panel-badge">{{ count($recentActivities ?? []) }} entries</span>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -185,49 +199,41 @@
             </tr>
           </thead>
           <tbody>
+            @forelse($recentActivities ?? [] as $activity)
             <tr>
-              <td>New Alumni Registration</td>
-              <td>Jamaica Mae Ventura</td>
-              <td>Jan 15, 2024 2:30 PM</td>
-              <td><span class="badge badge-success">Completed</span></td>
+              <td>{{ $activity['activity'] }}</td>
+              <td>{{ $activity['user'] }}</td>
+              <td>{{ $activity['date'] }}</td>
+              <td>
+                @if($activity['status'] === 'Completed')
+                  <span class="badge badge-success">Completed</span>
+                @elseif($activity['status'] === 'Rejected')
+                  <span class="badge" style="background:rgba(220,38,38,.10);color:#dc2626;border:1px solid rgba(220,38,38,.20)">Rejected</span>
+                @else
+                  <span class="badge badge-warn">Pending</span>
+                @endif
+              </td>
             </tr>
+            @empty
             <tr>
-              <td>Announcement Posted</td>
-              <td>Riza Mae Pedro</td>
-              <td>Jan 15, 2024 10:00 AM</td>
-              <td><span class="badge badge-info">Published</span></td>
+              <td colspan="4" style="text-align:center;padding:40px;color:var(--muted)">No recent activities.</td>
             </tr>
-            <tr>
-              <td>Yearbook Upload</td>
-              <td>Kissya Estelloso</td>
-              <td>Jan 14, 2024 4:15 PM</td>
-              <td><span class="badge badge-success">Completed</span></td>
-            </tr>
-            <tr>
-              <td>Alumni Profile Updated</td>
-              <td>Abegail Barrientos</td>
-              <td>Jan 13, 2024 3:20 PM</td>
-              <td><span class="badge badge-success">Completed</span></td>
-            </tr>
-            <tr>
-              <td>Document Submission</td>
-              <td>Everlie Narciso</td>
-              <td>Jan 12, 2024 11:45 AM</td>
-              <td><span class="badge badge-success">Completed</span></td>
-            </tr>
+            @endforelse
           </tbody>
         </table>
       </div>
     </div>
+
   </main>
-  
 </div>
 
 <!-- Chat FAB -->
-<button class="chat-fab" id="chatFab">
+<a href="{{ route('admin.chat.index') }}" class="chat-fab" id="chatFab" style="text-decoration:none;">
   <i class="fa fa-comment"></i>
-  <span class="chat-badge">3</span>
-</button>
+  @if(($chatUnread ?? 0) > 0)
+    <span class="chat-badge">{{ $chatUnread }}</span>
+  @endif
+</a>
 
 <script src="{{ asset('js/admin/dashboard.js') }}"></script>
 </body>

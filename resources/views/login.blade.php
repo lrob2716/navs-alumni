@@ -10,7 +10,7 @@
 </head>
 <body>
 
-<!-- ─── BACKGROUND ─── -->
+<!-- BACKGROUND -->
 <div class="bg-animation">
   <div class="aurora"></div>
   <div class="blob blob1"></div>
@@ -18,10 +18,10 @@
   <div class="blob blob3"></div>
   <div class="blob blob4"></div>
   <div class="blob blob5"></div>
-  <canvas id="rainCanvas"></canvas>
+  <canvas id="rainCanvas" style="pointer-events:none;position:fixed;inset:0;z-index:1;"></canvas>
 </div>
 
-<!-- ─── LOADER ─── -->
+<!-- LOADER -->
 <div class="loader-overlay" id="loaderOverlay">
   <div class="loader-content">
     <div class="loader-ring-wrap">
@@ -38,8 +38,8 @@
   </div>
 </div>
 
-<!-- ─── LOGIN CARD ─── -->
-<div class="login-wrapper login-page">
+<!-- LOGIN CARD -->
+<div class="login-wrapper login-page" style="position:relative;z-index:10;">
   <div class="login-card">
 
     <div class="card-banner">
@@ -72,7 +72,7 @@
         </div>
       @endif
 
-      <form id="loginForm" method="POST" action="{{ route('login') }}">
+      <form id="loginForm" method="POST" action="{{ route('login') }}" data-turbo="false">
         @csrf
 
         <div class="field-group">
@@ -94,11 +94,14 @@
           <label class="field-label">
             <span class="lbl-dot" style="background:var(--green)"></span> Password
           </label>
-          <div class="input-wrap">
+          <div class="input-wrap" style="position:relative;">
             <i class="fa fa-lock input-icon"></i>
             <input type="password" name="password" id="passwordInput"
               class="field-input" placeholder="Enter your password" required/>
-            <button type="button" class="toggle-pass" id="togglePass">
+            <button type="button" id="togglePass"
+              style="position:absolute;right:12px;top:50%;transform:translateY(-50%);
+                     background:none;border:none;cursor:pointer;color:rgba(26,26,26,.40);
+                     font-size:14px;z-index:10;padding:4px 6px;line-height:1;">
               <i class="fa fa-eye" id="eyeIcon"></i>
             </button>
             <div class="input-glow-bar"></div>
@@ -123,7 +126,6 @@
 
       </form>
 
-      <!-- ─── Register prompt ─── -->
       <div class="login-divider">
         <span>or</span>
       </div>
