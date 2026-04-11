@@ -12,7 +12,7 @@
 <body>
 
 <!-- ─── SIDEBAR ─── -->
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar" id="sidebar" data-turbo-permanent>
   <div class="sidebar-header">
     <div class="sb-logo-wrap">
       <img src="{{ asset('images/navslogo.png') }}" alt="Logo" class="sb-logo"/>
@@ -25,39 +25,39 @@
   </div>
   <nav class="sidebar-nav">
     <span class="nav-section-label">Main</span>
-    <a href="{{ route('dashboard') }}" class="nav-item">
+    <a href="{{ route('dashboard') }}" class="nav-item" data-turbo-frame="main-content">
       <span class="nav-icon"><i class="fa fa-chart-line"></i></span>
       <span class="nav-label">Dashboard</span><span class="nav-indicator"></span>
     </a>
-    <a href="{{ route('pending.index') }}" class="nav-item">
+    <a href="{{ route('pending.index') }}" class="nav-item" data-turbo-frame="main-content">
       <span class="nav-icon"><i class="fa fa-clock"></i></span>
       <span class="nav-label">Pending Requests</span>
       @if($pendingCount > 0)<span class="nav-badge">{{ $pendingCount }}</span>@endif
       <span class="nav-indicator"></span>
     </a>
-    <a href="{{ route('announcements.index') }}" class="nav-item">
+    <a href="{{ route('announcements.index') }}" class="nav-item" data-turbo-frame="main-content">
       <span class="nav-icon"><i class="fa fa-bullhorn"></i></span>
       <span class="nav-label">Announcements</span><span class="nav-indicator"></span>
     </a>
     <span class="nav-section-label">Records</span>
-    <a href="{{ route('alumni.index') }}" class="nav-item">
+    <a href="{{ route('alumni.index') }}" class="nav-item" data-turbo-frame="main-content">
       <span class="nav-icon"><i class="fa fa-users"></i></span>
       <span class="nav-label">Alumni Records</span><span class="nav-indicator"></span>
     </a>
-    <a href="{{ route('strands.index') }}" class="nav-item">
+    <a href="{{ route('strands.index') }}" class="nav-item" data-turbo-frame="main-content">
       <span class="nav-icon"><i class="fa fa-graduation-cap"></i></span>
       <span class="nav-label">Strands</span><span class="nav-indicator"></span>
     </a>
-    <a href="{{ route('yearbook.index') }}" class="nav-item">
+    <a href="{{ route('yearbook.index') }}" class="nav-item" data-turbo-frame="main-content">
       <span class="nav-icon"><i class="fa fa-book"></i></span>
       <span class="nav-label">Yearbook Files</span><span class="nav-indicator"></span>
     </a>
     <span class="nav-section-label">System</span>
-    <a href="{{ route('admin.chat.index') }}" class="nav-item active">
+    <a href="{{ route('admin.chat.index') }}" class="nav-item active" data-turbo-frame="main-content  ">
       <span class="nav-icon"><i class="fa fa-comments"></i></span>
       <span class="nav-label">Messages</span><span class="nav-indicator"></span>
     </a>
-    <a href="{{ route('settings.index') }}" class="nav-item">
+    <a href="{{ route('settings.index') }}" class="nav-item" data-turbo-frame="main-content">
       <span class="nav-icon"><i class="fa fa-gear"></i></span>
       <span class="nav-label">Settings</span><span class="nav-indicator"></span>
     </a>
@@ -74,7 +74,7 @@
 
 <!-- ─── MAIN ─── -->
 <div class="main-wrap">
-  <header class="topbar">
+  <header class="topbar" data-turbo-permanent>
     <div class="topbar-left">
       <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
       <nav class="breadcrumb">
