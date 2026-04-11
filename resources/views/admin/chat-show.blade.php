@@ -12,7 +12,7 @@
 <body>
 
 <!-- ─── SIDEBAR ─── -->
-<aside class="sidebar" id="sidebar" data-turbo-permanent>
+<aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sb-logo-wrap">
       <img src="{{ asset('images/navslogo.png') }}" alt="Logo" class="sb-logo"/>
@@ -74,7 +74,7 @@
 
 <!-- ─── MAIN ─── -->
 <div class="main-wrap">
-  <header class="topbar" data-turbo-permanent>
+  <header class="topbar">
     <div class="topbar-left">
       <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
       <nav class="breadcrumb">

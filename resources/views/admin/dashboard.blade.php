@@ -11,7 +11,7 @@
 <body>
 
 <!-- ─── SIDEBAR ─── -->
-<aside class="sidebar" id="sidebar" data-turbo-permanent>
+<aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sb-logo-wrap">
       <img src="{{ asset('images/navslogo.png') }}" alt="Logo" class="sb-logo"/>
@@ -30,32 +30,32 @@
       <span class="nav-label">Dashboard</span>
       <span class="nav-indicator"></span>
     </a>
-    <a href="{{ route('pending.index') }}" class="nav-item" data-turbo-frame="main-content">
+    <a href="{{ route('pending.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-clock"></i></span>
       <span class="nav-label">Pending Requests</span>
       <span class="nav-badge">5</span>
     </a>
-    <a href="{{ route('announcements.index') }}" class="nav-item" data-turbo-frame="main-content">
+    <a href="{{ route('announcements.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-bullhorn"></i></span>
       <span class="nav-label">Announcements</span>
     </a>
 
     <span class="nav-section-label">Records</span>
-    <a href="{{ route('alumni.index') }}" class="nav-item" data-turbo-frame="main-content">
+    <a href="{{ route('alumni.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-users"></i></span>
       <span class="nav-label">Alumni Records</span>
     </a>
-    <a href="{{ route('strands.index') }}" class="nav-item" data-turbo-frame="main-content">
+    <a href="{{ route('strands.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-graduation-cap"></i></span>
       <span class="nav-label">Strands</span>
     </a>
-    <a href="{{ route('yearbook.index') }}" class="nav-item" data-turbo-frame="main-content">
+    <a href="{{ route('yearbook.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-book"></i></span>
       <span class="nav-label">Yearbook Files</span>
     </a>
 
     <span class="nav-section-label">System</span>
-    <a href="{{ route('settings.index') }}" class="nav-item" data-turbo-frame="main-content">
+    <a href="{{ route('settings.index') }}" class="nav-item">
       <span class="nav-icon"><i class="fa fa-gear"></i></span>
       <span class="nav-label">Settings</span>
     </a>
@@ -76,7 +76,7 @@
 <div class="main-wrap">
 
   <!-- Topbar -->
-  <header class="topbar" data-turbo-permanent="">
+  <header class="topbar">
     <div class="topbar-left">
       <button class="hamburger" id="hamburger">
         <span></span><span></span><span></span>
@@ -113,7 +113,6 @@
   </header>
 
   <!-- Content -->
-<turbo-frame id="main-content">
   <main class="content">
 
     <div class="page-header">
@@ -221,7 +220,7 @@
       </div>
     </div>
   </main>
-  </turbo-frame>
+  
 </div>
 
 <!-- Chat FAB -->

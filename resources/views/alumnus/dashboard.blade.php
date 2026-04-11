@@ -11,7 +11,7 @@
 <body>
 
 <!-- ─── TOPBAR ─── -->
-<header class="al-topbar" data-turbo-permanent>
+<header class="al-topbar">
   <div class="al-topbar-brand">
     <div class="al-brand-logo">
       <img src="{{ asset('images/navslogo.png') }}" alt="NAVS Logo"/>
