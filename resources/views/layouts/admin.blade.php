@@ -3,11 +3,10 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>NAVS Alumni – {{ $pageTitle ?? 'Admin Portal' }}</title>
+  <title>NAVS Alumni – @yield('title', 'Admin Portal')</title>
   <link rel="stylesheet" href="{{ asset('css/admin/dashboard.css') }}">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   @stack('styles')
-  @livewireStyles
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017.esm.js"></script>
 </head>
 <body>
@@ -107,7 +106,7 @@
       <nav class="breadcrumb">
         <span class="bc-home"><i class="fa fa-house"></i> Admin</span>
         <i class="fa fa-chevron-right bc-sep"></i>
-        <span class="bc-current">{{ $pageTitle ?? 'Dashboard' }}</span>
+        <span class="bc-current">@yield('page-title', 'Dashboard')</span>
       </nav>
     </div>
     <div class="topbar-center">
@@ -138,7 +137,7 @@
   </header>
 
   <main class="content">
-    {{ $slot }}
+    @yield('content')
   </main>
 
 </div>
@@ -150,7 +149,6 @@
   @endif
 </a>
 
-@livewireScripts
 <script src="{{ asset('js/admin/dashboard.js') }}"></script>
 @stack('scripts')
 </body>
