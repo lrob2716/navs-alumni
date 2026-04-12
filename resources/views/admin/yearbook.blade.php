@@ -5,9 +5,223 @@
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('css/admin/yearbook.css') }}">
+  <style>
+    .yb-upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 40px 24px;
+      text-align: center;
+      margin: 0 24px 24px;
+      transition: border-color .28s, background .28s;
+      background: var(--surface2);
+      cursor: pointer;
+    }
+    .yb-upload-zone:hover,
+    .yb-upload-zone.drag-over {
+      border-color: rgba(155,28,28,.45);
+      background: rgba(155,28,28,.03);
+    }
+    .yb-upload-icon {
+      font-size: 38px;
+      color: var(--primary);
+      margin-bottom: 12px;
+      opacity: .7;
+    }
+    .yb-upload-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .yb-upload-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .yb-year-input {
+      height: 40px;
+      padding: 0 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      margin-bottom: 12px;
+      width: 180px;
+      display: block;
+      margin: 0 auto 12px;
+    }
+    .yb-browse-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 22px;
+      background: linear-gradient(135deg, var(--primary), #c41e1e);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 4px 14px rgba(155,28,28,.30);
+    }
+    .yb-browse-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(155,28,28,.38);
+    }
+    .yb-selected-file {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--text2);
+    }
+    .yb-selected-file .fa-file-pdf {
+      color: var(--primary);
+      font-size: 18px;
+    }
+    .yb-upload-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 4px 14px rgba(22,163,74,.30);
+    }
+    .yb-upload-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(22,163,74,.38);
+    }
+    .yb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 20px;
+      padding: 24px;
+    }
+    .yb-card {
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: transform .28s, box-shadow .28s;
+      border: 1.5px solid var(--border);
+      animation: fadeUp .5s both;
+    }
+    .yb-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-lg);
+    }
+    .yb-card-cover {
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .yb-pink  .yb-card-cover { background: linear-gradient(135deg,#f43f5e,#fb7185); }
+    .yb-green .yb-card-cover { background: linear-gradient(135deg,#16a34a,#4ade80); }
+    .yb-blue  .yb-card-cover { background: linear-gradient(135deg,#2563eb,#60a5fa); }
+    .yb-orange .yb-card-cover { background: linear-gradient(135deg,#ea580c,#fb923c); }
+    .yb-purple .yb-card-cover { background: linear-gradient(135deg,#7c3aed,#a78bfa); }
+    .yb-red   .yb-card-cover { background: linear-gradient(135deg,#9b1c1c,#c41e1e); }
+    .yb-cover-icon {
+      font-size: 52px;
+      color: rgba(255,255,255,.85);
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,.20));
+    }
+    .yb-cover-shine {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg,rgba(255,255,255,.15) 0%,transparent 60%);
+    }
+    .yb-card-body {
+      padding: 16px;
+      background: var(--surface);
+    }
+    .yb-card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .yb-card-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .yb-card-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .yb-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: transform .18s, box-shadow .22s;
+      text-decoration: none;
+    }
+    .yb-btn:hover { transform: translateY(-2px); }
+    .yb-btn-download {
+      background: linear-gradient(135deg,var(--primary),#c41e1e);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(155,28,28,.28);
+    }
+    .yb-btn-download:hover { box-shadow: 0 6px 16px rgba(155,28,28,.38); }
+    .yb-btn-delete {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1.5px solid var(--border) !important;
+      flex: 0 0 auto;
+    }
+    .yb-btn-delete:hover { color: #dc2626; border-color: rgba(220,38,38,.35) !important; }
+    .yb-alert {
+      margin: 0 24px 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .yb-alert-success {
+      background: rgba(22,163,74,.10);
+      border: 1px solid rgba(22,163,74,.25);
+      color: #15803d;
+    }
+  </style>
 @endpush
 
 @section('content')
+
+  @if(session('success'))
+    <div class="yb-alert yb-alert-success">
+      <i class="fa fa-circle-check"></i> {{ session('success') }}
+    </div>
+  @endif
 
   <div class="page-header">
     <div class="page-title-wrap">
@@ -22,7 +236,7 @@
         <div class="stat-icon ic1"><i class="fa fa-book"></i></div>
         <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 1</span>
       </div>
-      <span class="stat-num" data-target="{{ $totalFiles ?? 4 }}">0</span>
+      <span class="stat-num" data-target="{{ $totalFiles ?? 0 }}">0</span>
       <span class="stat-label">Total Yearbooks</span>
       <div class="stat-shimmer"></div>
     </div>
@@ -33,7 +247,7 @@
         </div>
         <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 5%</span>
       </div>
-      <span class="stat-num" data-target="{{ $totalSizeMB ?? 44 }}">0</span>
+      <span class="stat-num" data-target="{{ $totalSizeMB ?? 0 }}">0</span>
       <span class="stat-label">Total Size (MB)</span>
       <div class="stat-shimmer"></div>
     </div>
@@ -44,7 +258,7 @@
         </div>
         <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 1</span>
       </div>
-      <span class="stat-num" data-target="{{ $latestBatch ?? 2023 }}">0</span>
+      <span class="stat-num" data-target="{{ $latestBatch ?? date('Y') }}">0</span>
       <span class="stat-label">Latest Batch</span>
       <div class="stat-shimmer"></div>
     </div>
@@ -53,7 +267,7 @@
         <div class="stat-icon ic4"><i class="fa fa-download"></i></div>
         <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 8%</span>
       </div>
-      <span class="stat-num" data-target="{{ $totalDownloads ?? 128 }}">0</span>
+      <span class="stat-num" data-target="{{ $totalDownloads ?? 0 }}">0</span>
       <span class="stat-label">Total Downloads</span>
       <div class="stat-shimmer"></div>
     </div>
@@ -121,7 +335,7 @@
       @empty
       <div class="pr-empty" style="grid-column:1/-1">
         <i class="fa fa-book"></i>
-        <p>No yearbook files found.</p>
+        <p>No yearbook files yet.</p>
       </div>
       @endforelse
     </div>

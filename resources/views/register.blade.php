@@ -9,11 +9,15 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017.esm.js"></script>
   <style>
-    #rainCanvas,
-    .bg-animation,
+    #rainCanvas { pointer-events: none !important; }
+    .bg-animation { pointer-events: none !important; }
     .blob { pointer-events: none !important; }
     .login-wrapper { position: relative; z-index: 10; }
+    .login-card { position: relative; z-index: 10; }
     .card-body { position: relative; z-index: 10; }
+    .input-wrap { position: relative; z-index: 10; }
+    .reg-step-content { position: relative; z-index: 10; }
+    .reg-btn-row { position: relative; z-index: 10; }
     .toggle-pass {
       position: absolute;
       right: 12px;
@@ -24,16 +28,24 @@
       cursor: pointer;
       color: rgba(26,26,26,.40);
       font-size: 14px;
-      z-index: 20;
-      padding: 6px 8px;
+      z-index: 50;
+      padding: 8px;
       line-height: 1;
       display: flex;
       align-items: center;
+      justify-content: center;
     }
     .toggle-pass:hover { color: #9b1c1c; }
-    .reg-btn-row { position: relative; z-index: 10; }
-    .reg-btn-row .btn-login,
-    .reg-btn-row .reg-btn-back { position: relative; z-index: 10; cursor: pointer; }
+    .btn-login {
+      position: relative;
+      z-index: 10;
+      cursor: pointer;
+    }
+    .reg-btn-back {
+      position: relative;
+      z-index: 10;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -68,7 +80,8 @@
     <div class="card-body">
 
       @if(session('success'))
-        <div class="alert-error" style="background:rgba(22,163,74,.10);border-color:rgba(22,163,74,.30);color:#15803d;">
+        <div class="alert-error"
+          style="background:rgba(22,163,74,.10);border-color:rgba(22,163,74,.30);color:#15803d;">
           <i class="fa fa-circle-check"></i> {{ session('success') }}
         </div>
       @endif
@@ -161,7 +174,7 @@
               <i class="fa fa-arrow-left" style="font-size:12px;"></i>
               <span>Back</span>
             </a>
-            <button type="button" class="btn-login" style="flex:2" onclick="goStep(2)">
+            <button type="button" class="btn-login" style="flex:2;" onclick="goStep(2)">
               <span class="btn-text">Next</span>
               <i class="fa fa-arrow-right btn-icon"></i>
               <div class="btn-shimmer"></div>
@@ -220,7 +233,7 @@
               <i class="fa fa-arrow-left" style="font-size:12px;margin-right:4px;"></i>
               <span>Back</span>
             </button>
-            <button type="button" class="btn-login" style="flex:2" onclick="goStep(3)">
+            <button type="button" class="btn-login" style="flex:2;" onclick="goStep(3)">
               <span class="btn-text">Next</span>
               <i class="fa fa-arrow-right btn-icon"></i>
               <div class="btn-shimmer"></div>
@@ -261,7 +274,7 @@
               <i class="fa fa-arrow-left" style="font-size:12px;margin-right:4px;"></i>
               <span>Back</span>
             </button>
-            <button type="submit" class="btn-login" style="flex:2">
+            <button type="submit" class="btn-login" style="flex:2;">
               <span class="btn-text">Create Account</span>
               <i class="fa fa-check btn-icon"></i>
               <div class="btn-shimmer"></div>
