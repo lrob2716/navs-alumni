@@ -8,13 +8,33 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017.esm.js"></script>
   <style>
-    #rainCanvas { pointer-events: none !important; }
-    .bg-animation { pointer-events: none !important; }
-    .blob { pointer-events: none !important; }
-    .login-wrapper { position: relative; z-index: 10; }
-    .login-card { position: relative; z-index: 10; }
-    .card-body { position: relative; z-index: 10; }
-    .input-wrap { position: relative; z-index: 10; }
+    /* Background layers — never intercept clicks */
+    #rainCanvas,
+    .bg-animation,
+    .bg-animation *,
+    .blob {
+      pointer-events: none !important;
+    }
+
+    /* Ensure the whole foreground stack is above the canvas */
+    .login-wrapper {
+      position: relative;
+      z-index: 10;
+    }
+    .login-card {
+      position: relative;
+      z-index: 10;
+    }
+    .card-body {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Password toggle — sits inside input-wrap, must be clickable */
+    .input-wrap {
+      position: relative;
+      z-index: 10;
+    }
     .toggle-pass {
       position: absolute;
       right: 12px;
@@ -25,7 +45,8 @@
       cursor: pointer;
       color: rgba(26,26,26,.40);
       font-size: 14px;
-      z-index: 50;
+      /* keep above the input but inside the same stacking context */
+      z-index: 20;
       padding: 8px;
       line-height: 1;
       display: flex;
@@ -121,7 +142,7 @@
             <i class="fa fa-lock input-icon"></i>
             <input type="password" name="password" id="passwordInput"
               class="field-input" placeholder="Enter your password" required/>
-            <button type="button" class="toggle-pass" id="togglePass">
+            <button type="button" class="toggle-pass" id="togglePass" tabindex="0">
               <i class="fa fa-eye" id="eyeIcon"></i>
             </button>
             <div class="input-glow-bar"></div>
