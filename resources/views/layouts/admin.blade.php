@@ -7,7 +7,8 @@
   <link rel="stylesheet" href="{{ asset('css/admin/dashboard.css') }}">
   @stack('styles')
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
-  <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017.esm.js"></script>
+  {{-- Turbo — correct URL (no turbo.es2017.esm, use the UMD build) --}}
+  <script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8/dist/turbo.es2017-umd.js" defer></script>
 </head>
 <body>
 
@@ -119,7 +120,7 @@
       <button class="icon-btn" id="themeToggle" title="Toggle dark mode">
         <i class="fa fa-moon" id="themeIcon"></i>
       </button>
-      <button class="icon-btn" title="Notifications">
+      <button class="icon-btn" title="Notifications" style="position:relative;">
         <i class="fa fa-bell"></i>
         @if(($pendingCount ?? 0) > 0)
           <span class="notif-dot">{{ $pendingCount }}</span>
