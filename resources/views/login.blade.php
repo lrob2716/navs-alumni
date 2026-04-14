@@ -6,7 +6,8 @@
   <title>NAVS Alumni – Login</title>
   <link rel="stylesheet" href="{{ asset('css/login.css') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
-  <script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8/dist/turbo.es2017-umd.js" defer></script>  <style>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017.esm.js"></script>
+  <style>
     /* Background layers — never intercept clicks */
     #rainCanvas,
     .bg-animation,
@@ -137,14 +138,19 @@
           <label class="field-label">
             <span class="lbl-dot" style="background:var(--green)"></span> Password
           </label>
-          <div class="input-wrap">
-            <i class="fa fa-lock input-icon"></i>
+          <div style="position:relative; display:flex; align-items:center;">
+            <i class="fa fa-lock input-icon" style="position:absolute;left:14px;z-index:5;pointer-events:none;color:rgba(26,26,26,.4);font-size:14px;"></i>
             <input type="password" name="password" id="passwordInput"
-              class="field-input" placeholder="Enter your password" required/>
-            <button type="button" class="toggle-pass" id="togglePass" tabindex="0">
+              class="field-input" placeholder="Enter your password" required
+              style="padding-left:40px; padding-right:48px; width:100%;"/>
+            <button type="button" id="togglePass"
+              style="position:absolute;right:0;top:0;bottom:0;width:48px;
+                     background:none;border:none;cursor:pointer;z-index:99;
+                     display:flex;align-items:center;justify-content:center;
+                     color:rgba(26,26,26,.45);font-size:15px;
+                     pointer-events:all !important;">
               <i class="fa fa-eye" id="eyeIcon"></i>
             </button>
-            <div class="input-glow-bar"></div>
           </div>
         </div>
 

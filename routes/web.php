@@ -12,6 +12,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\Alumnus\AlumnusDashboardController;
 use App\Http\Controllers\ChatController;
 
+Route::get('/', fn() => redirect()->route('login'));
 /* ══════════════════════════
    GUEST ROUTES
 ══════════════════════════ */

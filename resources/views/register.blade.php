@@ -7,53 +7,48 @@
   <link rel="stylesheet" href="{{ asset('css/login.css') }}">
   <link rel="stylesheet" href="{{ asset('css/register.css') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
-  <script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8/dist/turbo.es2017-umd.js" defer></script>  <style>
-    /* Background layers — never intercept clicks */
+  <style>
     #rainCanvas,
     .bg-animation,
     .bg-animation *,
-    .blob {
-      pointer-events: none !important;
-    }
+    .blob { pointer-events: none !important; }
 
-    /* Foreground stack */
     .login-wrapper,
     .login-card,
     .card-body,
     .reg-step-content,
-    .reg-btn-row,
+    .reg-btn-row { position: relative; z-index: 10; }
+
+    .btn-login,
+    .reg-btn-back { position: relative; z-index: 20; cursor: pointer; }
+
+    /* ── Password wrapper — must be relative so toggle is positioned inside ── */
     .input-wrap {
       position: relative;
       z-index: 10;
     }
 
-    /* Buttons must sit above everything */
-    .btn-login,
-    .reg-btn-back {
-      position: relative;
-      z-index: 20;
-      cursor: pointer;
-    }
-
-    /* Password toggle */
+    /* ── Eye toggle button ── */
     .toggle-pass {
       position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 44px;
       background: none;
       border: none;
-      cursor: pointer;
-      color: rgba(26,26,26,.40);
-      font-size: 14px;
-      z-index: 20;
-      padding: 8px;
-      line-height: 1;
+      cursor: pointer !important;
+      color: rgba(26,26,26,.45);
+      font-size: 15px;
+      z-index: 30;
       display: flex;
       align-items: center;
       justify-content: center;
+      pointer-events: all !important;
+      -webkit-tap-highlight-color: transparent;
     }
     .toggle-pass:hover { color: #9b1c1c; }
+    .toggle-pass:focus { outline: none; }
   </style>
 </head>
 <body>
@@ -100,9 +95,10 @@
         </div>
       @endif
 
-      <form id="registerForm" method="POST" action="{{ route('register') }}" data-turbo="false">
+      <form id="registerForm" method="POST" action="{{ route('register') }}">
         @csrf
 
+        {{-- Step indicators --}}
         <div class="reg-steps">
           <div class="reg-step active" id="step1Dot">
             <span>1</span><small>Account</small>
@@ -117,7 +113,7 @@
           </div>
         </div>
 
-        <!-- STEP 1 -->
+        {{-- ── STEP 1 ── --}}
         <div class="reg-step-content active" id="regStep1">
           <p class="reg-step-title">Account Information</p>
 
@@ -145,34 +141,49 @@
             </div>
           </div>
 
+          {{-- Password with eye toggle --}}
           <div class="field-group">
             <label class="field-label">
               <span class="lbl-dot" style="background:#1a5c2a"></span> Password
             </label>
-            <div class="input-wrap">
-              <i class="fa fa-lock input-icon"></i>
+            <div style="position:relative; display:flex; align-items:center;">
+              <i class="fa fa-lock" style="position:absolute;left:14px;z-index:5;pointer-events:none;color:rgba(26,26,26,.4);font-size:14px;"></i>
               <input type="password" name="password" id="regPassword"
-                class="field-input" placeholder="At least 8 characters"/>
-              <button type="button" class="toggle-pass" id="toggleRegPass" tabindex="0">
+                class="field-input" placeholder="At least 8 characters"
+                style="padding-left:40px; padding-right:48px; width:100%;"/>
+              <button type="button" id="toggleRegPass"
+                style="position:absolute;right:0;top:0;bottom:0;width:48px;
+                       background:none;border:none;cursor:pointer;z-index:99;
+                       display:flex;align-items:center;justify-content:center;
+                       color:rgba(26,26,26,.45);font-size:15px;
+                       pointer-events:all !important;">
                 <i class="fa fa-eye" id="regEyeIcon"></i>
               </button>
-              <div class="input-glow-bar"></div>
             </div>
-            <div class="reg-strength-wrap" id="regStrengthWrap" style="display:none">
+            <div class="reg-strength-wrap" id="regStrengthWrap" style="display:none;margin-top:6px;">
               <div class="reg-strength-bar" id="regStrengthBar"></div>
               <span class="reg-strength-label" id="regStrengthLabel"></span>
             </div>
           </div>
 
+          {{-- Confirm Password with eye toggle --}}
           <div class="field-group">
             <label class="field-label">
               <span class="lbl-dot" style="background:#7c3aed"></span> Confirm Password
             </label>
-            <div class="input-wrap">
-              <i class="fa fa-lock input-icon"></i>
+            <div style="position:relative; display:flex; align-items:center;">
+              <i class="fa fa-lock" style="position:absolute;left:14px;z-index:5;pointer-events:none;color:rgba(26,26,26,.4);font-size:14px;"></i>
               <input type="password" name="password_confirmation" id="regConfirm"
-                class="field-input" placeholder="Re-enter password"/>
-              <div class="input-glow-bar"></div>
+                class="field-input" placeholder="Re-enter password"
+                style="padding-left:40px; padding-right:48px; width:100%;"/>
+              <button type="button" id="toggleRegConfirm"
+                style="position:absolute;right:0;top:0;bottom:0;width:48px;
+                       background:none;border:none;cursor:pointer;z-index:99;
+                       display:flex;align-items:center;justify-content:center;
+                       color:rgba(26,26,26,.45);font-size:15px;
+                       pointer-events:all !important;">
+                <i class="fa fa-eye" id="regConfirmEyeIcon"></i>
+              </button>
             </div>
           </div>
 
@@ -182,7 +193,7 @@
               <i class="fa fa-arrow-left" style="font-size:12px;"></i>
               <span>Back</span>
             </a>
-            <button type="button" class="btn-login" style="flex:2;" onclick="goStep(2)">
+            <button type="button" class="btn-login" style="flex:2;" id="nextStep1">
               <span class="btn-text">Next</span>
               <i class="fa fa-arrow-right btn-icon"></i>
               <div class="btn-shimmer"></div>
@@ -190,7 +201,7 @@
           </div>
         </div>
 
-        <!-- STEP 2 -->
+        {{-- ── STEP 2 ── --}}
         <div class="reg-step-content" id="regStep2">
           <p class="reg-step-title">Education Details</p>
 
@@ -224,8 +235,7 @@
           <div class="field-group">
             <label class="field-label">
               <span class="lbl-dot" style="background:#1a5c2a"></span>
-              Student ID
-              <span style="opacity:.50;font-weight:400;text-transform:none;letter-spacing:0">(optional)</span>
+              Student ID <span style="opacity:.50;font-weight:400;text-transform:none;letter-spacing:0">(optional)</span>
             </label>
             <div class="input-wrap">
               <i class="fa fa-id-card input-icon"></i>
@@ -237,11 +247,11 @@
           </div>
 
           <div class="reg-btn-row">
-            <button type="button" class="btn-login reg-btn-back" onclick="goStep(1)">
+            <button type="button" class="btn-login reg-btn-back" id="backStep2">
               <i class="fa fa-arrow-left" style="font-size:12px;margin-right:4px;"></i>
               <span>Back</span>
             </button>
-            <button type="button" class="btn-login" style="flex:2;" onclick="goStep(3)">
+            <button type="button" class="btn-login" style="flex:2;" id="nextStep2">
               <span class="btn-text">Next</span>
               <i class="fa fa-arrow-right btn-icon"></i>
               <div class="btn-shimmer"></div>
@@ -249,7 +259,7 @@
           </div>
         </div>
 
-        <!-- STEP 3 -->
+        {{-- ── STEP 3 ── --}}
         <div class="reg-step-content" id="regStep3">
           <p class="reg-step-title">Confirm &amp; Submit</p>
 
@@ -278,7 +288,7 @@
           </p>
 
           <div class="reg-btn-row">
-            <button type="button" class="btn-login reg-btn-back" onclick="goStep(2)">
+            <button type="button" class="btn-login reg-btn-back" id="backStep3">
               <i class="fa fa-arrow-left" style="font-size:12px;margin-right:4px;"></i>
               <span>Back</span>
             </button>

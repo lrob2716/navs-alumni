@@ -5,11 +5,13 @@ function initLogin() {
   const passwordInp = document.getElementById('passwordInput');
   const eyeIcon     = document.getElementById('eyeIcon');
 
-  if (togglePass) {
-    togglePass.addEventListener('click', () => {
+  if (togglePass && passwordInp) {
+    togglePass.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
       const isPass = passwordInp.type === 'password';
       passwordInp.type  = isPass ? 'text' : 'password';
-      eyeIcon.className = isPass ? 'fa fa-eye-slash' : 'fa fa-eye';
+      if (eyeIcon) eyeIcon.className = isPass ? 'fa fa-eye-slash' : 'fa fa-eye';
     });
   }
 
