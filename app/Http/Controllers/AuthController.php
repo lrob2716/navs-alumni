@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 use App\Models\Alumni;
-use App\Models\AlumniRequest;
 
 class AuthController extends Controller
 {
@@ -15,7 +14,7 @@ class AuthController extends Controller
 
     public function showLogin()
     {
-        return view('login');   // resources/views/login.blade.php
+        return view('login');
     }
 
     public function login(Request $request)
@@ -51,7 +50,7 @@ class AuthController extends Controller
 
     public function showRegister()
     {
-        return view('register');   // resources/views/register.blade.php
+        return view('register');
     }
 
     public function register(Request $request)
@@ -65,17 +64,17 @@ class AuthController extends Controller
             'student_id'     => 'nullable|string|max:50',
         ]);
 
-        // 1. Create the User account (role = alumnus, pending approval)
+        // 1. Create User — immediately active, no approval needed
         $user = User::create([
             'name'     => $data['name'],
             'email'    => $data['email'],
             'password' => Hash::make($data['password']),
             'role'     => 'alumnus',
-            'status'   => 'pending',   // needs admin approval
+            'status'   => 'active',   // ← active right away
         ]);
 
         // 2. Create the Alumni record linked to this user
-        $alumni = Alumni::create([
+        Alumni::create([
             'name'           => $data['name'],
             'email'          => $data['email'],
             'strand'         => $data['strand'],
@@ -83,16 +82,12 @@ class AuthController extends Controller
             'user_id'        => $user->id,
         ]);
 
-        // 3. Create a pending request for admin to review
-        AlumniRequest::create([
-            'alumni_id' => 'ALM-' . $data['year_graduated'] . '-' . str_pad($alumni->id, 3, '0', STR_PAD_LEFT),
-            'name'      => $data['name'],
-            'email'     => $data['email'],
-            'status'    => 'pending',
-        ]);
+        // 3. Log them in immediately after registration
+        Auth::login($user);
+        $request->session()->regenerate();
 
-        return redirect()->route('login')
-            ->with('success', 'Account created! Please wait for admin approval before logging in.');
+        return redirect(route('alumnus.dashboard'))
+            ->with('success', 'Welcome to NAVS Alumni Portal, ' . $data['name'] . '!');
     }
 
     /* ── Logout ─────────────────────────────────────── */
