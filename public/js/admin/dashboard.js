@@ -6,8 +6,7 @@
 document.addEventListener('DOMContentLoaded', initAdminPage);
 document.addEventListener('turbo:load',       initAdminPage);
 
-let _adminPageInited = false;
-
+window._adminPageInited = window._adminPageInited ?? false;
 function initAdminPage() {
   if (_adminPageInited) { _adminPageInited = false; return; }
   _adminPageInited = true;
