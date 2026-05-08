@@ -4,18 +4,16 @@
 ═══════════════════════════════════════════════════ */
 
 document.addEventListener('DOMContentLoaded', initAdminPage);
-document.addEventListener('turbo:load',       initAdminPage);
 
 window._adminPageInited = window._adminPageInited ?? false;
+
 function initAdminPage() {
-  if (_adminPageInited) { _adminPageInited = false; return; }
-  _adminPageInited = true;
+  if (window._adminPageInited) { window._adminPageInited = false; return; }
+  window._adminPageInited = true;
 
   /* ══════════════════════════
      DARK MODE SYNC
      html.dark is set by the inline <head> script before paint.
-     Turbo never replaces <html>, so the class persists across
-     all page navigations. We only need to sync the icon here.
   ══════════════════════════ */
   var themeIcon = document.getElementById('themeIcon');
   var isDarkNow = document.documentElement.classList.contains('dark');
@@ -29,18 +27,13 @@ function initAdminPage() {
 
   if (notifBtn && notifDrop && !notifBtn._notifBound) {
     notifBtn._notifBound = true;
-
+    notifBtn.removeAttribute('onclick');
     notifBtn.addEventListener('click', function (e) {
       e.stopPropagation();
+      e.preventDefault();
       const isOpen = notifDrop.classList.contains('open');
-      // Close any other open dropdowns
       document.querySelectorAll('.topbar-dropdown.open').forEach(d => d.classList.remove('open'));
-      notifDrop.classList.toggle('open', !isOpen);
-    });
-
-    // Close on outside click
-    document.addEventListener('click', function () {
-      notifDrop.classList.remove('open');
+      if (!isOpen) notifDrop.classList.add('open');
     });
     notifDrop.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -55,13 +48,24 @@ function initAdminPage() {
 
   if (userPill && userDrop && !userPill._userBound) {
     userPill._userBound = true;
+    userPill.removeAttribute('onclick');
     userPill.addEventListener('click', function (e) {
       e.stopPropagation();
       const isOpen = userDrop.classList.contains('open');
       document.querySelectorAll('.topbar-dropdown.open').forEach(d => d.classList.remove('open'));
-      userDrop.classList.toggle('open', !isOpen);
+      if (!isOpen) userDrop.classList.add('open');
     });
     userDrop.addEventListener('click', e => e.stopPropagation());
+  }
+
+  /* ══════════════════════════
+     CLOSE DROPDOWNS ON OUTSIDE CLICK
+  ══════════════════════════ */
+  if (!window._dropdownCloseBound) {
+    window._dropdownCloseBound = true;
+    document.addEventListener('click', function () {
+      document.querySelectorAll('.topbar-dropdown.open').forEach(d => d.classList.remove('open'));
+    });
   }
 
   /* ══════════════════════════

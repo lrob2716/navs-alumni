@@ -365,3 +365,19 @@
     padding: 0 !important; width: 100% !important;
   }
 }
+
+.topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 200 !important;
+}
+
+.page-title {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+.content {
+  position: relative !important;
+  z-index: 1 !important;
+}
