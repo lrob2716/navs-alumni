@@ -14,9 +14,10 @@
       <h1 class="page-title">Academic Strands Overview</h1>
       <p class="page-subtitle">Manage and monitor all academic strands and their alumni.</p>
     </div>
-    <button class="alm-btn-add" id="openAddModal">
-      <i class="fa fa-plus"></i> Add Strand
-    </button>
+      <button class="alm-btn-add" id="openAddModal" type="button"
+              onclick="strandOpenAdd()">
+        <i class="fa fa-plus"></i> Add Strand
+      </button>
   </div>
 
   <div class="stats-grid" style="margin-bottom:32px;">
@@ -144,20 +145,15 @@
                 placeholder="e.g. 342" min="0" required/>
             </div>
           </div>
-          <div class="ann-form-group" style="margin-bottom:16px">
+          <div class="ann-form-group" style="margin-bottom:0">
             <label class="ann-form-label">
               <span class="lbl-dot" style="background:#7c3aed"></span> Full Name / Description
             </label>
             <input type="text" name="name" id="fName" class="ann-form-input"
               placeholder="e.g. Science, Technology, Engineering, Mathematics" required/>
           </div>
-          <div class="ann-form-group">
-            <label class="ann-form-label">
-              <span class="lbl-dot" style="background:#2563eb"></span> Icon (Font Awesome class)
-            </label>
-            <input type="text" name="icon" id="fIcon" class="ann-form-input"
-              placeholder="e.g. fa-flask" value="fa-graduation-cap"/>
-          </div>
+          {{-- Hidden icon field — keeps backend happy, not shown to user --}}
+          <input type="hidden" name="icon" id="fIcon" value="fa-graduation-cap"/>
         </div>
         <div class="pr-modal-footer">
           <button type="button" class="pr-btn pr-btn-view"

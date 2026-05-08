@@ -1,310 +1,278 @@
-/* ══════════════════════════════════════════
-   ALUMNUS CHAT — with smart auto-reply
-══════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════
+   NAVS Alumni — Alumnus Chat Panel JS
+   Handles: open/close, send/receive, AI reply,
+            yearbook request button, unread badge,
+            notifications polling
+══════════════════════════════════════════════════ */
 
-const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
+(function () {
+  'use strict';
 
-let convId      = null;
-let convStatus  = 'open';
-let lastMsgId   = 0;
-let pollTimer   = null;
-let isOpen      = false;
-let autoReplied = false; // prevent duplicate auto-replies per session
+  /* ── Route tokens injected by Blade (set on window by dashboard view) ── */
+  const ROUTES = window.__ALUMNUS_CHAT_ROUTES__ || {};
+  const CSRF   = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
-/* ── Auto-reply messages pool ── */
-const AUTO_REPLIES = [
-  "Hi there! 👋 Thank you for reaching out. The admin will get back to you shortly.",
-  "Hello! We've received your message. Our team will respond as soon as possible. Please check back later!",
-  "Thanks for your message! If you're asking about your yearbook, it will be available for download once uploaded by the admin. 📚",
-  "Hi! We received your inquiry. For yearbook availability, please check the 'My Yearbooks' tab. The admin will notify you when it's ready!",
-  "Hello! Your message has been received. If you have urgent concerns, please contact NAVS directly. We'll reply as soon as we can! 🎓"
-];
+  /* ── DOM refs ── */
+  const chatBtn       = document.getElementById('alChatBtn');
+  const chatPanel     = document.getElementById('alChatPanel');
+  const chatClose     = document.getElementById('alChatClose');
+  const chatMessages  = document.getElementById('alChatMessages');
+  const chatInput     = document.getElementById('alChatInput');
+  const chatSendBtn   = document.getElementById('alChatSend');
+  const chatClosed    = document.getElementById('alChatClosed');
+  const chatInputArea = document.getElementById('alChatInputArea');
+  const ybReqBtn      = document.getElementById('alYbReqBtn');
+  const unreadBadge   = document.getElementById('alChatUnread');
+  const notifBtn      = document.getElementById('alNotifBtn');
+  const notifBadge    = document.getElementById('alNotifBadge');
+  const notifDropdown = document.getElementById('alNotifDropdown');
 
-function getAutoReply(msg) {
-  const m = msg.toLowerCase();
-  if (m.includes('yearbook') || m.includes('year book'))
-    return "📚 Hi! Your yearbook will appear in the 'My Yearbooks' tab once it has been uploaded by the admin. You can also download it from there. We'll make sure it's available soon!";
-  if (m.includes('hello') || m.includes('hi') || m.includes('hey'))
-    return "👋 Hello! Welcome to NAVS Alumni Support. How can we help you today? Feel free to ask about your yearbook, announcements, or profile.";
-  if (m.includes('download'))
-    return "📥 To download your yearbook, go to the 'My Yearbooks' tab on your dashboard. Click the Download button next to your batch year. If it's not there yet, the admin hasn't uploaded it yet — we'll let you know!";
-  if (m.includes('password') || m.includes('login') || m.includes('account'))
-    return "🔐 For account or password issues, please go to the 'Security' tab on your profile page to change your password. If you're locked out, contact the admin directly.";
-  if (m.includes('profile') || m.includes('update') || m.includes('edit'))
-    return "✏️ You can update your profile anytime! Just go to the 'My Profile' tab on your dashboard and fill in your details, then click Save Changes.";
-  if (m.includes('announcement') || m.includes('news') || m.includes('event'))
-    return "📢 Check the 'Announcements' tab on your dashboard for the latest news, events, and updates from NAVS!";
-  if (m.includes('thank') || m.includes('thanks') || m.includes('salamat'))
-    return "😊 You're welcome! If you have any other questions, feel free to ask. Have a great day!";
-  // Default random
-  return AUTO_REPLIES[Math.floor(Math.random() * AUTO_REPLIES.length)];
-}
+  if (!chatPanel) return; // guard: not on alumnus dashboard
 
-/* ── Build a bubble HTML ── */
-function buildBubble(msg) {
-  const isMine = msg.sender_role === 'alumnus';
-  return `
-    <div class="al-chat-bubble-wrap ${isMine ? 'mine' : 'theirs'}" data-id="${msg.id}">
-      ${!isMine ? `<div class="al-chat-bubble-avatar">A</div>` : ''}
-      <div class="al-chat-bubble">
-        <p>${escHtml(msg.body)}</p>
-        <span class="al-chat-bubble-time">${msg.time}</span>
-      </div>
-    </div>`;
-}
+  let isOpen   = false;
+  let pollTimer = null;
+  let lastMsgId = 0;
+  let unreadCount = 0;
 
-function escHtml(s) {
-  return String(s)
-    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+  /* ── Open / Close ── */
+  function openChat() {
+    isOpen = true;
+    chatPanel.classList.add('open');
+    if (chatBtn) chatBtn.classList.add('active');
+    loadMessages();
+    startPolling();
+    clearUnread();
+  }
 
-function scrollBottom() {
-  const msgs = document.getElementById('alChatMessages');
-  if (msgs) msgs.scrollTop = msgs.scrollHeight;
-}
+  function closeChat() {
+    isOpen = false;
+    chatPanel.classList.remove('open');
+    if (chatBtn) chatBtn.classList.remove('active');
+    stopPolling();
+  }
 
-/* ── Load conversation ── */
-async function loadChat() {
-  try {
-    const res  = await fetch('/alumnus/chat/get', {
-      headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }
-    });
-    const data = await res.json();
-    if (data.error) return;
+  chatBtn?.addEventListener('click',  openChat);
+  chatClose?.addEventListener('click', closeChat);
 
-    convId     = data.conversation_id;
-    convStatus = data.status;
+  /* ── Send message ── */
+  function sendMessage() {
+    const body = chatInput?.value?.trim();
+    if (!body) return;
+    chatInput.value = '';
+    chatInput.style.height = 'auto';
 
-    const msgs = document.getElementById('alChatMessages');
-    if (!msgs) return;
-
-    if (data.messages.length === 0) {
-      msgs.innerHTML = `
-        <div class="al-chat-empty">
-          <i class="fa fa-comments"></i>
-          <p>No messages yet.<br>Say hello to the admin!</p>
-        </div>`;
-    } else {
-      msgs.innerHTML = data.messages.map(buildBubble).join('');
-      lastMsgId = Math.max(...data.messages.map(m => m.id));
-    }
-
-    // Show/hide input based on status
-    toggleChatStatus(convStatus);
-    scrollBottom();
-
-    // Start polling
-    clearInterval(pollTimer);
-    pollTimer = setInterval(pollMessages, 4000);
-
-  } catch (e) { console.error('Chat load error:', e); }
-}
-
-/* ── Poll for new messages ── */
-async function pollMessages() {
-  if (!convId) return;
-  try {
-    const res  = await fetch(`/alumnus/chat/poll?after=${lastMsgId}`, {
-      headers: { 'Accept': 'application/json' }
-    });
-    const msgs = await res.json();
-    if (!Array.isArray(msgs)) return;
-
-    const container = document.getElementById('alChatMessages');
-    if (!container) return;
-
-    // Remove empty state if present
-    const empty = container.querySelector('.al-chat-empty');
-    if (empty && msgs.length > 0) empty.remove();
-
-    msgs.forEach(msg => {
-      container.insertAdjacentHTML('beforeend', buildBubble(msg));
-      lastMsgId = Math.max(lastMsgId, msg.id);
-    });
-
-    if (msgs.length > 0) {
-      scrollBottom();
-      // Update unread badge
-      updateUnreadBadge();
-    }
-  } catch (e) { console.error('Poll error:', e); }
-}
-
-/* ── Send message ── */
-async function alSend() {
-  const input = document.getElementById('alChatInput');
-  const body  = input?.value.trim();
-  if (!body || convStatus === 'closed') return;
-
-  input.value = '';
-  input.style.height = '';
-
-  try {
-    const res  = await fetch('/alumnus/chat/send', {
+    fetch(ROUTES.send, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': CSRF,
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({ body })
-    });
-    const msg = await res.json();
-    if (msg.error) { alert(msg.error); return; }
-
-    const container = document.getElementById('alChatMessages');
-    const empty     = container?.querySelector('.al-chat-empty');
-    if (empty) empty.remove();
-
-    container?.insertAdjacentHTML('beforeend', buildBubble(msg));
-    lastMsgId = Math.max(lastMsgId, msg.id);
-    scrollBottom();
-
-    // ── Auto-reply after 1.5 seconds if no admin reply ──
-    if (!autoReplied) {
-      autoReplied = true;
-      setTimeout(async () => {
-        // Check if admin has already replied
-        try {
-          const check = await fetch(`/alumnus/chat/poll?after=${lastMsgId}`, {
-            headers: { 'Accept': 'application/json' }
-          });
-          const newMsgs = await check.json();
-          const adminReplied = Array.isArray(newMsgs) && newMsgs.some(m => m.sender_role === 'admin');
-
-          if (!adminReplied) {
-            // Show typing indicator
-            const typing = document.createElement('div');
-            typing.id = 'typingIndicator';
-            typing.className = 'al-chat-bubble-wrap theirs';
-            typing.innerHTML = `
-              <div class="al-chat-bubble-avatar">A</div>
-              <div class="al-chat-bubble" style="padding:12px 16px;">
-                <span style="display:flex;gap:4px;align-items:center">
-                  <span style="width:7px;height:7px;background:var(--muted2);border-radius:50%;
-                    animation:typingDot .8s infinite;animation-delay:0s"></span>
-                  <span style="width:7px;height:7px;background:var(--muted2);border-radius:50%;
-                    animation:typingDot .8s infinite;animation-delay:.2s"></span>
-                  <span style="width:7px;height:7px;background:var(--muted2);border-radius:50%;
-                    animation:typingDot .8s infinite;animation-delay:.4s"></span>
-                </span>
-              </div>`;
-            if (!document.getElementById('typingStyle')) {
-              const s = document.createElement('style');
-              s.id = 'typingStyle';
-              s.textContent = `
-                @keyframes typingDot {
-                  0%,60%,100% { transform:translateY(0); opacity:.4; }
-                  30% { transform:translateY(-6px); opacity:1; }
-                }`;
-              document.head.appendChild(s);
-            }
-            container?.appendChild(typing);
-            scrollBottom();
-
-            // Show auto-reply after typing animation
-            setTimeout(() => {
-              typing.remove();
-              const autoMsg = {
-                id: Date.now(),
-                body: getAutoReply(body),
-                sender_role: 'admin',
-                time: new Date().toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' })
-              };
-              container?.insertAdjacentHTML('beforeend', buildBubble(autoMsg));
-              scrollBottom();
-              // Reset so next message can trigger auto-reply again after 30s
-              setTimeout(() => { autoReplied = false; }, 30000);
-            }, 2000);
-          } else {
-            // Admin actually replied, show those messages
-            newMsgs.forEach(m => {
-              container?.insertAdjacentHTML('beforeend', buildBubble(m));
-              lastMsgId = Math.max(lastMsgId, m.id);
-            });
-            scrollBottom();
-            autoReplied = false;
-          }
-        } catch(e) { autoReplied = false; }
-      }, 1500);
-    }
-
-  } catch (e) { console.error('Send error:', e); }
-}
-
-/* ── Toggle chat open/closed status ── */
-function toggleChatStatus(status) {
-  const inputBar  = document.getElementById('alChatInputBar');
-  const closedNote= document.getElementById('alChatClosed');
-  if (status === 'closed') {
-    if (inputBar)   inputBar.style.display   = 'none';
-    if (closedNote) closedNote.style.display = 'block';
-  } else {
-    if (inputBar)   inputBar.style.display   = '';
-    if (closedNote) closedNote.style.display = 'none';
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
+      body: JSON.stringify({ body }),
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { showChatError(data.error); return; }
+      appendMessage(data.user_message);
+      appendMessage(data.ai_message);
+      scrollBottom();
+      // If AI detected a yearbook request, show subtle toast
+      if (data.yearbook_requested) {
+        showToast('📚 Yearbook request submitted to admin!', 'success');
+      }
+    })
+    .catch(() => showChatError('Failed to send. Please try again.'));
   }
-}
 
-/* ── Update unread badge ── */
-async function updateUnreadBadge() {
-  try {
-    const res  = await fetch('/alumnus/chat/unread', { headers: { 'Accept': 'application/json' } });
-    const data = await res.json();
-    const badge = document.getElementById('alChatBadge');
-    if (!badge) return;
-    if (data.count > 0) {
-      badge.textContent    = data.count;
-      badge.style.display  = 'grid';
-    } else {
-      badge.style.display  = 'none';
-    }
-  } catch(e) {}
-}
-
-/* ── FAB toggle ── */
-function initChatFab() {
-  const fab   = document.getElementById('chatFab');
-  const panel = document.getElementById('alChatPanel');
-  const close = document.getElementById('alChatClose');
-
-  if (!fab || !panel) return;
-
-  fab.addEventListener('click', () => {
-    isOpen = !isOpen;
-    panel.classList.toggle('open', isOpen);
-    if (isOpen && !convId) loadChat();
-    if (isOpen) {
-      const badge = document.getElementById('alChatBadge');
-      if (badge) badge.style.display = 'none';
-    }
+  chatSendBtn?.addEventListener('click', sendMessage);
+  chatInput?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   });
-
-  if (close) {
-    close.addEventListener('click', () => {
-      isOpen = false;
-      panel.classList.remove('open');
-    });
-  }
-
-  // Auto-resize textarea
-  document.getElementById('alChatInput')?.addEventListener('input', function() {
+  chatInput?.addEventListener('input', function () {
     this.style.height = 'auto';
-    this.style.height = Math.min(this.scrollHeight, 90) + 'px';
+    this.style.height = Math.min(this.scrollHeight, 120) + 'px';
   });
 
-  // Send on Enter (Shift+Enter = newline)
-  document.getElementById('alChatInput')?.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      alSend();
-    }
+  /* ── Yearbook request button ── */
+  ybReqBtn?.addEventListener('click', () => {
+    const batchYear = window.__ALUMNUS_BATCH_YEAR__ || new Date().getFullYear();
+    fetch(ROUTES.requestYearbook, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
+      body: JSON.stringify({ batch_year: batchYear }),
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.already_exists) {
+        showToast('You already have a pending request for this batch.', 'info');
+      } else {
+        showToast('📚 Yearbook request submitted!', 'success');
+        if (data.ai_reply) {
+          appendMessage({ body: data.ai_reply, sender_role: 'admin', time: nowTime() });
+          scrollBottom();
+        }
+        if (!isOpen) openChat();
+      }
+    })
+    .catch(() => showToast('Failed to submit request.', 'error'));
   });
 
-  // Check unread badge on load
-  updateUnreadBadge();
-  setInterval(updateUnreadBadge, 15000);
-}
+  /* ── Load messages ── */
+  function loadMessages() {
+    fetch(ROUTES.get)
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) return;
 
-/* ── Init ── */
-document.addEventListener('DOMContentLoaded', initChatFab);
+        const msgs = data.messages || [];
+        if (msgs.length === 0) {
+          chatMessages.innerHTML = `
+            <div class="al-chat-empty">
+              <i class="fa fa-comments"></i>
+              <p>No messages yet.<br>Say hello or request your yearbook below!</p>
+            </div>`;
+        } else {
+          chatMessages.innerHTML = '';
+          msgs.forEach(m => appendMessage(m, false));
+          lastMsgId = msgs[msgs.length - 1]?.id || 0;
+        }
+
+        // Show/hide closed state
+        const closed = data.status === 'closed';
+        if (chatClosed)    chatClosed.style.display    = closed ? 'flex' : 'none';
+        if (chatInputArea) chatInputArea.style.display = closed ? 'none' : 'flex';
+        if (ybReqBtn)      ybReqBtn.style.display      = closed ? 'none' : 'flex';
+
+        scrollBottom();
+      });
+  }
+
+  /* ── Poll for new messages ── */
+  function startPolling() {
+    stopPolling();
+    pollTimer = setInterval(() => {
+      fetch(ROUTES.poll)
+        .then(r => r.json())
+        .then(msgs => {
+          if (!Array.isArray(msgs)) return;
+          const newMsgs = msgs.filter(m => m.id > lastMsgId);
+          if (newMsgs.length > 0) {
+            chatMessages.innerHTML = '';
+            msgs.forEach(m => appendMessage(m, false));
+            lastMsgId = msgs[msgs.length - 1]?.id || lastMsgId;
+            scrollBottom();
+          }
+        });
+    }, 4000);
+  }
+
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  /* ── Append a single message bubble ── */
+  function appendMessage(msg, animate = true) {
+    // Remove empty state
+    chatMessages.querySelector('.al-chat-empty')?.remove();
+
+    const isMine = msg.sender_role === 'alumnus';
+    const div = document.createElement('div');
+    div.className = 'al-chat-msg ' + (isMine ? 'al-chat-mine' : 'al-chat-theirs');
+    if (animate) div.style.animation = 'msgIn .25s ease both';
+
+    const isAI = !isMine;
+    div.innerHTML = `
+      ${isAI ? `<div class="al-chat-avatar al-avatar-admin"><i class="fa fa-robot"></i></div>` : ''}
+      <div class="al-chat-bubble-wrap">
+        ${isAI ? `<span class="al-chat-label">NAVS AI · Support</span>` : ''}
+        <div class="al-chat-bubble">${escHtml(msg.body)}</div>
+        <span class="al-chat-time">${msg.time || ''}</span>
+      </div>
+      ${isMine ? `<div class="al-chat-avatar al-avatar-me">${window.__ALUMNUS_INITIAL__ || 'A'}</div>` : ''}
+    `;
+    chatMessages.appendChild(div);
+  }
+
+  function scrollBottom() {
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  /* ── Unread badge ── */
+  function clearUnread() {
+    unreadCount = 0;
+    if (unreadBadge) unreadBadge.style.display = 'none';
+  }
+
+  // Poll unread count when chat is closed
+  setInterval(() => {
+    if (isOpen) return;
+    fetch(ROUTES.unread)
+      .then(r => r.json())
+      .then(d => {
+        unreadCount = d.count || 0;
+        if (unreadBadge) {
+          unreadBadge.textContent = unreadCount > 9 ? '9+' : unreadCount;
+          unreadBadge.style.display = unreadCount > 0 ? 'flex' : 'none';
+        }
+      }).catch(() => {});
+  }, 8000);
+
+  /* ── Notification dropdown ── */
+  if (notifBtn && notifDropdown) {
+    notifBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = notifDropdown.classList.toggle('open');
+      if (open) loadNotifications();
+    });
+    document.addEventListener('click', () => notifDropdown.classList.remove('open'));
+    notifDropdown.addEventListener('click', e => e.stopPropagation());
+  }
+
+  function loadNotifications() {
+    fetch(ROUTES.unread)
+      .then(r => r.json())
+      .then(d => {
+        const count = d.count || 0;
+        if (notifBadge) {
+          notifBadge.textContent = count > 9 ? '9+' : count;
+          notifBadge.style.display = count > 0 ? 'flex' : 'none';
+        }
+        const list = document.getElementById('alNotifList');
+        if (!list) return;
+        if (count === 0) {
+          list.innerHTML = `<div class="al-notif-empty"><i class="fa fa-bell-slash"></i><p>No new notifications</p></div>`;
+        } else {
+          list.innerHTML = `<div class="al-notif-item" onclick="document.getElementById('alChatBtn').click()">
+            <i class="fa fa-message al-notif-icon"></i>
+            <div><strong>${count} new message${count !== 1 ? 's' : ''}</strong><br><span>from NAVS Admin Support</span></div>
+          </div>`;
+        }
+      });
+  }
+
+  /* ── Toast helper ── */
+  function showToast(msg, type = 'info') {
+    const t = document.createElement('div');
+    t.className = `al-toast al-toast-${type}`;
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.classList.add('show'), 10);
+    setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 350); }, 3200);
+  }
+
+  function showChatError(msg) {
+    const el = document.createElement('div');
+    el.className = 'al-chat-error';
+    el.textContent = msg;
+    chatMessages.appendChild(el);
+    scrollBottom();
+    setTimeout(() => el.remove(), 3500);
+  }
+
+  function escHtml(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\n/g,'<br>');
+  }
+
+  function nowTime() {
+    return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  }
+
+})();

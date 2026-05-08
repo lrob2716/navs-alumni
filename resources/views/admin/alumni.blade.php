@@ -202,25 +202,34 @@
     </div>
   </div>
 
-  {{-- ADD / EDIT MODAL --}}
+  {{-- ════════════════════════
+       ADD / EDIT MODAL
+  ════════════════════════ --}}
   <div class="pr-modal-overlay" id="modalOverlay" onclick="closeModal(event)">
     <div class="pr-modal" style="max-width:560px">
+
       <div class="pr-modal-header">
         <h3 class="pr-modal-title" id="modalTitle">
           <i class="fa fa-user-plus"></i> Add Alumni
         </h3>
-        <button class="pr-modal-close" onclick="closeModal(null)">
+        <button class="pr-modal-close" type="button" onclick="closeModal(null)">
           <i class="fa fa-xmark"></i>
         </button>
       </div>
+
+      {{-- Form — modal-fix.css makes this flex column automatically --}}
       <form method="POST" id="alumniForm" data-turbo="false"
             action="{{ route('alumni.store') }}"
             data-store-url="{{ route('alumni.store') }}"
             enctype="multipart/form-data">
         @csrf
-        <input type="hidden" name="_method" id="formMethod" value="POST">
+        <input type="hidden" name="_method"   id="formMethod" value="POST">
         <input type="hidden" name="alumni_id" id="alumniId">
-        <div class="pr-modal-body" style="align-items:stretch;padding:24px;">
+
+        {{-- Scrollable body --}}
+        <div class="pr-modal-body">
+
+          {{-- Profile Photo --}}
           <div class="ann-form-group">
             <label class="ann-form-label">
               <span class="lbl-dot" style="background:#e53e3e"></span> Profile Photo
@@ -245,26 +254,30 @@
               <input type="hidden" name="remove_photo" id="removePhotoFlag" value="0"/>
             </div>
           </div>
+
+          {{-- Name + Email --}}
           <div class="alm-form-row">
             <div class="ann-form-group">
               <label class="ann-form-label">
-                <span class="lbl-dot" style="background:var(--primary)"></span> Full Name
+                <span class="lbl-dot" style="background:#9b1c1c"></span> Full Name
               </label>
               <input type="text" name="name" id="fName" class="ann-form-input"
                 placeholder="e.g. Jamaica Mae Ventura" required/>
             </div>
             <div class="ann-form-group">
               <label class="ann-form-label">
-                <span class="lbl-dot" style="background:var(--gold)"></span> Email
+                <span class="lbl-dot" style="background:#2563eb"></span> Email
               </label>
               <input type="email" name="email" id="fEmail" class="ann-form-input"
                 placeholder="e.g. name@gmail.com" required/>
             </div>
           </div>
+
+          {{-- Strand + Year --}}
           <div class="alm-form-row">
             <div class="ann-form-group">
               <label class="ann-form-label">
-                <span class="lbl-dot" style="background:#7c3aed"></span> Strand
+                <span class="lbl-dot" style="background:#c8960c"></span> Strand
               </label>
               <select name="strand" id="fStrand" class="ann-form-input">
                 <option value="STEM">STEM</option>
@@ -276,14 +289,15 @@
             </div>
             <div class="ann-form-group">
               <label class="ann-form-label">
-                <span class="lbl-dot" style="background:#2563eb"></span> Year Graduated
+                <span class="lbl-dot" style="background:#16a34a"></span> Year Graduated
               </label>
-              <input type="number" name="year_graduated" id="fYear"
-                class="ann-form-input" placeholder="e.g. 2023"
-                min="1990" max="2099" required/>
+              <input type="number" name="year_graduated" id="fYear" class="ann-form-input"
+                placeholder="e.g. 2023" min="1990" max="2099" required/>
             </div>
           </div>
-          <div class="ann-form-group">
+
+          {{-- Achievements --}}
+          <div class="ann-form-group" style="margin-bottom:0">
             <label class="ann-form-label">
               <span class="lbl-dot" style="background:#16a34a"></span> Achievements / Remarks
             </label>
@@ -291,7 +305,10 @@
               class="ann-form-input ann-form-textarea"
               placeholder="e.g. With Honors, 1st Runner-up Math Olympics…"></textarea>
           </div>
-        </div>
+
+        </div>{{-- end .pr-modal-body --}}
+
+        {{-- Sticky footer --}}
         <div class="pr-modal-footer">
           <button type="button" class="pr-btn pr-btn-view"
             style="color:var(--text)" onclick="closeModal(null)">
@@ -302,16 +319,19 @@
             <span id="saveBtnText">Save Alumni</span>
           </button>
         </div>
+
       </form>
     </div>
   </div>
 
-  {{-- VIEW MODAL --}}
+  {{-- ════════════════════════
+       VIEW MODAL
+  ════════════════════════ --}}
   <div class="pr-modal-overlay" id="viewOverlay" onclick="closeView(event)">
     <div class="pr-modal" style="max-width:460px">
       <div class="pr-modal-header">
         <h3 class="pr-modal-title"><i class="fa fa-id-card"></i> Alumni Profile</h3>
-        <button class="pr-modal-close" onclick="closeView(null)">
+        <button class="pr-modal-close" type="button" onclick="closeView(null)">
           <i class="fa fa-xmark"></i>
         </button>
       </div>
@@ -337,7 +357,8 @@
         </div>
       </div>
       <div class="pr-modal-footer">
-        <button class="pr-btn pr-btn-view" style="color:var(--text)" onclick="closeView(null)">
+        <button type="button" class="pr-btn pr-btn-view"
+          style="color:var(--text)" onclick="closeView(null)">
           <i class="fa fa-xmark"></i> Close
         </button>
       </div>

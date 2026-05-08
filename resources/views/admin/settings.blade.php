@@ -31,13 +31,16 @@
     @csrf @method('PUT')
 
     <div class="set-tabs">
-      <button type="button" class="set-tab active" data-tab="general">
+      <button type="button" class="set-tab active" data-tab="general"
+              onclick="settingsSwitchTab('general')">
         <i class="fa fa-sliders"></i> General
       </button>
-      <button type="button" class="set-tab" data-tab="notifications">
+      <button type="button" class="set-tab" data-tab="notifications"
+              onclick="settingsSwitchTab('notifications')">
         <i class="fa fa-bell"></i> Notifications
       </button>
-      <button type="button" class="set-tab" data-tab="security">
+      <button type="button" class="set-tab" data-tab="security"
+              onclick="settingsSwitchTab('security')">
         <i class="fa fa-shield-halved"></i> Security
       </button>
     </div>

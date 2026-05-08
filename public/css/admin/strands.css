@@ -204,3 +204,169 @@
 }
 @keyframes almShimmer { to { transform: translateX(220%); } }
 .alm-btn-add:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(155,28,28,.38); }
+/* ═══════════════════════════════════════════════════
+   STRANDS PAGE — BUTTON + MODAL FIX
+   Append this block to the BOTTOM of strands.css
+═══════════════════════════════════════════════════ */
+
+/* ── FIX 1: Page header sits above all cards ── */
+.page-header {
+  position: relative !important;
+  z-index: 50 !important;
+  isolation: isolate !important;
+}
+
+/* ── FIX 2: Add Strand button always clickable ── */
+#openAddModal,
+.alm-btn-add {
+  position: relative !important;
+  z-index: 51 !important;
+  cursor: pointer !important;
+  pointer-events: all !important;
+}
+
+/* ── FIX 3: Stat + strand cards stay below header ── */
+.stats-grid,
+.stat-card,
+.strand-grid,
+.strand-card {
+  position: relative !important;
+  z-index: 1 !important;
+}
+.strand-card-menu { position: relative !important; z-index: 2 !important; }
+.strand-dropdown  { z-index: 10 !important; }
+
+/* ── FIX 4: Modal overlay ── */
+#modalOverlay.pr-modal-overlay,
+#viewOverlay.pr-modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transition: opacity .24s ease !important;
+}
+#modalOverlay.pr-modal-overlay.open,
+#viewOverlay.pr-modal-overlay.open {
+  pointer-events: all !important;
+  opacity: 1 !important;
+}
+#modalOverlay.pr-modal-overlay .pr-modal,
+#viewOverlay.pr-modal-overlay .pr-modal {
+  pointer-events: all !important;
+  z-index: 10000 !important;
+}
+
+/* ══════════════════════════════════════════════
+   MODAL BUTTON STYLES
+   .pr-btn / .pr-btn-view — Cancel / Close button
+   .alm-btn / .alm-btn-save — Save / primary button
+   .alm-btn / .alm-btn-view — View Alumni link
+══════════════════════════════════════════════ */
+
+/* Base shared button */
+.pr-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 9px 18px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  font-family: 'Inter', sans-serif !important;
+  cursor: pointer !important;
+  pointer-events: all !important;
+  border: 1.5px solid var(--border, rgba(0,0,0,.10)) !important;
+  background: var(--surface2, #f9fafb) !important;
+  color: var(--text, #0f172a) !important;
+  text-decoration: none !important;
+  transition: background .18s, border-color .18s, color .18s !important;
+  position: relative !important;
+  z-index: 10001 !important;
+}
+.pr-btn:hover {
+  background: var(--surface3, #f1f5f9) !important;
+  border-color: rgba(0,0,0,.15) !important;
+}
+
+/* Cancel / Close variant — subtle ghost */
+.pr-btn-view {
+  background: transparent !important;
+  border-color: var(--border, rgba(0,0,0,.10)) !important;
+  color: var(--text, #0f172a) !important;
+}
+.pr-btn-view:hover {
+  background: rgba(0,0,0,.04) !important;
+  border-color: rgba(0,0,0,.18) !important;
+}
+
+/* Base .alm-btn */
+.alm-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 9px 18px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  font-family: 'Inter', sans-serif !important;
+  cursor: pointer !important;
+  pointer-events: all !important;
+  border: none !important;
+  text-decoration: none !important;
+  transition: all .18s !important;
+  position: relative !important;
+  z-index: 10001 !important;
+}
+
+/* Save Strand — red-gold gradient primary */
+.alm-btn-save {
+  background: linear-gradient(135deg, #9b1c1c, #c8960c) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 16px rgba(155,28,28,.30) !important;
+  padding: 9px 22px !important;
+  border: none !important;
+}
+.alm-btn-save:hover {
+  box-shadow: 0 6px 22px rgba(155,28,28,.42) !important;
+  opacity: .93 !important;
+  transform: translateY(-1px) !important;
+}
+.alm-btn-save:active {
+  transform: translateY(0) !important;
+  opacity: 1 !important;
+}
+
+/* View Alumni link-button — blue outline */
+.alm-btn-view {
+  background: rgba(37,99,235,.09) !important;
+  color: #2563eb !important;
+  border: 1.5px solid rgba(37,99,235,.25) !important;
+}
+.alm-btn-view:hover {
+  background: #2563eb !important;
+  color: #fff !important;
+}
+
+/* Modal close × button */
+.pr-modal-close {
+  display: grid !important;
+  place-items: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  background: var(--surface2, #f9fafb) !important;
+  border: 1px solid var(--border, rgba(0,0,0,.09)) !important;
+  color: var(--muted, #6b7280) !important;
+  font-size: 13px !important;
+  cursor: pointer !important;
+  pointer-events: all !important;
+  transition: background .18s, color .18s !important;
+  position: relative !important;
+  z-index: 10002 !important;
+}
+.pr-modal-close:hover {
+  background: #ef4444 !important;
+  color: #fff !important;
+  border-color: #ef4444 !important;
+}

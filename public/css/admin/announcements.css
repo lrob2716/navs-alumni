@@ -154,3 +154,41 @@
 }
 .pr-empty i { font-size: 48px; margin-bottom: 14px; opacity: .35; display: block; }
 .pr-empty p { font-size: 14px; font-weight: 500; }
+
+/* ── Add to the BOTTOM of public/css/admin/announcements.css ── */
+
+/* Fix: ensure Add Announcement button is always clickable */
+.ann-add-btn {
+  position: relative !important;
+  z-index: 30 !important;
+  cursor: pointer !important;
+  pointer-events: all !important;
+}
+
+/* Fix: modal overlay visibility and interaction */
+.pr-modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 500 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity .24s ease !important;
+}
+.pr-modal-overlay.open {
+  opacity: 1 !important;
+  pointer-events: all !important;
+}
+.pr-modal {
+  position: relative !important;
+  z-index: 501 !important;
+  pointer-events: all !important;
+}
+.pr-modal-footer button,
+.pr-modal-footer a,
+.pr-modal-close,
+.ann-btn-save {
+  position: relative !important;
+  z-index: 504 !important;
+  cursor: pointer !important;
+  pointer-events: all !important;
+}

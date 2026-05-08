@@ -10,13 +10,12 @@
 </head>
 <body>
 
-{{-- ─── SIDEBAR OVERLAY (mobile) ─── --}}
+{{-- ── Sidebar overlay (mobile) ── --}}
 <div class="al-sb-overlay" id="alSbOverlay" onclick="closeSidebar()"></div>
 
-{{-- ─── SIDEBAR ─── --}}
+{{-- ════════════════════ SIDEBAR ════════════════════ --}}
 <aside class="al-sidebar" id="alSidebar">
 
-  {{-- Brand --}}
   <div class="al-sb-brand">
     <div class="al-sb-logo">
       <img src="{{ asset('images/navslogo.png') }}" alt="NAVS"/>
@@ -27,11 +26,10 @@
     </div>
   </div>
 
-  {{-- Profile --}}
   <div class="al-sb-profile">
     <div class="al-sb-avatar" id="sbAvatar">
-      @if($profile?->photo_url)
-        <img src="{{ $profile->photo_url }}" alt="Photo"/>
+      @if($profile?->photo)
+        <img src="{{ asset('storage/'.$profile->photo) }}" alt="Photo"/>
       @else
         {{ strtoupper(substr($alumni->name ?? 'G', 0, 1)) }}
       @endif
@@ -42,28 +40,27 @@
     </div>
   </div>
 
-  {{-- Nav --}}
   <nav class="al-sb-nav">
     <div class="al-sb-section">Main</div>
-    <button class="al-sb-item active" data-tab="announcements" onclick="switchTab('announcements', this)">
+    <button class="al-sb-item active" data-tab="announcements" onclick="switchTab('announcements',this)">
       <i class="fa fa-bullhorn"></i> Announcements
     </button>
-    <button class="al-sb-item" data-tab="yearbooks" onclick="switchTab('yearbooks', this)">
+    <button class="al-sb-item" data-tab="yearbooks" onclick="switchTab('yearbooks',this)">
       <i class="fa fa-book-open"></i> My Yearbooks
       @if($yearbookCount > 0)
         <span class="al-sb-badge">{{ $yearbookCount }}</span>
       @endif
     </button>
+
     <div class="al-sb-section">Account</div>
-    <button class="al-sb-item" data-tab="profile" onclick="switchTab('profile', this)">
+    <button class="al-sb-item" data-tab="profile" onclick="switchTab('profile',this)">
       <i class="fa fa-circle-user"></i> My Profile
     </button>
-    <button class="al-sb-item" data-tab="security" onclick="switchTab('security', this)">
+    <button class="al-sb-item" data-tab="security" onclick="switchTab('security',this)">
       <i class="fa fa-shield-halved"></i> Security
     </button>
   </nav>
 
-  {{-- Logout --}}
   <div class="al-sb-footer">
     <form method="POST" action="{{ route('logout') }}">
       @csrf
@@ -75,13 +72,13 @@
 
 </aside>
 
-{{-- ─── MAIN WRAP ─── --}}
+{{-- ════════════════════ MAIN WRAP ════════════════════ --}}
 <div class="al-main-wrap">
 
-  {{-- ─── TOP HEADER ─── --}}
+  {{-- ── HEADER ── --}}
   <header class="al-header">
     <div class="al-header-left">
-      <button class="al-hamburger" id="alHamburger" onclick="toggleSidebar()">
+      <button class="al-hamburger" id="alHamburger" onclick="toggleSidebar()" aria-label="Menu">
         <span></span><span></span><span></span>
       </button>
       <div>
@@ -90,13 +87,24 @@
       </div>
     </div>
     <div class="al-header-right">
-      <button class="al-header-btn" title="Notifications">
-        <i class="fa fa-bell"></i>
-      </button>
-      <div class="al-header-user" onclick="switchTab('profile', null)">
+      {{-- Notification Bell --}}
+      <div class="al-notif-wrap">
+        <button class="al-header-btn" id="alNotifBtn" aria-label="Notifications">
+          <i class="fa fa-bell"></i>
+          <span class="al-notif-dot" id="alNotifDot" style="display:none"></span>
+        </button>
+        <div class="al-notif-dropdown" id="alNotifDropdown">
+          <div class="al-notif-hd"><i class="fa fa-bell"></i> Notifications</div>
+          <div id="alNotifList">
+            <div class="al-notif-empty"><i class="fa fa-bell-slash"></i><p>No new notifications</p></div>
+          </div>
+        </div>
+      </div>
+      {{-- User avatar --}}
+      <div class="al-header-user" onclick="switchTab('profile',null)" role="button" tabindex="0">
         <div class="al-header-avatar" id="headerAvatar">
-          @if($profile?->photo_url)
-            <img src="{{ $profile->photo_url }}" alt="Photo"/>
+          @if($profile?->photo)
+            <img src="{{ asset('storage/'.$profile->photo) }}" alt="Photo"/>
           @else
             {{ strtoupper(substr($alumni->name ?? 'G', 0, 1)) }}
           @endif
@@ -106,13 +114,13 @@
     </div>
   </header>
 
-  {{-- ─── HERO BANNER ─── --}}
+  {{-- ── HERO BANNER ── --}}
   <section class="al-hero-banner">
     <div class="al-hero-inner">
       <div class="al-hero-left">
         <div class="al-hero-avatar" id="heroAvatar">
-          @if($profile?->photo_url)
-            <img src="{{ $profile->photo_url }}" alt="Photo"/>
+          @if($profile?->photo)
+            <img src="{{ asset('storage/'.$profile->photo) }}" alt="Photo"/>
           @else
             <i class="fa fa-user"></i>
           @endif
@@ -136,7 +144,7 @@
           <span class="al-hero-stat-lbl">Strand</span>
         </div>
         <div class="al-hero-stat">
-          <span class="al-hero-stat-val">{{ $yearbookCount ?? 0 }}</span>
+          <span class="al-hero-stat-val">{{ $yearbookCount }}</span>
           <span class="al-hero-stat-lbl">Yearbooks</span>
         </div>
         <div class="al-hero-stat">
@@ -147,32 +155,25 @@
     </div>
   </section>
 
-  {{-- ─── CONTENT ─── --}}
+  {{-- ── CONTENT ── --}}
   <main class="al-content">
 
-    {{-- Flash Messages --}}
     @if(session('success'))
-      <div class="al-flash al-flash-success">
-        <i class="fa fa-circle-check"></i> {{ session('success') }}
-      </div>
+      <div class="al-flash al-flash-success"><i class="fa fa-circle-check"></i> {{ session('success') }}</div>
     @endif
     @if(session('error'))
-      <div class="al-flash al-flash-error">
-        <i class="fa fa-circle-exclamation"></i> {{ session('error') }}
-      </div>
+      <div class="al-flash al-flash-error"><i class="fa fa-circle-exclamation"></i> {{ session('error') }}</div>
     @endif
 
-    {{-- ══ ANNOUNCEMENTS ══ --}}
+    {{-- ══════ ANNOUNCEMENTS ══════ --}}
     <div class="al-tab-pane active" id="pane-announcements">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-bullhorn"></i> Latest Announcements</div>
         <span class="al-section-count">{{ count($announcements) }} posts</span>
       </div>
       @php
-        $catColors = [
-          'EVENT'=>'#9b1c1c','ACTIVITY'=>'#16a34a','UPDATE'=>'#d97706',
-          'WORKSHOP'=>'#7c3aed','NOTICE'=>'#2563eb','NEWSLETTER'=>'#0891b2'
-        ];
+        $catColors = ['EVENT'=>'#9b1c1c','ACTIVITY'=>'#16a34a','UPDATE'=>'#d97706',
+                      'WORKSHOP'=>'#7c3aed','NOTICE'=>'#2563eb','NEWSLETTER'=>'#0891b2'];
       @endphp
       <div class="al-ann-grid">
         @forelse($announcements as $ann)
@@ -180,19 +181,17 @@
           <div class="al-ann-top">
             <div>
               <div class="al-ann-title">{{ $ann['title'] }}</div>
-              <div class="al-ann-date">
-                <i class="fa fa-clock"></i> {{ $ann['date'] }}
-              </div>
+              <div class="al-ann-date"><i class="fa fa-clock"></i> {{ $ann['date'] }}</div>
             </div>
             <span class="al-ann-badge"
-              style="background:{{ $catColors[strtoupper($ann['category'])] ?? '#9b1c1c' }}">
-              {{ strtoupper($ann['category']) }}
+              style="background:{{ $catColors[$ann['category']] ?? '#9b1c1c' }}">
+              {{ $ann['category'] }}
             </span>
           </div>
           <div class="al-ann-body">{{ $ann['content'] }}</div>
         </div>
         @empty
-        <div class="al-empty">
+        <div class="al-empty" style="grid-column:1/-1">
           <div class="al-empty-icon"><i class="fa fa-bullhorn"></i></div>
           <h3>No announcements yet</h3>
           <p>Check back soon for updates from the admin.</p>
@@ -201,7 +200,7 @@
       </div>
     </div>
 
-    {{-- ══ YEARBOOKS ══ --}}
+    {{-- ══════ YEARBOOKS ══════ --}}
     <div class="al-tab-pane" id="pane-yearbooks">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-book-open"></i> My Yearbooks</div>
@@ -215,15 +214,13 @@
             <div class="al-yb-year">{{ $yb['batch_year'] }}</div>
             <div class="al-yb-label">{{ $yb['title'] }}</div>
             @if($yb['is_my_batch'])
-              <div class="al-yb-mine-badge">
-                <i class="fa fa-star"></i> Your Batch
-              </div>
+              <div class="al-yb-mine-badge"><i class="fa fa-star"></i> Your Batch</div>
             @endif
           </div>
           <div class="al-yb-card-body">
             <div class="al-yb-actions">
               <button class="al-yb-btn al-yb-btn-view"
-                onclick="openYearbookModal({{ $yb['id'] }}, {{ $yb['batch_year'] }})">
+                onclick="openYearbookModal({{ $yb['id'] }},{{ $yb['batch_year'] }})">
                 <i class="fa fa-eye"></i> View
               </button>
               <a href="{{ route('alumnus.yearbook.download', $yb['id']) }}"
@@ -237,18 +234,18 @@
         <div class="al-empty" style="grid-column:1/-1">
           <div class="al-empty-icon"><i class="fa fa-book"></i></div>
           <h3>No yearbooks yet</h3>
-          <p>Yearbooks will appear here once uploaded by admin.</p>
+          <p>Yearbooks will appear here once uploaded by admin.<br>
+             You can also <button class="al-link-btn" onclick="document.getElementById('alChatFab').click()">request your yearbook</button> via Support.</p>
         </div>
         @endforelse
       </div>
     </div>
 
-    {{-- ══ PROFILE ══ --}}
+    {{-- ══════ PROFILE ══════ --}}
     <div class="al-tab-pane" id="pane-profile">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-circle-user"></i> My Profile</div>
       </div>
-
       @php
         $checks = [
           'Basic Information'   => !empty($profile?->first_name) && !empty($profile?->last_name),
@@ -262,20 +259,18 @@
 
       <div class="al-profile-grid">
 
-        {{-- LEFT: Completion + Photo --}}
+        {{-- Completion card --}}
         <div>
           <div class="al-completion-card">
             <div class="al-completion-top">
-              <label for="alPhotoInput" style="cursor:pointer;">
+              <label for="alPhotoInput" style="cursor:pointer">
                 <div class="al-completion-avatar" id="alAvatarPreview">
-                  @if($profile?->photo_url)
-                    <img src="{{ $profile->photo_url }}" alt="Photo"/>
+                  @if($profile?->photo)
+                    <img src="{{ asset('storage/'.$profile->photo) }}" alt="Photo"/>
                   @else
-                    <i class="fa fa-user" style="font-size:34px;"></i>
+                    <i class="fa fa-user" style="font-size:34px"></i>
                   @endif
-                  <div class="al-completion-avatar-overlay">
-                    <i class="fa fa-camera"></i>
-                  </div>
+                  <div class="al-completion-avatar-overlay"><i class="fa fa-camera"></i></div>
                 </div>
               </label>
               <div class="al-completion-name">{{ $alumni->name ?? 'Guest Alumni' }}</div>
@@ -293,8 +288,7 @@
               <div class="al-checks">
                 @foreach($checks as $label => $done)
                 <div class="al-check-item {{ $done ? 'done' : '' }}">
-                  <i class="fa {{ $done ? 'fa-circle-check' : 'fa-circle' }}"></i>
-                  {{ $label }}
+                  <i class="fa {{ $done ? 'fa-circle-check' : 'fa-circle' }}"></i> {{ $label }}
                 </div>
                 @endforeach
               </div>
@@ -312,7 +306,7 @@
           </div>
         </div>
 
-        {{-- RIGHT: Form Panels --}}
+        {{-- Form panels --}}
         <div class="al-form-panels">
           <form method="POST" action="{{ route('alumnus.profile.update') }}"
                 id="profileForm" enctype="multipart/form-data">
@@ -321,7 +315,7 @@
                    accept="image/jpeg,image/png,image/webp" style="display:none"/>
             <input type="hidden" name="remove_photo" id="alRemovePhotoFlag" value="0"/>
 
-            {{-- Personal Information --}}
+            {{-- Personal --}}
             <div class="al-form-card">
               <div class="al-form-card-hd">
                 <div class="al-form-card-hd-icon"><i class="fa fa-user"></i></div>
@@ -332,30 +326,28 @@
               </div>
               <div class="al-form-card-body">
                 <div class="al-form-grid-2">
-                  <div class="al-fg al-fg-grid">
+                  <div class="al-fg">
                     <label class="al-label">First Name</label>
                     <input type="text" name="first_name" class="al-input"
-                      value="{{ old('first_name', $profile?->first_name ?? '') }}"
-                      placeholder="First name"/>
+                      value="{{ old('first_name',$profile?->first_name??'') }}" placeholder="First name"/>
                   </div>
-                  <div class="al-fg al-fg-grid">
+                  <div class="al-fg">
                     <label class="al-label">Last Name</label>
                     <input type="text" name="last_name" class="al-input"
-                      value="{{ old('last_name', $profile?->last_name ?? '') }}"
-                      placeholder="Last name"/>
+                      value="{{ old('last_name',$profile?->last_name??'') }}" placeholder="Last name"/>
                   </div>
                 </div>
-                <div class="al-form-grid-2" style="margin-top:16px">
-                  <div class="al-fg al-fg-grid">
+                <div class="al-form-grid-2">
+                  <div class="al-fg">
                     <label class="al-label">Date of Birth</label>
                     <input type="date" name="date_of_birth" class="al-input"
-                      value="{{ old('date_of_birth', $profile?->date_of_birth ?? '') }}"/>
+                      value="{{ old('date_of_birth',$profile?->date_of_birth??'') }}"/>
                   </div>
-                  <div class="al-fg al-fg-grid">
+                  <div class="al-fg">
                     <label class="al-label">Gender</label>
                     <select name="gender" class="al-input">
                       @foreach(['Male','Female','Prefer not to say'] as $g)
-                      <option value="{{ $g }}" {{ ($profile?->gender ?? '') === $g ? 'selected' : '' }}>{{ $g }}</option>
+                      <option value="{{ $g }}" {{ ($profile?->gender??'') === $g ? 'selected' : '' }}>{{ $g }}</option>
                       @endforeach
                     </select>
                   </div>
@@ -374,26 +366,24 @@
               </div>
               <div class="al-form-card-body">
                 <div class="al-form-grid-3">
-                  <div class="al-fg al-fg-grid">
+                  <div class="al-fg">
                     <label class="al-label">Strand</label>
                     <select name="strand" class="al-input">
                       @foreach(['STEM','ABM','HUMSS','GAS','TVL'] as $s)
-                      <option value="{{ $s }}"
-                        {{ ($profile?->strand ?? $alumni?->strand ?? '') === $s ? 'selected' : '' }}>{{ $s }}</option>
+                      <option value="{{ $s }}" {{ ($profile?->strand??$alumni?->strand??'') === $s ? 'selected' : '' }}>{{ $s }}</option>
                       @endforeach
                     </select>
                   </div>
-                  <div class="al-fg al-fg-grid">
+                  <div class="al-fg">
                     <label class="al-label">Year Graduated</label>
                     <input type="number" name="year_graduated" class="al-input"
-                      value="{{ old('year_graduated', $profile?->year_graduated ?? $alumni?->year_graduated ?? '') }}"
+                      value="{{ old('year_graduated',$profile?->year_graduated??$alumni?->year_graduated??'') }}"
                       placeholder="e.g. 2023" min="1990" max="2099"/>
                   </div>
-                  <div class="al-fg al-fg-grid">
+                  <div class="al-fg">
                     <label class="al-label">Student ID</label>
                     <input type="text" name="student_id" class="al-input"
-                      value="{{ old('student_id', $profile?->student_id ?? '') }}"
-                      placeholder="e.g. 2023-ABM-01"/>
+                      value="{{ old('student_id',$profile?->student_id??'') }}" placeholder="2023-0001"/>
                   </div>
                 </div>
               </div>
@@ -412,27 +402,25 @@
                 <div class="al-fg">
                   <label class="al-label">Email Address</label>
                   <input type="email" name="email" class="al-input"
-                    value="{{ old('email', $profile?->email ?? $alumni?->email ?? '') }}"
+                    value="{{ old('email',$profile?->email??$alumni?->email??'') }}"
                     placeholder="your@email.com"/>
                 </div>
                 <div class="al-form-grid-2">
-                  <div class="al-fg al-fg-grid">
+                  <div class="al-fg">
                     <label class="al-label">Mobile Number</label>
                     <input type="text" name="mobile" class="al-input"
-                      value="{{ old('mobile', $profile?->mobile ?? '') }}"
-                      placeholder="+63 912 345 6789"/>
+                      value="{{ old('mobile',$profile?->mobile??'') }}" placeholder="+63 912 345 6789"/>
                   </div>
-                  <div class="al-fg al-fg-grid">
+                  <div class="al-fg">
                     <label class="al-label">Alternate Number</label>
                     <input type="text" name="alt_number" class="al-input"
-                      value="{{ old('alt_number', $profile?->alt_number ?? '') }}"
-                      placeholder="+63 912 345 6789"/>
+                      value="{{ old('alt_number',$profile?->alt_number??'') }}" placeholder="+63 912 345 6789"/>
                   </div>
                 </div>
-                <div class="al-fg" style="margin-top:16px">
+                <div class="al-fg">
                   <label class="al-label">Current Address</label>
-                  <textarea name="address" class="al-input"
-                    placeholder="Street, Barangay, City, Province">{{ old('address', $profile?->address ?? '') }}</textarea>
+                  <textarea name="address" class="al-input" rows="2"
+                    placeholder="Street, Barangay, City, Province">{{ old('address',$profile?->address??'') }}</textarea>
                 </div>
               </div>
             </div>
@@ -450,43 +438,37 @@
                 <div class="al-fg">
                   <label class="al-label">Employment Status</label>
                   <select name="employment_status" class="al-input">
+                    <option value="">Select status</option>
                     @foreach(['Employed','Self-employed','Unemployed','Student','Others'] as $es)
-                    <option value="{{ $es }}"
-                      {{ ($profile?->employment_status ?? '') === $es ? 'selected' : '' }}>{{ $es }}</option>
+                    <option value="{{ $es }}" {{ ($profile?->employment_status??'') === $es ? 'selected' : '' }}>{{ $es }}</option>
                     @endforeach
                   </select>
                 </div>
-                <div class="al-form-grid-2" style="margin-top:16px">
-                  <div class="al-fg al-fg-grid">
-                    <label class="al-label">Company / Institution</label>
+                <div class="al-form-grid-2">
+                  <div class="al-fg">
+                    <label class="al-label">Company / School</label>
                     <input type="text" name="company" class="al-input"
-                      value="{{ old('company', $profile?->company ?? '') }}"
-                      placeholder="Company name"/>
+                      value="{{ old('company',$profile?->company??'') }}" placeholder="Company name"/>
                   </div>
-                  <div class="al-fg al-fg-grid">
+                  <div class="al-fg">
                     <label class="al-label">Position / Course</label>
                     <input type="text" name="position" class="al-input"
-                      value="{{ old('position', $profile?->position ?? '') }}"
-                      placeholder="Job title or course"/>
+                      value="{{ old('position',$profile?->position??'') }}" placeholder="Job title or course"/>
                   </div>
                 </div>
               </div>
             </div>
 
             <div class="al-form-actions">
-              <button type="reset" class="al-btn-reset">
-                <i class="fa fa-rotate-left"></i> Reset
-              </button>
-              <button type="submit" class="al-btn-save">
-                <i class="fa fa-floppy-disk"></i> Save Changes
-              </button>
+              <button type="reset" class="al-btn-reset"><i class="fa fa-rotate-left"></i> Reset</button>
+              <button type="submit" class="al-btn-save"><i class="fa fa-floppy-disk"></i> Save Changes</button>
             </div>
           </form>
         </div>
       </div>
     </div>
 
-    {{-- ══ SECURITY ══ --}}
+    {{-- ══════ SECURITY ══════ --}}
     <div class="al-tab-pane" id="pane-security">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-shield-halved"></i> Account Security</div>
@@ -496,7 +478,7 @@
           <div class="al-form-card-hd-icon"><i class="fa fa-lock"></i></div>
           <div>
             <div class="al-form-card-title">Change Password</div>
-            <div class="al-form-card-sub">Keep your account secure</div>
+            <div class="al-form-card-sub">Keep your account secure with a strong password</div>
           </div>
         </div>
         <div class="al-form-card-body">
@@ -504,23 +486,18 @@
             @csrf @method('PUT')
             <div class="al-fg">
               <label class="al-label">Current Password</label>
-              <input type="password" name="current_password" class="al-input"
-                placeholder="Enter current password"/>
+              <input type="password" name="current_password" class="al-input" placeholder="Enter current password"/>
             </div>
-            <div class="al-fg" style="margin-top:16px">
+            <div class="al-fg">
               <label class="al-label">New Password</label>
-              <input type="password" name="new_password" class="al-input"
-                placeholder="Min. 8 characters"/>
+              <input type="password" name="new_password" class="al-input" placeholder="Minimum 8 characters"/>
             </div>
-            <div class="al-fg" style="margin-top:16px">
+            <div class="al-fg">
               <label class="al-label">Confirm New Password</label>
-              <input type="password" name="new_password_confirmation" class="al-input"
-                placeholder="Re-enter new password"/>
+              <input type="password" name="new_password_confirmation" class="al-input" placeholder="Re-enter new password"/>
             </div>
             <div class="al-form-actions">
-              <button type="submit" class="al-btn-save">
-                <i class="fa fa-lock"></i> Update Password
-              </button>
+              <button type="submit" class="al-btn-save"><i class="fa fa-lock"></i> Update Password</button>
             </div>
           </form>
         </div>
@@ -528,185 +505,79 @@
     </div>
 
   </main>
-</div>
+</div>{{-- /.al-main-wrap --}}
 
-{{-- ─── YEARBOOK MODAL ─── --}}
-<div class="al-modal-overlay" id="ybModalOverlay" onclick="closeYearbookModal(event)">
+{{-- ════════════════════ YEARBOOK MODAL ════════════════════ --}}
+<div class="al-modal-overlay" id="ybModalOverlay">
   <div class="al-modal" id="ybModal">
-    <button class="al-modal-close" onclick="closeYearbookModal(null)">
+    <button class="al-modal-close" id="ybModalClose" aria-label="Close">
       <i class="fa fa-xmark"></i>
     </button>
     <div id="ybModalContent"></div>
   </div>
 </div>
 
-<script>
-  window.__YEARBOOKS__ = {!! $yearbookJson ?? '{}' !!};
-</script>
+{{-- ════════════════════ CHAT PANEL ════════════════════ --}}
+<button class="al-chat-fab" id="alChatFab" aria-label="Support Chat">
+  <i class="fa fa-comments"></i>
+  <span class="al-chat-fab-badge" id="alChatBadge" style="display:none">0</span>
+</button>
 
-{{-- ─── CHAT PANEL ─── --}}
 <div class="al-chat-panel" id="alChatPanel">
-  <div class="al-chat-panel-header">
+  <div class="al-chat-panel-hd">
     <div>
-      <div class="al-chat-panel-title"><i class="fa fa-comments"></i> Message Admin</div>
-      <div class="al-chat-panel-sub">NAVS Alumni Support</div>
+      <div class="al-chat-panel-title"><i class="fa fa-headset"></i> NAVS Support</div>
+      <div class="al-chat-panel-sub">AI Assistant · Admin Support</div>
     </div>
-    <button class="al-chat-panel-close" id="alChatClose">
+    <button class="al-chat-panel-close" id="alChatClose" aria-label="Close chat">
       <i class="fa fa-xmark"></i>
     </button>
   </div>
+
+  {{-- Quick actions --}}
+  <div class="al-chat-quick">
+    <button class="al-chat-qbtn al-chat-qbtn-primary" id="alYbReqBtn">
+      <i class="fa fa-book-open"></i> Request Yearbook
+    </button>
+    <button class="al-chat-qbtn al-chat-qbtn-outline" id="alAskBtn">
+      <i class="fa fa-circle-question"></i> Ask a Question
+    </button>
+  </div>
+
   <div class="al-chat-messages" id="alChatMessages">
     <div class="al-chat-empty">
-      <i class="fa fa-comments"></i>
-      <p>No messages yet.<br>Say hello to the admin!</p>
+      <i class="fa fa-headset"></i>
+      <p>Hi {{ explode(' ',$alumni->name??'Alumni')[0] }}! 👋<br>How can we help you today?</p>
     </div>
   </div>
+
   <div class="al-chat-closed-note" id="alChatClosed" style="display:none">
     <i class="fa fa-lock"></i> This conversation has been closed by the admin.
   </div>
-  <div class="al-chat-input-bar" id="alChatInputBar">
-    <textarea class="al-chat-input" id="alChatInput"
-      placeholder="Type a message…" rows="1"></textarea>
-    <button class="al-chat-send" onclick="alSend()">
+
+  <div class="al-chat-input-area" id="alChatInputArea">
+    <textarea id="alChatInput" class="al-chat-textarea" rows="1"
+      placeholder="Type a message… (e.g. 'gusto ko ng yearbook ko')"></textarea>
+    <button class="al-chat-send-btn" id="alChatSend" aria-label="Send">
       <i class="fa fa-paper-plane"></i>
     </button>
   </div>
 </div>
 
-<button class="al-chat-fab" id="chatFab">
-  <i class="fa fa-comment"></i>
-  <span class="al-chat-fab-badge" id="alChatBadge" style="display:none"></span>
-</button>
-
+{{-- ════════════════════ DATA FOR JS ════════════════════ --}}
 <script>
-/* ── Tab switching ── */
-function switchTab(tab, btn) {
-  document.querySelectorAll('.al-tab-pane').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.al-sb-item').forEach(b => b.classList.remove('active'));
-  document.getElementById('pane-' + tab)?.classList.add('active');
-  if (btn) btn.classList.add('active');
-  else {
-    const match = document.querySelector(`.al-sb-item[data-tab="${tab}"]`);
-    if (match) match.classList.add('active');
-  }
-  const titles = {
-    announcements: 'Announcements',
-    yearbooks: 'My Yearbooks',
-    profile: 'My Profile',
-    security: 'Account Security'
+  window.__YEARBOOKS__   = {!! $yearbookJson ?? '{}' !!};
+  window.__BATCH_YEAR__  = {{ $alumni?->year_graduated ?? 'null' }};
+  window.__INITIAL__     = '{{ strtoupper(substr($alumni?->name ?? "A", 0, 1)) }}';
+  window.__CSRF__        = '{{ csrf_token() }}';
+  window.__ROUTES__ = {
+    chatGet:    '{{ route("alumnus.chat.get") }}',
+    chatSend:   '{{ route("alumnus.chat.send") }}',
+    chatPoll:   '{{ route("alumnus.chat.poll") }}',
+    chatUnread: '{{ route("alumnus.chat.unread") }}',
+    ybRequest:  '{{ route("alumnus.chat.request.yearbook") }}',
   };
-  document.getElementById('alPageTitle').textContent = titles[tab] || 'Dashboard';
-  closeSidebar();
-  history.replaceState(null, '', '#' + tab);
-}
-
-/* Restore tab from URL hash */
-(function() {
-  const hash = location.hash.replace('#','');
-  if (hash) {
-    const btn = document.querySelector(`.al-sb-item[data-tab="${hash}"]`);
-    switchTab(hash, btn);
-  }
-})();
-
-/* ── Sidebar toggle ── */
-function toggleSidebar() {
-  document.getElementById('alSidebar').classList.toggle('open');
-  document.getElementById('alSbOverlay').classList.toggle('active');
-}
-function closeSidebar() {
-  document.getElementById('alSidebar').classList.remove('open');
-  document.getElementById('alSbOverlay').classList.remove('active');
-}
-
-/* ── Photo preview ── */
-document.getElementById('alPhotoInput')?.addEventListener('change', function() {
-  const file = this.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    const img = `<img src="${e.target.result}" alt="Preview" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
-    const imgH = `<img src="${e.target.result}" alt="Preview" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
-    ['alAvatarPreview','heroAvatar','sbAvatar','headerAvatar'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.innerHTML = id === 'alAvatarPreview'
-        ? img + `<div class="al-completion-avatar-overlay"><i class="fa fa-camera"></i></div>`
-        : imgH;
-    });
-    document.getElementById('alPhotoRemove').style.display = 'inline-flex';
-    document.getElementById('alRemovePhotoFlag').value = '0';
-  };
-  reader.readAsDataURL(file);
-});
-
-function alRemovePhoto() {
-  ['alAvatarPreview','heroAvatar','sbAvatar','headerAvatar'].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (id === 'alAvatarPreview') {
-      el.innerHTML = `<i class="fa fa-user" style="font-size:34px;"></i><div class="al-completion-avatar-overlay"><i class="fa fa-camera"></i></div>`;
-    } else if (id === 'heroAvatar') {
-      el.innerHTML = `<i class="fa fa-user"></i>`;
-    } else {
-      el.textContent = '{{ strtoupper(substr($alumni->name ?? "G", 0, 1)) }}';
-    }
-  });
-  document.getElementById('alPhotoInput').value = '';
-  document.getElementById('alRemovePhotoFlag').value = '1';
-  document.getElementById('alPhotoRemove').style.display = 'none';
-}
-
-/* ── Progress bar animate ── */
-document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(() => {
-    const bar = document.querySelector('.al-progress-bar');
-    if (bar) { const w = bar.style.width; bar.style.width='0%'; setTimeout(()=>bar.style.width=w, 100); }
-  }, 300);
-});
-
-/* ── Yearbook modal ── */
-const yearbookData = window.__YEARBOOKS__ || {};
-const strandEmojis = { ABM:'📊', STEM:'🔬', HUMSS:'📖', GAS:'⚙️', TVL:'🔧' };
-
-function openYearbookModal(id, year) {
-  const data = yearbookData[year];
-  if (!data) return;
-  let html = `
-    <div class="al-modal-cover">
-      <div class="al-modal-cover-year">${data.year}</div>
-      <div class="al-modal-cover-title">NAVS Yearbook</div>
-      <div class="al-modal-cover-sub">Northern Antique Vocational School<br>Celebrating Excellence &amp; Achievement</div>
-    </div>
-    <div class="al-modal-body">`;
-  for (const [strand, grads] of Object.entries(data.strands)) {
-    const emoji = strandEmojis[strand] || '🎓';
-    html += `<div class="al-strand-section">
-      <div class="al-strand-heading"><span style="font-size:22px">${emoji}</span><h3>${strand} Strand Graduates</h3></div>
-      <hr class="al-strand-divider"/>
-      <div class="al-graduates-grid">`;
-    grads.forEach((g, i) => {
-      html += `<div class="al-grad-card" style="animation-delay:${i*.06}s">
-        <div class="al-grad-avatar">${g.initials}</div>
-        <div class="al-grad-name">${g.name}</div>
-        <div class="al-grad-strand">${strand}</div>
-      </div>`;
-    });
-    html += `</div></div>`;
-  }
-  html += `</div>`;
-  document.getElementById('ybModalContent').innerHTML = html;
-  document.getElementById('ybModalOverlay').classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-function closeYearbookModal(e) {
-  if (e === null || e.target === document.getElementById('ybModalOverlay')) {
-    document.getElementById('ybModalOverlay').classList.remove('open');
-    document.body.style.overflow = '';
-  }
-}
-document.addEventListener('keydown', e => { if (e.key==='Escape') closeYearbookModal(null); });
 </script>
-
-<script src="{{ asset('js/alumnus/chat.js') }}"></script>
+<script src="{{ asset('js/alumnus/dashboard.js') }}"></script>
 </body>
 </html>

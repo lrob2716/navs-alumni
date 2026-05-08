@@ -15,19 +15,20 @@ class YearbookController extends Controller
     {
         $yearbooks = Yearbook::latest('batch_year')->get()->map(function ($yb) {
             return [
-                'id'       => $yb->id,
-                'title'    => $yb->title,
-                'batch'    => 'Batch ' . $yb->batch_year,
-                'size'     => $yb->file_size_label,
-                'file'     => $yb->file_name,
-                'color'    => $yb->color,
-                'downloads'=> $yb->downloads,
+                'id'        => $yb->id,
+                'title'     => $yb->title,
+                'batch'     => 'Batch ' . $yb->batch_year,
+                'size'      => $yb->file_size_label,
+                'file'      => $yb->file_name,
+                'color'     => $yb->color,
+                'downloads' => $yb->downloads,
             ];
         })->toArray();
 
         $totalFiles     = count($yearbooks);
-        $totalSizeMB    = Yearbook::sum('file_size') / (1024 * 1024);
-        $latestBatch    = Yearbook::max('batch_year') ?? date('Y');
+        $totalSizeMB    = round(Yearbook::sum('file_size') / (1024 * 1024), 1);
+        // null when no yearbooks — blade will show '—' instead of current year
+        $latestBatch    = Yearbook::max('batch_year');
         $totalDownloads = Yearbook::sum('downloads');
 
         return view('admin.yearbook', compact(
@@ -45,7 +46,7 @@ class YearbookController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'yearbook_file' => 'required|file|mimes:pdf|max:51200', // max 50 MB
+            'yearbook_file' => 'required|file|mimes:pdf|max:51200',
             'batch_year'    => 'required|digits:4|integer|min:1990|max:2099',
         ]);
 
@@ -55,11 +56,11 @@ class YearbookController extends Controller
         $path     = $file->storeAs('yearbooks', $fileName, 'public');
 
         Yearbook::create([
-            'title'     => 'Yearbook ' . $year,
-            'batch_year'=> $year,
-            'file_path' => $path,
-            'file_name' => $fileName,
-            'file_size' => $file->getSize(),
+            'title'      => 'Yearbook ' . $year,
+            'batch_year' => $year,
+            'file_path'  => $path,
+            'file_name'  => $fileName,
+            'file_size'  => $file->getSize(),
         ]);
 
         return redirect()->route('yearbook.index')

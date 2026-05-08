@@ -1,57 +1,64 @@
-document.addEventListener('turbo:load', function() {
+/* ═══════════════════════════════════════════════════
+   NAVS Admin — System Settings
+   public/js/admin/settings.js
+═══════════════════════════════════════════════════ */
 
-  /* ══════════════════════════
-     SETTINGS TABS
-  ══════════════════════════ */
-  const tabs     = document.querySelectorAll('.set-tab');
-  const sections = document.querySelectorAll('.set-section');
+/* ══════════════════════════
+   TAB SWITCHER — global so blade onclick="" can call it directly
+══════════════════════════ */
+window.settingsSwitchTab = function (tabName) {
+  document.querySelectorAll('.set-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.set-section').forEach(s => s.classList.remove('active'));
 
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      tabs.forEach(t => t.classList.remove('active'));
-      sections.forEach(s => s.classList.remove('active'));
-      tab.classList.add('active');
-      const target = document.getElementById('tab-' + tab.dataset.tab);
-      if (target) target.classList.add('active');
-    });
-  });
+  const tab     = document.querySelector('.set-tab[data-tab="' + tabName + '"]');
+  const section = document.getElementById('tab-' + tabName);
 
-  /* ══════════════════════════
-     PASSWORD TOGGLE
-  ══════════════════════════ */
-  window.togglePass = function(inputId, iconId) {
-    const inp  = document.getElementById(inputId);
-    const icon = document.getElementById(iconId);
-    if (!inp || !icon) return;
-    const show = inp.type === 'password';
-    inp.type       = show ? 'text' : 'password';
-    icon.className = show ? 'fa fa-eye-slash' : 'fa fa-eye';
-  };
+  if (tab)     tab.classList.add('active');
+  if (section) section.classList.add('active');
+};
 
-  /* ══════════════════════════
-     PASSWORD MATCH VALIDATION
-  ══════════════════════════ */
-  const newPass  = document.getElementById('newPass');
-  const confPass = document.getElementById('confPass');
+/* ══════════════════════════
+   PASSWORD TOGGLE — global so blade onclick="" can call it
+══════════════════════════ */
+window.togglePass = function (inputId, iconId) {
+  var inp  = document.getElementById(inputId);
+  var icon = document.getElementById(iconId);
+  if (!inp || !icon) return;
+  var show       = inp.type === 'password';
+  inp.type       = show ? 'text' : 'password';
+  icon.className = show ? 'fa fa-eye-slash' : 'fa fa-eye';
+};
 
-  if (confPass && newPass) {
-    confPass.addEventListener('input', function() {
-      this.style.borderColor = (this.value && this.value !== newPass.value)
-        ? 'rgba(155,28,28,.55)' : '';
-      this.style.boxShadow = (this.value && this.value !== newPass.value)
-        ? '0 0 0 3px rgba(155,28,28,.10)' : '';
+/* ══════════════════════════
+   INIT — password validation + alerts
+   Runs on every Turbo navigation
+══════════════════════════ */
+function initSettings() {
+  /* Password match highlight */
+  var newPass  = document.getElementById('newPass');
+  var confPass = document.getElementById('confPass');
+
+  if (newPass && confPass && !confPass._settingsBound) {
+    confPass._settingsBound = true;
+    confPass.addEventListener('input', function () {
+      var mismatch = this.value && this.value !== newPass.value;
+      this.style.borderColor = mismatch ? 'rgba(155,28,28,.55)' : '';
+      this.style.boxShadow   = mismatch ? '0 0 0 3px rgba(155,28,28,.10)' : '';
     });
   }
 
-  /* ══════════════════════════
-     AUTO-DISMISS ALERTS
-  ══════════════════════════ */
-  document.querySelectorAll('.set-alert').forEach(el => {
-    setTimeout(() => {
+  /* Auto-dismiss alerts */
+  document.querySelectorAll('.set-alert').forEach(function (el) {
+    if (el._dismissed) return;
+    el._dismissed = true;
+    setTimeout(function () {
       el.style.transition = 'opacity .5s ease';
       el.style.opacity    = '0';
-      setTimeout(() => el.remove(), 500);
+      setTimeout(function () { el.remove(); }, 500);
     }, 3500);
   });
+}
 
-}); // end turbo:load
+document.addEventListener('DOMContentLoaded', initSettings);
+document.addEventListener('turbo:load',       initSettings);
+document.addEventListener('turbo:render',     initSettings);

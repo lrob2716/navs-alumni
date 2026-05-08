@@ -5,9 +5,7 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Facades\Auth;
-use App\Models\AlumniRequest;
-use App\Models\Conversation;
+use App\Models\YearbookRequest;
 use App\Models\Message;
 
 class AppServiceProvider extends ServiceProvider
@@ -22,8 +20,13 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('admin.*', function ($view) {
             try {
-                $view->with('pendingCount', AlumniRequest::where('status', 'pending')->count());
-                $view->with('chatUnread', Message::where('sender_role', 'alumnus')->where('is_read', false)->count());
+                // pendingCount now = pending yearbook requests
+                $view->with('pendingCount',
+                    YearbookRequest::where('status', 'pending')->count()
+                );
+                $view->with('chatUnread',
+                    Message::where('sender_role', 'alumnus')->where('is_read', false)->count()
+                );
             } catch (\Exception $e) {
                 $view->with('pendingCount', 0);
                 $view->with('chatUnread', 0);

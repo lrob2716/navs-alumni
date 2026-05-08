@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-// NOTE: This file is Yearbook.php — Alumni.php update is separate
 class Yearbook extends Model
 {
     protected $table = 'yearbooks';
@@ -19,7 +18,7 @@ class Yearbook extends Model
     ];
 
     /**
-     * Return human-readable file size (e.g. 12.5 MB).
+     * Human-readable file size (e.g. "12.5 MB").
      */
     public function getFileSizeLabelAttribute(): string
     {
@@ -31,11 +30,11 @@ class Yearbook extends Model
     }
 
     /**
-     * Assign a cover color class based on batch year cycle.
+     * Cover color class cycled by batch year.
      */
     public function getColorAttribute(): string
     {
-        $colors = ['yb-pink', 'yb-green', 'yb-blue', 'yb-orange', 'yb-purple', 'yb-red'];
+        $colors = ['red', 'blue', 'green', 'purple', 'gold'];
         return $colors[$this->batch_year % count($colors)];
     }
 }

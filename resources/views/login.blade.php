@@ -6,60 +6,11 @@
   <title>NAVS Alumni – Login</title>
   <link rel="stylesheet" href="{{ asset('css/login.css') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
-  <script type="module" src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017.esm.js"></script>
-  <style>
-    /* Background layers — never intercept clicks */
-    #rainCanvas,
-    .bg-animation,
-    .bg-animation *,
-    .blob {
-      pointer-events: none !important;
-    }
-
-    /* Ensure the whole foreground stack is above the canvas */
-    .login-wrapper {
-      position: relative;
-      z-index: 10;
-    }
-    .login-card {
-      position: relative;
-      z-index: 10;
-    }
-    .card-body {
-      position: relative;
-      z-index: 10;
-    }
-
-    /* Password toggle — sits inside input-wrap, must be clickable */
-    .input-wrap {
-      position: relative;
-      z-index: 10;
-    }
-    .toggle-pass {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: rgba(26,26,26,.40);
-      font-size: 14px;
-      /* keep above the input but inside the same stacking context */
-      z-index: 20;
-      padding: 8px;
-      line-height: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .toggle-pass:hover { color: #9b1c1c; }
-  </style>
 </head>
 <body>
 
-<div class="bg-animation">
-  <div class="aurora"></div>
+{{-- ── Animated background ── --}}
+<div class="bg-animation" aria-hidden="true">
   <div class="blob blob1"></div>
   <div class="blob blob2"></div>
   <div class="blob blob3"></div>
@@ -68,7 +19,8 @@
   <canvas id="rainCanvas"></canvas>
 </div>
 
-<div class="loader-overlay" id="loaderOverlay">
+{{-- ── Loader ── --}}
+<div class="loader-overlay" id="loaderOverlay" aria-hidden="true">
   <div class="loader-content">
     <div class="loader-ring-wrap">
       <div class="ring"></div>
@@ -78,12 +30,11 @@
         <img src="{{ asset('images/navslogo.png') }}" alt="NAVS Logo"/>
       </div>
     </div>
-    <p class="loader-text">
-      Authenticating<span class="dots"><span>.</span><span>.</span><span>.</span></span>
-    </p>
+    <p class="loader-text">Authenticating<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
   </div>
 </div>
 
+{{-- ── Page ── --}}
 <div class="login-wrapper login-page">
   <div class="login-card">
 
@@ -95,7 +46,7 @@
         <img src="{{ asset('images/navslogo.png') }}" alt="NAVS Logo" class="logo-img"/>
       </div>
       <h1 class="brand-title">NAVS Alumni</h1>
-      <p class="brand-sub">Admin Portal</p>
+      <p class="brand-sub">Alumni Portal</p>
       <div class="banner-dots">
         <span></span><span></span><span></span><span></span><span></span>
       </div>
@@ -104,93 +55,157 @@
     <div class="card-body">
 
       @if(session('success'))
-        <div class="alert-error"
-          style="background:rgba(22,163,74,.10);border-color:rgba(22,163,74,.30);color:#15803d;">
+        <div class="alert-error" style="background:rgba(22,163,74,.10);border-color:rgba(22,163,74,.30);color:#15803d;">
           <i class="fa fa-circle-check"></i> {{ session('success') }}
         </div>
       @endif
-
-      @if($errors->any())
+      @if($errors->has('email'))
         <div class="alert-error">
-          <i class="fa fa-circle-exclamation"></i> {{ $errors->first() }}
+          <i class="fa fa-triangle-exclamation"></i> {{ $errors->first('email') }}
         </div>
       @endif
 
-      <form id="loginForm" method="POST" action="{{ route('login') }}" data-turbo="false">
+      <form method="POST" action="{{ route('login') }}" id="loginForm" novalidate>
         @csrf
 
+        {{-- Email --}}
         <div class="field-group">
-          <label class="field-label">
-            <span class="lbl-dot"></span> Username or Email
+          <label class="field-label" for="email">
+            <span class="lbl-dot"></span> Email Address
           </label>
           <div class="input-wrap">
-            <i class="fa fa-user input-icon"></i>
-            <input type="text" name="email" class="field-input"
-              placeholder="Enter your email address"
-              value="{{ old('email') }}" required autocomplete="off"/>
+            <i class="fa fa-envelope input-icon"></i>
+            <input type="email" id="email" name="email"
+              class="field-input @error('email') is-error @enderror"
+              placeholder="you@example.com"
+              value="{{ old('email') }}"
+              autocomplete="email" autofocus/>
             <div class="input-glow-bar"></div>
           </div>
         </div>
 
-        <div class="field-divider"><span>secure login</span></div>
-
+        {{-- Password --}}
         <div class="field-group">
-          <label class="field-label">
+          <label class="field-label" for="password">
             <span class="lbl-dot" style="background:var(--green)"></span> Password
           </label>
-          <div style="position:relative; display:flex; align-items:center;">
-            <i class="fa fa-lock input-icon" style="position:absolute;left:14px;z-index:5;pointer-events:none;color:rgba(26,26,26,.4);font-size:14px;"></i>
-            <input type="password" name="password" id="passwordInput"
-              class="field-input" placeholder="Enter your password" required
-              style="padding-left:40px; padding-right:48px; width:100%;"/>
-            <button type="button" id="togglePass"
-              style="position:absolute;right:0;top:0;bottom:0;width:48px;
-                     background:none;border:none;cursor:pointer;z-index:99;
-                     display:flex;align-items:center;justify-content:center;
-                     color:rgba(26,26,26,.45);font-size:15px;
-                     pointer-events:all !important;">
+          <div class="input-wrap">
+            <i class="fa fa-lock input-icon"></i>
+            <input type="password" id="password" name="password"
+              class="field-input"
+              placeholder="••••••••"
+              autocomplete="current-password"/>
+            <button type="button" class="toggle-pass" id="togglePass" tabindex="-1" aria-label="Show/hide password">
               <i class="fa fa-eye" id="eyeIcon"></i>
             </button>
+            <div class="input-glow-bar"></div>
           </div>
         </div>
 
+        {{-- Remember me --}}
         <div class="remember-row">
-          <label class="remember-label">
-            <input type="checkbox" name="remember" class="remember-check"/>
-            <span class="check-custom"></span>
-            <span>Remember me</span>
+          <label class="remember-check">
+            <input type="checkbox" name="remember"/>
+            <span class="check-box"></span>
+            <span class="remember-label">Remember me</span>
           </label>
-          <a href="#" class="forgot-link">Forgot password?</a>
         </div>
 
+        {{-- Submit --}}
         <button type="submit" class="btn-login" id="loginBtn">
           <span class="btn-text">Sign In</span>
           <i class="fa fa-arrow-right btn-icon"></i>
           <div class="btn-shimmer"></div>
         </button>
-        <div class="btn-accent"></div>
 
+        {{-- Register link --}}
+        <div class="login-divider"><span>New to NAVS Alumni?</span></div>
+        <a href="{{ route('register') }}" class="btn-register">
+          <i class="fa fa-user-plus"></i>
+          <span>Create an Account</span>
+        </a>
       </form>
-
-      <div class="login-divider"><span>or</span></div>
-
-      <a href="{{ route('register') }}" class="btn-register">
-        <i class="fa fa-user-plus"></i>
-        <span>Create Alumni Account</span>
-      </a>
 
       <div class="login-footer">
         <div class="footer-badges">
           <span class="fbadge fbadge-red"><i class="fa fa-shield-halved"></i> Secure</span>
           <span class="fbadge fbadge-green"><i class="fa fa-circle-check"></i> Verified</span>
         </div>
-        Northern Antique Vocational School &copy; {{ date('Y') }}
+        NAVS Alumni Portal &copy; {{ date('Y') }}
       </div>
-
     </div>
+
   </div>
 </div>
 
-<script src="{{ asset('js/login.js') }}"></script>
+<script>
+/* ── Password toggle ── */
+document.getElementById('togglePass').addEventListener('click', function() {
+  const inp = document.getElementById('password');
+  const ico = document.getElementById('eyeIcon');
+  if (inp.type === 'password') { inp.type = 'text';     ico.classList.replace('fa-eye','fa-eye-slash'); }
+  else                         { inp.type = 'password'; ico.classList.replace('fa-eye-slash','fa-eye'); }
+});
+
+/* ── Loader on submit ── */
+document.getElementById('loginForm').addEventListener('submit', function() {
+  document.getElementById('loaderOverlay').classList.add('active');
+});
+
+/* ── Sparkle / bokeh canvas ── */
+(function() {
+  const canvas = document.getElementById('rainCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const COLORS = [[255,220,130],[255,240,180],[180,220,255],[255,255,255],[200,230,255],[255,200,80]];
+  function rc() { return COLORS[Math.floor(Math.random()*COLORS.length)]; }
+
+  class P {
+    constructor(born) { this.reset(born); }
+    reset(born) {
+      this.x = Math.random()*W; this.y = born ? Math.random()*H : H+20;
+      this.r = 2+Math.random()*18; this.baseR = this.r;
+      this.vx = (Math.random()-.5)*.25; this.vy = -(0.12+Math.random()*.38);
+      this.alpha = 0; this.maxA = this.r>12 ? .06+Math.random()*.08 : .10+Math.random()*.18;
+      this.phase = Math.random()*Math.PI*2; this.speed = .008+Math.random()*.015;
+      this.color = rc(); this.life = 0; this.maxLife = 180+Math.random()*300;
+    }
+    update() {
+      this.life++; this.phase += this.speed;
+      this.r = this.baseR*(1+Math.sin(this.phase)*.12);
+      const prog = this.life/this.maxLife;
+      this.alpha = prog<.15 ? (prog/.15)*this.maxA : prog>.80 ? ((1-prog)/.20)*this.maxA : this.maxA;
+      this.x += this.vx + Math.sin(this.phase*.7)*.18; this.y += this.vy;
+      return this.life < this.maxLife && this.y > -50;
+    }
+    draw() {
+      const g = ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.r);
+      const [r,g2,b] = this.color;
+      g.addColorStop(0, `rgba(${r},${g2},${b},${this.alpha})`);
+      g.addColorStop(.5,`rgba(${r},${g2},${b},${this.alpha*.45})`);
+      g.addColorStop(1, `rgba(${r},${g2},${b},0)`);
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle = g; ctx.fill();
+    }
+  }
+
+  const particles = Array.from({length:55}, () => new P(true));
+
+  function animate() {
+    ctx.clearRect(0,0,W,H);
+    for (let i = particles.length-1; i >= 0; i--) {
+      particles[i].draw();
+      if (!particles[i].update()) particles[i] = new P(false);
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
 </body>
 </html>

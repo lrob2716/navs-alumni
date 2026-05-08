@@ -1,0 +1,367 @@
+/* ═══════════════════════════════════════════════════════════
+   NAVS Admin — modal-fix.css
+   Loaded in admin layout BEFORE @stack('styles').
+   This file must NOT break page-specific modal overrides.
+═══════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════
+   TOPBAR
+══════════════════════════ */
+.topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 150 !important;
+}
+.topbar-left, .topbar-right, .topbar-center {
+  position: relative !important;
+  z-index: 151 !important;
+}
+.topbar .icon-btn,
+.topbar .hamburger,
+.topbar .user-pill,
+.icon-btn {
+  position: relative !important;
+  z-index: 152 !important;
+  cursor: pointer !important;
+  pointer-events: all !important;
+}
+
+/* ══════════════════════════
+   CONTENT + PAGE HEADER
+══════════════════════════ */
+.content {
+  position: relative !important;
+  z-index: 10 !important;
+}
+.page-header {
+  position: relative !important;
+  z-index: 20 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 12px !important;
+  margin-bottom: 24px !important;
+}
+/* FIX: All header action buttons are always clickable */
+.page-header button,
+.page-header a,
+.ann-add-btn,
+.alm-btn-add,
+.alm-btn-print,
+.alm-btn-export {
+  position: relative !important;
+  z-index: 25 !important;          /* raised from 21 to be above any stacking ctx */
+  cursor: pointer !important;
+  pointer-events: all !important;
+}
+
+/* ══════════════════════════════════════════════════════════
+   MODAL OVERLAY — Generic .pr-modal-overlay
+   Used by pending, announcements, strands pages.
+   Alumni page uses #modalOverlay / #viewOverlay (IDs)
+   which are handled separately in alumni.css with higher specificity.
+══════════════════════════════════════════════════════════ */
+.pr-modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 500 !important;
+  background: rgba(0,0,0,.52) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity .24s ease !important;
+  backdrop-filter: blur(2px) !important;
+}
+.pr-modal-overlay.open {
+  opacity: 1 !important;
+  pointer-events: all !important;
+}
+
+/* Generic modal box */
+.pr-modal {
+  position: relative !important;
+  z-index: 501 !important;
+  pointer-events: all !important;
+  background: var(--surface, #fff) !important;
+  border-radius: 18px !important;
+  width: 100% !important;
+  max-width: 560px !important;
+  max-height: 88vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-shadow: 0 24px 80px rgba(0,0,0,.22) !important;
+  overflow: hidden !important;
+  animation: modalFixPop .28s cubic-bezier(.22,1,.36,1) both !important;
+}
+@keyframes modalFixPop {
+  from { opacity:0; transform:scale(.95) translateY(16px); }
+  to   { opacity:1; transform:none; }
+}
+
+.pr-modal-header {
+  position: relative !important;
+  z-index: 502 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 18px 22px 14px !important;
+  border-bottom: 1px solid var(--border, rgba(0,0,0,.08)) !important;
+  flex-shrink: 0 !important;
+}
+.pr-modal-title {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: var(--text, #0f172a) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+}
+.pr-modal-close {
+  position: relative !important;
+  z-index: 503 !important;
+  width: 32px !important; height: 32px !important;
+  border-radius: 50% !important;
+  background: var(--surface2, #f9fafb) !important;
+  border: 1px solid var(--border, rgba(0,0,0,.08)) !important;
+  display: grid !important; place-items: center !important;
+  cursor: pointer !important; pointer-events: all !important;
+  font-size: 13px !important; color: var(--muted, #6b7280) !important;
+  transition: background .18s !important; flex-shrink: 0 !important;
+}
+.pr-modal-close:hover { background: #ef4444 !important; color: #fff !important; }
+
+/* Generic body — scrollable */
+.pr-modal-body {
+  position: relative !important;
+  z-index: 502 !important;
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 22px !important;
+  pointer-events: all !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+/* Generic footer */
+.pr-modal-footer {
+  position: relative !important;
+  z-index: 503 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  padding: 14px 22px !important;
+  border-top: 1px solid var(--border, rgba(0,0,0,.08)) !important;
+  background: var(--surface2, #f9fafb) !important;
+  pointer-events: all !important;
+  flex-shrink: 0 !important;
+}
+.pr-modal-footer button,
+.pr-modal-footer a,
+.pr-modal form button,
+.pr-btn, .alm-btn, .ann-btn {
+  position: relative !important;
+  z-index: 504 !important;
+  cursor: pointer !important;
+  pointer-events: all !important;
+}
+
+/* Form + inputs inside generic modals */
+.pr-modal form {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.pr-modal form,
+.pr-modal input,
+.pr-modal select,
+.pr-modal textarea,
+.pr-modal label {
+  position: relative !important;
+  z-index: 502 !important;
+  pointer-events: all !important;
+}
+.pr-modal input,
+.pr-modal select  { cursor: auto !important; }
+.pr-modal textarea { cursor: text !important; }
+
+/* ══════════════════════════════════════════════════════════
+   ALUMNI MODAL OVERRIDES — #modalOverlay & #viewOverlay
+   These are moved to <body> by alumni.js so they escape
+   all stacking contexts. ID selectors win over class rules.
+══════════════════════════════════════════════════════════ */
+
+/* The overlay itself */
+#modalOverlay,
+#viewOverlay {
+  display: none;
+  position: fixed !important;
+  top: 0 !important; left: 0 !important;
+  width: 100vw !important; height: 100vh !important;
+  z-index: 99999 !important;
+  background: rgba(0,0,0,.56) !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+  box-sizing: border-box !important;
+  opacity: 0 !important;
+  transition: opacity .22s ease !important;
+  backdrop-filter: blur(3px) !important;
+  pointer-events: none !important;
+}
+/* JS uses inline style display:flex — match that to enable pointer-events */
+#modalOverlay[style*="flex"],
+#viewOverlay[style*="flex"] {
+  pointer-events: all !important;
+  opacity: 1 !important;
+}
+
+/* The modal box */
+#modalOverlay .pr-modal,
+#viewOverlay  .pr-modal {
+  position: relative !important;
+  background: var(--surface, #fff) !important;
+  border-radius: 18px !important;
+  width: 100% !important;
+  max-width: 540px !important;
+  max-height: calc(100vh - 80px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-shadow: 0 32px 80px rgba(0,0,0,.30) !important;
+  overflow: hidden !important;
+  pointer-events: all !important;
+  z-index: 100000 !important;
+  animation: almModalIn .25s cubic-bezier(.22,1,.36,1) both !important;
+}
+@keyframes almModalIn {
+  from { opacity:0; transform:scale(.93) translateY(22px); }
+  to   { opacity:1; transform:none; }
+}
+
+/* Header */
+#modalOverlay .pr-modal-header,
+#viewOverlay  .pr-modal-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 16px 20px !important;
+  border-bottom: 1px solid var(--border, rgba(0,0,0,.08)) !important;
+  flex-shrink: 0 !important;
+  background: var(--surface, #fff) !important;
+  pointer-events: all !important;
+}
+#modalOverlay .pr-modal-close,
+#viewOverlay  .pr-modal-close {
+  cursor: pointer !important;
+  pointer-events: all !important;
+  z-index: 100001 !important;
+}
+
+/* Scrollable body */
+#modalOverlay .pr-modal-body,
+#viewOverlay  .pr-modal-body {
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 20px !important;
+  pointer-events: all !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+#modalOverlay .pr-modal-body::-webkit-scrollbar,
+#viewOverlay  .pr-modal-body::-webkit-scrollbar { width: 5px !important; }
+#modalOverlay .pr-modal-body::-webkit-scrollbar-track,
+#viewOverlay  .pr-modal-body::-webkit-scrollbar-track { background: rgba(0,0,0,.04) !important; border-radius: 10px !important; }
+#modalOverlay .pr-modal-body::-webkit-scrollbar-thumb,
+#viewOverlay  .pr-modal-body::-webkit-scrollbar-thumb { background: rgba(155,28,28,.30) !important; border-radius: 10px !important; }
+#modalOverlay .pr-modal-body::-webkit-scrollbar-thumb:hover,
+#viewOverlay  .pr-modal-body::-webkit-scrollbar-thumb:hover { background: rgba(155,28,28,.55) !important; }
+
+/* ALL inputs/selects/textareas must be fully interactive */
+#modalOverlay input,
+#modalOverlay select,
+#modalOverlay textarea,
+#modalOverlay label,
+#modalOverlay button,
+#viewOverlay  input,
+#viewOverlay  select,
+#viewOverlay  textarea,
+#viewOverlay  label,
+#viewOverlay  button {
+  pointer-events: all !important;
+  position: relative !important;
+  z-index: 100001 !important;
+}
+#modalOverlay input,
+#modalOverlay select,
+#viewOverlay  input,
+#viewOverlay  select  { cursor: auto !important; user-select: text !important; -webkit-user-select: text !important; }
+#modalOverlay textarea,
+#viewOverlay  textarea { cursor: text !important; user-select: text !important; -webkit-user-select: text !important; }
+#modalOverlay button,
+#modalOverlay label,
+#viewOverlay  button,
+#viewOverlay  label   { cursor: pointer !important; }
+
+/* Fixed footer */
+#modalOverlay .pr-modal-footer,
+#viewOverlay  .pr-modal-footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  padding: 12px 20px !important;
+  border-top: 1px solid var(--border, rgba(0,0,0,.08)) !important;
+  background: var(--surface2, #f9fafb) !important;
+  flex-shrink: 0 !important;
+  pointer-events: all !important;
+}
+#modalOverlay .pr-modal-footer button,
+#viewOverlay  .pr-modal-footer button {
+  cursor: pointer !important;
+  pointer-events: all !important;
+  z-index: 100002 !important;
+}
+
+/* ══════════════════════════
+   SETTINGS
+══════════════════════════ */
+#settingsForm { position: relative !important; z-index: 10 !important; }
+.set-tabs     { position: relative !important; z-index: 11 !important; }
+.set-tab {
+  position: relative !important; z-index: 12 !important;
+  cursor: pointer !important; pointer-events: all !important;
+}
+.set-body, .set-row, .set-group,
+.set-check-label, .set-eye {
+  position: relative !important; z-index: 10 !important; pointer-events: all !important;
+}
+.set-eye, .set-check-label { cursor: pointer !important; }
+.set-footer { position: relative !important; z-index: 15 !important; }
+.set-btn    { position: relative !important; z-index: 16 !important; cursor: pointer !important; pointer-events: all !important; }
+
+/* ══════════════════════════
+   PRINT — hide chrome globally
+   (page-specific print styles live in alumni.css)
+══════════════════════════ */
+@media print {
+  .sidebar, .topbar, .alm-header-actions,
+  .alm-actions, .stats-grid, .page-header,
+  #adminAiPanel, .admin-ai-fab,
+  .al-chat-fab, .al-chat-panel,
+  #alChatBtn, #alChatPanel,
+  [class*="chat-fab"], [class*="chat-panel"],
+  [id*="ChatBtn"], [id*="ChatPanel"] { display: none !important; }
+  .main-wrap { margin-left: 0 !important; padding: 0 !important; }
+  .content   { padding: 0 !important; margin: 0 auto !important; }
+  .panel {
+    box-shadow: none !important; border: none !important;
+    border-radius: 0 !important; margin: 0 auto !important;
+    padding: 0 !important; width: 100% !important;
+  }
+}

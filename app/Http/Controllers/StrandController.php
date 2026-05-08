@@ -4,29 +4,37 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Strand;
+use Illuminate\Support\Facades\DB;
 
 class StrandController extends Controller
 {
     /**
-     * Show all strands.
+     * Show all strands — graduates counted live from the alumni table.
      */
     public function index()
     {
-        $strands = Strand::orderBy('graduates', 'desc')->get()->map(function ($s) {
+        // Count alumni per strand directly from the alumni table
+        $graduateCounts = DB::table('alumni')
+            ->select('strand', DB::raw('count(*) as total'))
+            ->groupBy('strand')
+            ->pluck('total', 'strand'); // e.g. ['STEM' => 3, 'ABM' => 1]
+
+        $strands = Strand::orderBy('code')->get()->map(function ($s) use ($graduateCounts) {
+            $liveCount = $graduateCounts->get($s->code, 0); // live count from alumni table
             return [
                 'id'        => $s->id,
                 'code'      => $s->code,
                 'name'      => $s->name,
-                'graduates' => $s->graduates,
+                'graduates' => $liveCount,
                 'icon'      => $s->icon,
                 'color'     => strtolower($s->code),
             ];
         })->toArray();
 
-        $totalStrands    = count($strands);
-        $totalGraduates  = collect($strands)->sum('graduates');
-        $topStrand       = collect($strands)->sortByDesc('graduates')->first();
-        $avgGraduates    = $totalStrands > 0 ? round($totalGraduates / $totalStrands) : 0;
+        $totalStrands   = count($strands);
+        $totalGraduates = collect($strands)->sum('graduates');
+        $topStrand      = collect($strands)->sortByDesc('graduates')->first();
+        $avgGraduates   = $totalStrands > 0 ? round($totalGraduates / $totalStrands) : 0;
 
         return view('admin.strands', compact(
             'strands',
@@ -43,13 +51,13 @@ class StrandController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'code'       => 'required|string|max:20|unique:strands,code',
-            'name'       => 'required|string|max:255',
-            'graduates'  => 'required|integer|min:0',
-            'icon'       => 'nullable|string|max:100',
+            'code' => 'required|string|max:20|unique:strands,code',
+            'name' => 'required|string|max:255',
+            'icon' => 'nullable|string|max:100',
         ]);
 
-        $data['icon'] = $data['icon'] ?? 'fa-graduation-cap';
+        $data['icon']      = $data['icon'] ?? 'fa-graduation-cap';
+        $data['graduates'] = 0; // always 0 on create — live count from alumni table
 
         Strand::create($data);
 
@@ -65,13 +73,12 @@ class StrandController extends Controller
         $strand = Strand::findOrFail($id);
 
         $data = $request->validate([
-            'code'      => 'required|string|max:20|unique:strands,code,' . $id,
-            'name'      => 'required|string|max:255',
-            'graduates' => 'required|integer|min:0',
-            'icon'      => 'nullable|string|max:100',
+            'code' => 'required|string|max:20|unique:strands,code,' . $id,
+            'name' => 'required|string|max:255',
+            'icon' => 'nullable|string|max:100',
         ]);
 
-        $data['icon'] = $data['icon'] ?? 'fa-graduation-cap';
+        $data['icon'] = $data['icon'] ?? $strand->icon ?? 'fa-graduation-cap';
 
         $strand->update($data);
 

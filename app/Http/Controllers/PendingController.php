@@ -3,21 +3,29 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\AlumniRequest;
-use App\Models\User;
+use App\Models\YearbookRequest;
+use App\Models\Alumni;
 
 class PendingController extends Controller
 {
+    /**
+     * Show all yearbook requests (pending page for admin).
+     */
     public function index()
     {
-        $requests = AlumniRequest::orderBy('created_at', 'desc')
+        $requests = YearbookRequest::with('alumni')
+            ->orderBy('created_at', 'desc')
             ->get()
             ->map(fn($r) => [
-                'id'     => $r->alumni_id,
-                'name'   => $r->name,
-                'email'  => $r->email,
-                'date'   => $r->created_at->format('M d, Y'),
-                'status' => $r->status,
+                'id'         => $r->id,
+                'alumni_id'  => $r->alumni_id,
+                'name'       => $r->alumni->name ?? '—',
+                'email'      => $r->alumni->email ?? '—',
+                'strand'     => $r->alumni->strand ?? '—',
+                'batch_year' => $r->batch_year,
+                'note'       => $r->note,
+                'date'       => $r->created_at->format('M d, Y'),
+                'status'     => $r->status,
             ])->toArray();
 
         $pendingCount  = collect($requests)->where('status', 'pending')->count();
@@ -31,27 +39,15 @@ class PendingController extends Controller
 
     public function approve($id)
     {
-        $alumniRequest = AlumniRequest::where('alumni_id', $id)->firstOrFail();
-        $alumniRequest->update(['status' => 'approved']);
-
-        // Activate the linked user account so they can log in
-        User::where('email', $alumniRequest->email)
-            ->where('role', 'alumnus')
-            ->update(['status' => 'active']);
-
-        return back()->with('success', "Alumni {$alumniRequest->name} has been approved. Their account is now active.");
+        $r = YearbookRequest::findOrFail($id);
+        $r->update(['status' => 'approved']);
+        return back()->with('success', "Yearbook request approved for {$r->alumni->name}.");
     }
 
     public function reject($id)
     {
-        $alumniRequest = AlumniRequest::where('alumni_id', $id)->firstOrFail();
-        $alumniRequest->update(['status' => 'rejected']);
-
-        // Mark user as rejected so they cannot log in
-        User::where('email', $alumniRequest->email)
-            ->where('role', 'alumnus')
-            ->update(['status' => 'rejected']);
-
-        return back()->with('success', "Alumni {$alumniRequest->name} has been rejected.");
+        $r = YearbookRequest::findOrFail($id);
+        $r->update(['status' => 'rejected']);
+        return back()->with('success', "Yearbook request rejected for {$r->alumni->name}.");
     }
 }
