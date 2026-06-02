@@ -10,12 +10,12 @@ return new class extends Migration
     {
         Schema::create('yearbooks', function (Blueprint $table) {
             $table->id();
-            $table->string('title');                        // e.g. Yearbook 2023
-            $table->unsignedSmallInteger('batch_year');     // e.g. 2023
-            $table->string('file_path');                    // storage path
-            $table->string('file_name');                    // original filename
-            $table->unsignedBigInteger('file_size');        // size in bytes
-            $table->unsignedInteger('downloads')->default(0); // download counter
+            $table->string('title');                        
+            $table->unsignedSmallInteger('batch_year');    
+            $table->string('file_path');                   
+            $table->string('file_name');                    
+            $table->unsignedBigInteger('file_size');        
+            $table->unsignedInteger('downloads')->default(0); 
             $table->timestamps();
         });
     }

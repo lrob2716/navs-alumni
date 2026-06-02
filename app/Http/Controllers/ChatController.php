@@ -9,23 +9,22 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use App\Models\Conversation;
 use App\Models\Message;
-use App\Models\Alumni;
+use App\Models\AdminAiMessage;
 
 class ChatController extends Controller
 {
-    /* ══════════════════════════════════════
-       ADMIN — index (conversation list)
-    ══════════════════════════════════════ */
+    // ═══════════════════════════════════════════════════════════
+    //  ADMIN — conversation list
+    // ═══════════════════════════════════════════════════════════
 
     public function adminIndex()
     {
-        // Return a Collection (NOT ->toArray()) so blade can use ->count()
         $conversations = Conversation::with(['alumni', 'latestMessage'])
             ->orderByDesc('last_message_at')
             ->get()
-            ->map(fn($c) => (object) [
+            ->map(fn($c) => [
                 'id'           => $c->id,
-                'alumni_name'  => $c->alumni->name ?? 'Unknown',
+                'name'         => $c->alumni?->name ?? 'Unknown',
                 'alumni_id'    => $c->alumni_id,
                 'initial'      => strtoupper(substr($c->alumni->name ?? 'U', 0, 1)),
                 'status'       => $c->status,
@@ -42,36 +41,78 @@ class ChatController extends Controller
         return view('admin.chat', compact('conversations', 'totalUnread'));
     }
 
-    /* ══════════════════════════════════════
-       ADMIN — show single conversation
-    ══════════════════════════════════════ */
+    // ═══════════════════════════════════════════════════════════
+    //  ADMIN — show single conversation
+    // ═══════════════════════════════════════════════════════════
 
     public function adminShow($id)
     {
-        $conversation = Conversation::with(['alumni', 'messages'])
-            ->findOrFail($id);
+        $conversation = Conversation::with(['alumni', 'messages'])->findOrFail($id);
 
-        // Mark alumnus messages as read
         $conversation->messages()
             ->where('sender_role', 'alumnus')
             ->where('is_read', false)
             ->update(['is_read' => true]);
 
-        $messages = $conversation->messages->sortBy('created_at');
-        $alumni   = $conversation->alumni;
+        $messages  = $conversation->messages->sortBy('created_at');
+        $alumni    = $conversation->alumni;
+        $yearbooks = \App\Models\Yearbook::orderByDesc('batch_year')->get();
 
-        return view('admin.chat-show', compact('conversation', 'messages', 'alumni'));
+        return view('admin.chat-show', compact('conversation', 'messages', 'alumni', 'yearbooks'));
     }
 
-    /* ══════════════════════════════════════
-       ADMIN — send message
-    ══════════════════════════════════════ */
+    // ═══════════════════════════════════════════════════════════
+    //  ADMIN — send message (text, attachment, or yearbook)
+    // ═══════════════════════════════════════════════════════════
 
     public function adminSend(Request $request, $id)
     {
-        $request->validate(['body' => 'required|string|max:2000']);
-
         $conversation = Conversation::findOrFail($id);
+
+        // ── File attachment ──────────────────────────────────────────────────
+        if ($request->hasFile('attachment')) {
+            $request->validate([
+                'body'       => 'nullable|string|max:5000',
+                'attachment' => 'file|max:20480',
+            ]);
+            $file = $request->file('attachment');
+            $path = $file->store('chat_attachments', 'public');
+
+            $msg = Message::create([
+                'conversation_id' => $conversation->id,
+                'sender_id'       => Auth::id(),
+                'sender_role'     => 'admin',
+                'body'            => $request->input('body', ''),
+                'attachment_path' => $path,
+                'attachment_name' => $file->getClientOriginalName(),
+                'is_read'         => false,
+            ]);
+
+            $conversation->update(['last_message_at' => now()]);
+
+            return response()->json([
+                'id'              => $msg->id,
+                'body'            => $msg->body,
+                'sender_role'     => 'admin',
+                'time'            => $msg->created_at->format('h:i A'),
+                'sender_name'     => Auth::user()->name,
+                'attachment_url'  => asset('storage/' . $path),
+                'attachment_name' => $file->getClientOriginalName(),
+            ]);
+        }
+
+        // ── Regular text / yearbook ──────────────────────────────────────────
+        $request->validate(['body' => 'required|string|max:5000']);
+
+        $yearbookId          = $request->input('yearbook_id');
+        $yearbookDownloadUrl = null;
+
+        if ($yearbookId) {
+            $yb = \App\Models\Yearbook::find($yearbookId);
+            if ($yb) {
+                $yearbookDownloadUrl = route('yearbook.download', $yb->id);
+            }
+        }
 
         $msg = Message::create([
             'conversation_id' => $conversation->id,
@@ -84,46 +125,45 @@ class ChatController extends Controller
         $conversation->update(['last_message_at' => now()]);
 
         return response()->json([
-            'id'          => $msg->id,
-            'body'        => $msg->body,
-            'sender_role' => 'admin',
-            'time'        => $msg->created_at->format('h:i A'),
-            'time_full'   => $msg->created_at->format('M d, Y h:i A'),
+            'id'                    => $msg->id,
+            'body'                  => $msg->body,
+            'sender_role'           => 'admin',
+            'time'                  => $msg->created_at->format('h:i A'),
+            'sender_name'           => Auth::user()->name,
+            'yearbook_id'           => $yearbookId,
+            'yearbook_download_url' => $yearbookDownloadUrl,
         ]);
     }
 
-    /* ══════════════════════════════════════
-       ADMIN — poll messages
-    ══════════════════════════════════════ */
+    // ═══════════════════════════════════════════════════════════
+    //  ADMIN — poll for new messages
+    // ═══════════════════════════════════════════════════════════
 
-    public function adminPoll($id, Request $request)
+    public function adminPoll(Request $request, $id)
     {
-        $after = $request->query('after', 0);
+        $conversation = Conversation::findOrFail($id);
+        $after        = $request->query('after', 0);
 
-        $messages = Message::where('conversation_id', $id)
+        $messages = $conversation->messages()
             ->where('id', '>', $after)
             ->orderBy('created_at')
             ->get()
             ->map(fn($m) => [
-                'id'          => $m->id,
-                'body'        => $m->body,
-                'sender_role' => $m->sender_role,
-                'time'        => $m->created_at->format('h:i A'),
-                'time_full'   => $m->created_at->format('M d, Y h:i A'),
+                'id'              => $m->id,
+                'body'            => $m->body,
+                'sender_role'     => $m->sender_role,
+                'sender_name'     => $m->sender_role === 'admin' ? 'Admin' : ($m->sender->name ?? 'Alumni'),
+                'attachment_url'  => $m->attachment_path ? asset('storage/' . $m->attachment_path) : null,
+                'attachment_name' => $m->attachment_name,
+                'time'            => $m->created_at->format('h:i A'),
             ]);
-
-        // Mark as read
-        Message::where('conversation_id', $id)
-            ->where('sender_role', 'alumnus')
-            ->where('is_read', false)
-            ->update(['is_read' => true]);
 
         return response()->json($messages);
     }
 
-    /* ══════════════════════════════════════
-       ADMIN — toggle conversation status
-    ══════════════════════════════════════ */
+    // ═══════════════════════════════════════════════════════════
+    //  ADMIN — toggle conversation open/closed
+    // ═══════════════════════════════════════════════════════════
 
     public function adminToggleStatus($id)
     {
@@ -134,131 +174,175 @@ class ChatController extends Controller
         return back()->with('success', 'Conversation status updated.');
     }
 
-    /* ══════════════════════════════════════
-       ADMIN — unread count for badge
-    ══════════════════════════════════════ */
-
-    public function alumnusUnread()
-    {
-        $alumni = Auth::user()?->alumni;
-        $conv   = $alumni
-            ? Conversation::where('alumni_id', $alumni->id)->first()
-            : null;
-
-        $count = $conv
-            ? $conv->messages()->where('sender_role', 'admin')->where('is_read', false)->count()
-            : 0;
-
-        return response()->json(['count' => $count]);
-    }
-
-    /* ══════════════════════════════════════
-       ADMIN — AI chat assistant
-    ══════════════════════════════════════ */
+    // ═══════════════════════════════════════════════════════════
+    //  ADMIN — AI chat
+    // ═══════════════════════════════════════════════════════════
 
     public function adminAiChat(Request $request)
     {
-        $request->validate([
-            'message' => 'required|string|max:2000',
-            'history' => 'nullable|array',
-        ]);
+        $request->validate(['message' => 'required|string|max:2000']);
 
-        $apiKey = config('services.openai.key');
+        $apiKey = config('services.groq.key');
 
-        $totalAlumni  = Alumni::count();
+        $totalAlumni  = \App\Models\Alumni::count();
         $pendingCount = Schema::hasTable('yearbook_requests')
             ? \App\Models\YearbookRequest::where('status', 'pending')->count()
             : 0;
-        $totalYearbooks = Schema::hasTable('yearbooks')
-            ? \App\Models\Yearbook::count()
-            : 0;
-        $totalStrands = \App\Models\Strand::count();
 
-        $systemPrompt = "You are NAVS AI Assistant, a smart admin assistant for the Northern Antique Vocational School (NAVS) Alumni Management System.
+        $strandBreakdown = \App\Models\Alumni::selectRaw('strand, count(*) as total')
+            ->groupBy('strand')->get()
+            ->map(fn($r) => "{$r->strand}: {$r->total}")->implode(', ');
 
-Current system stats:
+        $yearBreakdown = \App\Models\Alumni::selectRaw('year_graduated, count(*) as total')
+            ->groupBy('year_graduated')->orderByDesc('year_graduated')->take(5)->get()
+            ->map(fn($r) => "Batch {$r->year_graduated}: {$r->total}")->implode(', ');
+
+        $recentAlumni = \App\Models\Alumni::latest()->take(5)->get()
+            ->map(fn($a) => "{$a->name} ({$a->strand}, {$a->year_graduated})")->implode('; ');
+
+        $strandList   = \App\Models\Alumni::distinct()->pluck('strand')->filter()->implode(', ');
+        $totalStrands = \App\Models\Alumni::distinct('strand')->count('strand');
+
+        $approvedCount = Schema::hasTable('yearbook_requests')
+            ? \App\Models\YearbookRequest::where('status', 'approved')->count() : 0;
+        $rejectedCount = Schema::hasTable('yearbook_requests')
+            ? \App\Models\YearbookRequest::where('status', 'rejected')->count() : 0;
+
+        $totalYearbooks = Schema::hasTable('yearbooks') ? \App\Models\Yearbook::count() : 0;
+        $yearbookList   = Schema::hasTable('yearbooks')
+            ? \App\Models\Yearbook::orderByDesc('batch_year')->take(5)->get()
+                ->map(fn($y) => "Batch {$y->batch_year}: {$y->title}")->implode('; ')
+            : 'None';
+
+        $totalAnnouncements     = \App\Models\Announcement::count();
+        $publishedAnnouncements = \App\Models\Announcement::where('status', 'published')->count();
+        $recentAnnouncements    = \App\Models\Announcement::where('status', 'published')->latest()->take(3)->get()
+            ->map(fn($a) => "[{$a->category}] {$a->title}")->implode('; ');
+
+        $openConversations   = Conversation::where('status', 'open')->count();
+        $closedConversations = Conversation::where('status', 'closed')->count();
+        $totalMessages       = Message::count();
+
+        $systemPrompt = "You are NAVS AI Assistant — the intelligent admin assistant for the Northern Antique Vocational School (NAVS) Alumni Portal.
+
+You have full knowledge of the system's pages, features, and live data.
+
+=== SYSTEM OVERVIEW ===
+The NAVS Alumni Portal is a Laravel-based web app with two roles:
+1. ADMIN — manages all data, approves requests, sends announcements, uploads yearbooks, chats with alumni
+2. ALUMNUS — views their profile, downloads yearbooks, requests yearbooks, reads announcements, chats with support
+
+=== LIVE SYSTEM DATA (right now) ===
 - Total Alumni: {$totalAlumni}
-- Pending Yearbook Requests: {$pendingCount}
-- Yearbook Files: {$totalYearbooks}
-- Active Strands: {$totalStrands}
+- Alumni by Strand: {$strandBreakdown}
+- Recent Batches: {$yearBreakdown}
+- 5 Most Recent Alumni: {$recentAlumni}
+- Active Strands ({$totalStrands}): {$strandList}
+- Yearbook Requests — Pending: {$pendingCount}, Approved: {$approvedCount}, Rejected: {$rejectedCount}
+- Yearbook Files ({$totalYearbooks}): {$yearbookList}
+- Announcements — Total: {$totalAnnouncements}, Published: {$publishedAnnouncements}
+- Recent Announcements: {$recentAnnouncements}
+- Conversations — Open: {$openConversations}, Closed: {$closedConversations}, Total Messages: {$totalMessages}
 
-You help the admin with:
-1. Drafting announcements, notices, and newsletters
-2. Generating yearbook content for any year/strand (forewords, batch summaries, graduate profiles, dedications, class will)
-3. Writing captions, dedications, and farewell messages for yearbooks
-4. Composing messages to send to alumni
-5. Answering questions about the alumni system
-6. Providing statistics and insights
-7. Suggesting yearbook themes and content ideas
+=== BEHAVIOR RULES ===
+- Always reference live data when answering questions about stats or records
+- When generating yearbook content, always tailor it to the specific strand and year if mentioned
+- Be professional, warm, and concise
+- Format responses with line breaks for readability — use bullet points when listing
+- If the admin asks what you can do or help, show a full capability summary with current stats
+- Never make up alumni names or data — only use what is provided above
+- Never use emojis in your responses. Use plain text only.";
 
-Be professional, concise, and helpful. Format responses clearly with line breaks for readability.";
+        AdminAiMessage::create([
+            'user_id' => Auth::id(),
+            'role'    => 'user',
+            'content' => $request->message,
+        ]);
 
         if (!$apiKey) {
-            return response()->json([
-                'reply' => $this->adminFallbackReply($request->message, $totalAlumni, $pendingCount),
-            ]);
+            $fallback = $this->adminFallbackReply($request->message, $totalAlumni, $pendingCount);
+            AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
+            return response()->json(['reply' => $fallback]);
         }
 
-        $history = collect($request->history ?? [])
-            ->filter(fn($h) => in_array($h['role'] ?? '', ['user', 'assistant']))
-            ->map(fn($h) => [
-                'role'    => $h['role'],
-                'content' => substr($h['content'] ?? '', 0, 1000),
-            ])
-            ->take(10)
-            ->values()
+        $history = AdminAiMessage::where('user_id', Auth::id())
+            ->orderByDesc('id')->take(20)->get()
+            ->reverse()->values()
+            ->map(fn($m) => ['role' => $m->role, 'content' => $m->content])
             ->toArray();
 
         try {
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . $apiKey,
                 'Content-Type'  => 'application/json',
-            ])->timeout(20)->post('https://api.openai.com/v1/chat/completions', [
-                'model'       => 'gpt-4o-mini',
+            ])->timeout(20)->post('https://api.groq.com/openai/v1/chat/completions', [
+                'model'       => 'llama-3.3-70b-versatile',
                 'max_tokens'  => 800,
                 'temperature' => 0.7,
                 'messages'    => array_merge(
                     [['role' => 'system', 'content' => $systemPrompt]],
-                    $history,
-                    [['role' => 'user', 'content' => $request->message]]
+                    $history
                 ),
             ]);
 
             if ($response->successful()) {
                 $reply = $response->json('choices.0.message.content')
                     ?? $this->adminFallbackReply($request->message, $totalAlumni, $pendingCount);
+                AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $reply]);
                 return response()->json(['reply' => $reply]);
             }
         } catch (\Exception $e) {
             Log::error('Admin AI error: ' . $e->getMessage());
         }
 
-        return response()->json([
-            'reply' => $this->adminFallbackReply($request->message, $totalAlumni, $pendingCount),
-        ]);
+        $fallback = $this->adminFallbackReply($request->message, $totalAlumni, $pendingCount);
+        AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
+        return response()->json(['reply' => $fallback]);
     }
 
-    /* ══════════════════════════════════════
-       ALUMNUS — get conversation & messages
-    ══════════════════════════════════════ */
+    public function adminAiHistory()
+    {
+        $messages = AdminAiMessage::where('user_id', Auth::id())
+            ->orderBy('id')->take(40)->get()
+            ->map(fn($m) => ['role' => $m->role, 'content' => $m->content]);
+        return response()->json(['messages' => $messages]);
+    }
+
+    public function adminAiDeleteMessage($id)
+    {
+        AdminAiMessage::where('user_id', Auth::id())->findOrFail($id)->delete();
+        return response()->json(['success' => true]);
+    }
+
+    public function adminAiClearHistory()
+    {
+        AdminAiMessage::where('user_id', Auth::id())->delete();
+        return response()->json(['success' => true]);
+    }
+
+    private function adminFallbackReply(string $message, int $totalAlumni, int $pendingCount): string
+    {
+        $m = mb_strtolower($message);
+        if (str_contains($m, 'alumni'))   return "There are currently {$totalAlumni} alumni in the system.";
+        if (str_contains($m, 'pending'))  return "There are {$pendingCount} pending yearbook requests awaiting review.";
+        if (str_contains($m, 'yearbook')) return "You can manage yearbooks from the Yearbook Files page. Generate PDFs or upload existing ones.";
+        if (str_contains($m, 'announce')) return "You can create and manage announcements from the Announcements page.";
+        return "I am your NAVS AI assistant. I can help with alumni stats, yearbook content, announcements, and more. What do you need?";
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  ALUMNUS — get messages
+    // ═══════════════════════════════════════════════════════════
 
     public function alumnusGet()
     {
         $alumni = Auth::user()->alumni;
-        if (!$alumni) {
-            return response()->json(['error' => 'No alumni record found.'], 404);
+        if (!$alumni) return response()->json(['error' => 'No alumni record.'], 403);
+
+        $conversation = Conversation::where('alumni_id', $alumni->id)->first();
+        if (!$conversation) {
+            return response()->json(['messages' => [], 'status' => 'open']);
         }
-
-        $conversation = Conversation::firstOrCreate(
-            ['alumni_id' => $alumni->id],
-            ['status' => 'open', 'last_message_at' => now()]
-        );
-
-        // Mark admin messages as read
-        $conversation->messages()
-            ->where('sender_role', 'admin')
-            ->where('is_read', false)
-            ->update(['is_read' => true]);
 
         $messages = $conversation->messages()
             ->orderBy('created_at')
@@ -268,28 +352,24 @@ Be professional, concise, and helpful. Format responses clearly with line breaks
                 'body'        => $m->body,
                 'sender_role' => $m->sender_role,
                 'time'        => $m->created_at->format('h:i A'),
-                'date'        => $m->created_at->format('M d, Y'),
             ]);
 
         return response()->json([
-            'conversation_id' => $conversation->id,
-            'status'          => $conversation->status,
-            'messages'        => $messages,
+            'messages' => $messages,
+            'status'   => $conversation->status,
         ]);
     }
 
-    /* ══════════════════════════════════════
-       ALUMNUS — send message + AI reply
-    ══════════════════════════════════════ */
+    // ═══════════════════════════════════════════════════════════
+    //  ALUMNUS — send message
+    // ═══════════════════════════════════════════════════════════
 
     public function alumnus_send(Request $request)
     {
-        $request->validate(['body' => 'required|string|max:2000']);
+        $request->validate(['body' => 'required|string|max:5000']);
 
         $alumni = Auth::user()->alumni;
-        if (!$alumni) {
-            return response()->json(['error' => 'No alumni record.'], 403);
-        }
+        if (!$alumni) return response()->json(['error' => 'No alumni record.'], 403);
 
         $conversation = Conversation::firstOrCreate(
             ['alumni_id' => $alumni->id],
@@ -300,18 +380,25 @@ Be professional, concise, and helpful. Format responses clearly with line breaks
             return response()->json(['error' => 'This conversation has been closed.'], 403);
         }
 
-        // Detect yearbook request
         $yearbookDetected = $this->detectYearbookRequest($request->body);
 
         if ($yearbookDetected && Schema::hasTable('yearbook_requests')) {
             $batchYear = $alumni->year_graduated ?? date('Y');
-            \App\Models\YearbookRequest::firstOrCreate(
-                ['alumni_id' => $alumni->id, 'batch_year' => $batchYear, 'status' => 'pending'],
-                ['note' => $request->body]
-            );
+            $existing  = \App\Models\YearbookRequest::where('alumni_id', $alumni->id)
+                ->where('batch_year', $batchYear)
+                ->whereIn('status', ['pending', 'approved'])
+                ->first();
+
+            if (!$existing) {
+                \App\Models\YearbookRequest::create([
+                    'alumni_id'  => $alumni->id,
+                    'batch_year' => $batchYear,
+                    'note'       => $request->body,
+                    'status'     => 'pending',
+                ]);
+            }
         }
 
-        // Save user message
         $userMessage = Message::create([
             'conversation_id' => $conversation->id,
             'sender_id'       => Auth::id(),
@@ -322,7 +409,6 @@ Be professional, concise, and helpful. Format responses clearly with line breaks
 
         $conversation->update(['last_message_at' => now()]);
 
-        // AI reply
         $aiReply = $this->getAIReply($request->body, $alumni, $conversation, $yearbookDetected);
 
         $aiMessage = Message::create([
@@ -352,29 +438,32 @@ Be professional, concise, and helpful. Format responses clearly with line breaks
         ]);
     }
 
-    /* ══════════════════════════════════════
-       ALUMNUS — request yearbook via button
-    ══════════════════════════════════════ */
+    // ═══════════════════════════════════════════════════════════
+    //  ALUMNUS — request yearbook via button
+    // ═══════════════════════════════════════════════════════════
 
     public function alumnusRequestYearbook(Request $request)
     {
         $alumni = Auth::user()->alumni;
-        if (!$alumni) {
-            return response()->json(['error' => 'No alumni record.'], 403);
-        }
+        if (!$alumni) return response()->json(['error' => 'No alumni record.'], 403);
 
         $batchYear = $request->input('batch_year', $alumni->year_graduated ?? date('Y'));
 
         if (Schema::hasTable('yearbook_requests')) {
             $existing = \App\Models\YearbookRequest::where('alumni_id', $alumni->id)
                 ->where('batch_year', $batchYear)
-                ->where('status', 'pending')
+                ->whereIn('status', ['pending', 'approved'])
                 ->first();
 
             if ($existing) {
+                $statusMsg = $existing->status === 'approved'
+                    ? 'Your yearbook request for Batch ' . $batchYear . ' has already been approved! The admin will send it to you via Messages.'
+                    : 'You already have a pending request for Batch ' . $batchYear . '. The admin will review it shortly.';
+
                 return response()->json([
-                    'message'        => 'You already have a pending request for this batch.',
+                    'message'        => $statusMsg,
                     'already_exists' => true,
+                    'status'         => $existing->status,
                 ]);
             }
 
@@ -395,7 +484,7 @@ Be professional, concise, and helpful. Format responses clearly with line breaks
             'conversation_id' => $conversation->id,
             'sender_id'       => Auth::id(),
             'sender_role'     => 'alumnus',
-            'body'            => "📚 I would like to request the Yearbook for Batch {$batchYear}.",
+            'body'            => "I would like to request the Yearbook for Batch {$batchYear}.",
             'is_read'         => false,
         ]);
 
@@ -403,31 +492,33 @@ Be professional, concise, and helpful. Format responses clearly with line breaks
             'conversation_id' => $conversation->id,
             'sender_id'       => 1,
             'sender_role'     => 'admin',
-            'body'            => "✅ Your yearbook request for Batch {$batchYear} has been submitted! The admin will review it shortly. You'll be notified once it's approved. 📚",
+            'body'            => "Your yearbook request for Batch {$batchYear} has been submitted. The admin will review it shortly. You will be notified once it is approved.",
             'is_read'         => true,
         ]);
 
         $conversation->update(['last_message_at' => now()]);
 
         return response()->json([
-            'message'  => 'Yearbook request submitted!',
+            'message'  => 'Yearbook request submitted.',
             'ai_reply' => $aiMsg->body,
         ]);
     }
 
-    /* ══════════════════════════════════════
-       ALUMNUS — poll for new messages
-    ══════════════════════════════════════ */
+    // ═══════════════════════════════════════════════════════════
+    //  ALUMNUS — poll for new messages
+    // ═══════════════════════════════════════════════════════════
 
-    public function alumnus_poll()
+    public function alumnus_poll(Request $request)
     {
         $alumni = Auth::user()->alumni;
         if (!$alumni) return response()->json([]);
 
-        $conv = Conversation::where('alumni_id', $alumni->id)->first();
-        if (!$conv) return response()->json([]);
+        $conversation = Conversation::where('alumni_id', $alumni->id)->first();
+        if (!$conversation) return response()->json([]);
 
-        $messages = $conv->messages()
+        $after    = $request->query('after', 0);
+        $messages = $conversation->messages()
+            ->where('id', '>', $after)
             ->orderBy('created_at')
             ->get()
             ->map(fn($m) => [
@@ -435,33 +526,47 @@ Be professional, concise, and helpful. Format responses clearly with line breaks
                 'body'        => $m->body,
                 'sender_role' => $m->sender_role,
                 'time'        => $m->created_at->format('h:i A'),
-                'date'        => $m->created_at->format('M d, Y'),
             ]);
-
-        $conv->messages()
-            ->where('sender_role', 'admin')
-            ->where('is_read', false)
-            ->update(['is_read' => true]);
 
         return response()->json($messages);
     }
 
-    /* ══════════════════════════════════════
-       PRIVATE HELPERS
-    ══════════════════════════════════════ */
+    // ═══════════════════════════════════════════════════════════
+    //  ALUMNUS — unread count
+    // ═══════════════════════════════════════════════════════════
+
+    public function alumnusUnread()
+    {
+        $alumni = Auth::user()->alumni;
+        if (!$alumni) return response()->json(['count' => 0]);
+
+        $conversation = Conversation::where('alumni_id', $alumni->id)->first();
+        if (!$conversation) return response()->json(['count' => 0]);
+
+        $count = $conversation->messages()
+            ->where('sender_role', 'admin')
+            ->where('is_read', false)
+            ->count();
+
+        return response()->json(['count' => $count]);
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  PRIVATE HELPERS
+    // ═══════════════════════════════════════════════════════════
 
     private function detectYearbookRequest(string $message): bool
     {
-        $m = mb_strtolower($message);
+        $m        = mb_strtolower($message);
         $keywords = [
-            'yearbook','year book','request yearbook','i want yearbook',
-            'i need yearbook','send yearbook','get yearbook','my yearbook',
-            'yearbook ko','gusto ko ng yearbook','kailangan ko ng yearbook',
-            'pakibigay ng yearbook','ibigay mo yearbook','makuha ng yearbook',
-            'gusto ko yearbook','palihug yearbook','hatagi ko yearbook',
-            'gusto ko sang yearbook','yearbook ko man','haw-a ang yearbook',
-            'want my yearbook','need my yearbook','can i get yearbook',
-            'where is my yearbook','kuning yearbook','request ng yearbook',
+            'yearbook', 'year book', 'request yearbook', 'i want yearbook',
+            'i need yearbook', 'send yearbook', 'get yearbook', 'my yearbook',
+            'yearbook ko', 'gusto ko ng yearbook', 'kailangan ko ng yearbook',
+            'pakibigay ng yearbook', 'ibigay mo yearbook', 'makuha ng yearbook',
+            'gusto ko yearbook', 'palihug yearbook', 'hatagi ko yearbook',
+            'gusto ko sang yearbook', 'yearbook ko man', 'haw-a ang yearbook',
+            'want my yearbook', 'need my yearbook', 'can i get yearbook',
+            'where is my yearbook', 'kuning yearbook', 'request ng yearbook',
         ];
         foreach ($keywords as $kw) {
             if (str_contains($m, $kw)) return true;
@@ -471,33 +576,73 @@ Be professional, concise, and helpful. Format responses clearly with line breaks
 
     private function getAIReply(string $userMessage, $alumni, $conversation, bool $yearbookDetected = false): string
     {
-        $apiKey = config('services.openai.key');
+        $apiKey = config('services.groq.key');
+        if (!$apiKey) return $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
 
-        if (!$apiKey) {
-            return $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
-        }
+        $availableYearbooks = Schema::hasTable('yearbooks')
+            ? \App\Models\Yearbook::orderByDesc('batch_year')->get(['title', 'batch_year'])
+                ->map(fn($y) => "Batch {$y->batch_year} - {$y->title}")->implode(', ')
+            : 'None yet';
 
-        $history = $conversation->messages()
-            ->orderBy('created_at')
-            ->take(10)
-            ->get()
-            ->map(fn($m) => [
-                'role'    => $m->sender_role === 'alumnus' ? 'user' : 'assistant',
-                'content' => $m->body,
-            ])->toArray();
+        $alumniYearbookRequest = Schema::hasTable('yearbook_requests')
+            ? \App\Models\YearbookRequest::where('alumni_id', $alumni->id)->latest()->first()
+            : null;
+        $requestStatus = $alumniYearbookRequest
+            ? "Last request: Batch {$alumniYearbookRequest->batch_year}, status: {$alumniYearbookRequest->status}"
+            : 'No yearbook requests yet';
+
+        $latestAnnouncements = Schema::hasTable('announcements')
+            ? \App\Models\Announcement::where('status', 'published')->latest()->take(3)->get(['title', 'category'])
+                ->map(fn($a) => "[{$a->category}] {$a->title}")->implode('; ')
+            : 'None';
 
         $yearbookNote = $yearbookDetected
             ? "\n\nIMPORTANT: The alumnus is requesting a yearbook. Acknowledge that the request has been submitted for admin review."
             : '';
 
-        $systemPrompt = "You are NAVS AI Assistant, a helpful support chatbot for the Northern Antique Vocational School (NAVS) Alumni Portal. You are talking to an alumnus named {$alumni->name} who graduated from the {$alumni->strand} strand in {$alumni->year_graduated}. Keep responses short (2–4 sentences). Understand Filipino, Bisaya, Ilonggo, and Antique dialects.{$yearbookNote}";
+        $systemPrompt = "You are NAVS AI Assistant — a helpful, friendly support chatbot for the Northern Antique Vocational School (NAVS) Alumni Portal.
+
+=== ALUMNUS PROFILE ===
+- Name: {$alumni->name}
+- Strand: {$alumni->strand}
+- Batch Year: {$alumni->year_graduated}
+- Student ID: " . ($alumni->student_id ?? 'Not set') . "
+- Email: {$alumni->email}
+- Yearbook Request Status: {$requestStatus}
+
+=== PORTAL FEATURES ===
+- My Profile tab: Update name, photo, strand, year graduated, student ID
+- My Yearbooks tab: View and download yearbooks for their batch. Click Request Yearbook if their batch is not available.
+- Announcements tab: Read published school news and events
+- Security tab: Change their password
+- Chat (this window): Talk to admin or AI support.
+
+=== LIVE DATA ===
+- Available Yearbooks: {$availableYearbooks}
+- Latest Announcements: {$latestAnnouncements}
+
+=== BEHAVIOR RULES ===
+- Address the alumnus by their first name warmly
+- Keep responses short and helpful (2 to 4 sentences usually enough)
+- If they ask about their yearbook, check if Batch {$alumni->year_graduated} is in the available list above
+- If they ask about announcements, mention the latest ones above
+- Understand and respond naturally to Filipino, Bisaya, Ilonggo, and Antique dialects
+- Never make up information — only reference what is provided
+- Never use emojis in your responses. Use plain text only.{$yearbookNote}";
+
+        $history = $conversation->messages()
+            ->orderBy('created_at')->take(10)->get()
+            ->map(fn($m) => [
+                'role'    => $m->sender_role === 'alumnus' ? 'user' : 'assistant',
+                'content' => $m->body,
+            ])->toArray();
 
         try {
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . $apiKey,
                 'Content-Type'  => 'application/json',
-            ])->timeout(15)->post('https://api.openai.com/v1/chat/completions', [
-                'model'       => 'gpt-4o-mini',
+            ])->timeout(15)->post('https://api.groq.com/openai/v1/chat/completions', [
+                'model'       => 'llama-3.3-70b-versatile',
                 'max_tokens'  => 300,
                 'temperature' => 0.7,
                 'messages'    => array_merge(
@@ -511,8 +656,10 @@ Be professional, concise, and helpful. Format responses clearly with line breaks
                 return $response->json('choices.0.message.content')
                     ?? $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
             }
+
+            Log::error('Groq Alumnus AI HTTP error: ' . $response->status() . ' ' . $response->body());
         } catch (\Exception $e) {
-            Log::error('OpenAI error: ' . $e->getMessage());
+            Log::error('Groq Alumnus AI error: ' . $e->getMessage());
         }
 
         return $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
@@ -524,46 +671,22 @@ Be professional, concise, and helpful. Format responses clearly with line breaks
         $year = $alumni->year_graduated;
 
         if ($yearbookDetected) {
-            return "✅ Hi {$name}! Your yearbook request for Batch {$year} has been submitted to the admin for review. You'll be notified once it's processed. Salamat! 📚";
+            return "Hi {$name}, your yearbook request for Batch {$year} has been submitted to the admin for review. You will be notified once it is processed.";
         }
 
         $m = mb_strtolower($message);
 
         if (str_contains($m, 'yearbook'))
-            return "Hi {$name}! 📚 Your yearbook for Batch {$year} will appear in the 'My Yearbooks' tab once uploaded by admin. You can also use the 'Request Yearbook' button to request it!";
+            return "Hi {$name}, your yearbook for Batch {$year} will appear in the My Yearbooks tab once uploaded by admin. You can also use the Request Yearbook button to request it.";
         if (str_contains($m, 'download'))
-            return "To download your yearbook, go to the 'My Yearbooks' tab and click the Download button next to your batch year.";
+            return "To download your yearbook, go to the My Yearbooks tab and click the Download button next to your batch year.";
         if (str_contains($m, 'profile') || str_contains($m, 'update'))
-            return "You can update your profile anytime in the 'My Profile' tab. Add a photo, fill in your details, and click Save!";
+            return "You can update your profile anytime in the My Profile tab. Add a photo, fill in your details, and click Save.";
         if (str_contains($m, 'password'))
-            return "To change your password, go to the 'Security' tab in your dashboard and enter your current and new password.";
+            return "To change your password, go to the Security tab in your dashboard and enter your current and new password.";
         if (str_contains($m, 'announcement'))
-            return "Check the 'Announcements' tab on your dashboard for the latest news and updates from NAVS!";
-        if (str_contains($m, 'hello') || str_contains($m, 'hi') || str_contains($m, 'kumusta') || str_contains($m, 'kamusta'))
-            return "👋 Hello {$name}! Welcome to NAVS Alumni Support. How can I help you today? You can ask about yearbooks, announcements, your profile, or anything about the portal!";
+            return "Check the Announcements tab on your dashboard for the latest news and updates from NAVS.";
 
-        return "Hi {$name}! I'm here to help. 😊 Ask me about yearbooks, announcements, your profile, or other portal features. If you need to speak with the admin directly, they'll reply here soon!";
-    }
-
-    private function adminFallbackReply(string $message, int $totalAlumni, int $pendingCount): string
-    {
-        $m = strtolower($message);
-
-        if (str_contains($m, 'yearbook') && (str_contains($m, 'generate') || str_contains($m, 'create') || str_contains($m, 'draft') || str_contains($m, 'write')))
-            return "📚 Here's a yearbook content template:\n\n**NAVS Yearbook [Year]**\nNorthern Antique Vocational School\n\n**Foreword:**\nThis yearbook celebrates the remarkable journey of our [Strand] graduates from the Class of [Year]. Each page captures memories, milestones, and the spirit of excellence that defines every NAVS graduate.\n\n**Graduate Profile Template:**\n• Name: [Full Name]\n• Strand: [Strand]\n• Motto: \"[Personal motto]\"\n• Ambition: [Future goal]\n\nYou can upload completed yearbook PDFs in the Yearbook Files section.";
-
-        if (str_contains($m, 'stat') || str_contains($m, 'how many') || str_contains($m, 'count'))
-            return "📊 Current Stats:\n• Total Alumni: {$totalAlumni}\n• Pending Yearbook Requests: {$pendingCount}\n\nView detailed records in Alumni Records.";
-
-        if (str_contains($m, 'pending'))
-            return "⏳ There are currently {$pendingCount} pending yearbook requests.\n\nGo to Pending Requests in the sidebar to approve or reject them.";
-
-        if (str_contains($m, 'announcement') || str_contains($m, 'draft') || str_contains($m, 'write') || str_contains($m, 'post'))
-            return "📢 Announcement Template:\n\n**[Event Name]**\n\nDear NAVS Alumni,\n\nWe are pleased to announce [details]. This will take place on [date] at [location].\n\nBest regards,\nNAVS Alumni Office";
-
-        if (str_contains($m, 'hello') || str_contains($m, 'hi') || str_contains($m, 'hey'))
-            return "👋 Hello Admin! I'm your NAVS AI Assistant. I can help you:\n\n• 📊 Check stats ({$totalAlumni} alumni, {$pendingCount} pending)\n• 📢 Draft announcements\n• 📚 Generate yearbook content for any batch & strand\n• ✉️ Compose alumni messages\n\nWhat would you like to do?";
-
-        return "I'm here to help! I can assist with drafting announcements, generating yearbook content for any year and strand, composing alumni messages, or checking system stats. What do you need?";
+        return "Hi {$name}, I am here to help you with your yearbook, profile, announcements, and other portal features. What do you need?";
     }
 }

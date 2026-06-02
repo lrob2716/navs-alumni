@@ -5,12 +5,10 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Yearbook;
+use App\Models\Alumni;
 
 class YearbookController extends Controller
 {
-    /**
-     * Show all yearbook files.
-     */
     public function index()
     {
         $yearbooks = Yearbook::latest('batch_year')->get()->map(function ($yb) {
@@ -27,22 +25,26 @@ class YearbookController extends Controller
 
         $totalFiles     = count($yearbooks);
         $totalSizeMB    = round(Yearbook::sum('file_size') / (1024 * 1024), 1);
-        // null when no yearbooks — blade will show '—' instead of current year
         $latestBatch    = Yearbook::max('batch_year');
         $totalDownloads = Yearbook::sum('downloads');
+
+        // Batch years from alumni records (for the shared selector & bulk photo upload)
+        $availableBatches = Alumni::whereNotNull('year_graduated')
+            ->distinct()
+            ->orderByDesc('year_graduated')
+            ->pluck('year_graduated')
+            ->toArray();
 
         return view('admin.yearbook', compact(
             'yearbooks',
             'totalFiles',
             'totalSizeMB',
             'latestBatch',
-            'totalDownloads'
+            'totalDownloads',
+            'availableBatches'
         ));
     }
 
-    /**
-     * Upload and store a new yearbook PDF.
-     */
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -67,26 +69,18 @@ class YearbookController extends Controller
                          ->with('success', 'Yearbook ' . $year . ' uploaded successfully.');
     }
 
-    /**
-     * Download a yearbook file and increment the counter.
-     */
     public function download($id)
     {
         $yb = Yearbook::findOrFail($id);
         $yb->increment('downloads');
-
         return Storage::disk('public')->download($yb->file_path, $yb->file_name);
     }
 
-    /**
-     * Delete a yearbook file.
-     */
     public function destroy($id)
     {
         $yb = Yearbook::findOrFail($id);
         Storage::disk('public')->delete($yb->file_path);
         $yb->delete();
-
         return redirect()->route('yearbook.index')
                          ->with('success', $yb->title . ' deleted successfully.');
     }

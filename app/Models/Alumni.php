@@ -9,13 +9,21 @@ class Alumni extends Model
     protected $table = 'alumni';
 
     protected $fillable = [
-        'name', 'email', 'strand',
-        'year_graduated', 'achievements', 'photo',
+        'user_id',
+        'name',
+        'email',
+        'strand',
+        'year_graduated',
+        'achievements',
+        'photo',
+        'motto',
     ];
 
-    /**
-     * Get the photo URL or null if no photo.
-     */
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function getPhotoUrlAttribute(): ?string
     {
         return $this->photo
@@ -23,9 +31,6 @@ class Alumni extends Model
             : null;
     }
 
-    /**
-     * Get initials from name for avatar fallback.
-     */
     public function getInitialsAttribute(): string
     {
         $words = explode(' ', trim($this->name));

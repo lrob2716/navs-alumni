@@ -5,7 +5,6 @@
 
 @section('content')
 
-
 <div class="page-header">
   <div class="page-title-wrap">
     <h1 class="page-title">Dashboard Overview</h1>
@@ -75,8 +74,8 @@
           <td>{{ $a['user'] }}</td>
           <td>{{ $a['date'] }}</td>
           <td>
-            @if($a['status'] === 'Completed')
-              <span class="badge badge-success">Completed</span>
+            @if($a['status'] === 'Approved')
+              <span class="badge badge-success">Approved</span>
             @elseif($a['status'] === 'Rejected')
               <span class="badge" style="background:rgba(220,38,38,.10);color:#dc2626;border:1px solid rgba(220,38,38,.20)">Rejected</span>
             @else

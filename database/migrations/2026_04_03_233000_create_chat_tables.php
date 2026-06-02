@@ -8,7 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // One conversation per alumnus ↔ admin
         Schema::create('conversations', function (Blueprint $table) {
             $table->id();
             $table->foreignId('alumni_id')
@@ -19,7 +18,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Messages inside each conversation
         Schema::create('messages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('conversation_id')

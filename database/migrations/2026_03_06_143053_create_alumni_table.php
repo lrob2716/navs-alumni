@@ -9,13 +9,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('alumni', function (Blueprint $table) {
-            $table->id();                                                                   // auto-increment primary key
-            $table->string('name');                                                        // full name
-            $table->string('email')->unique();                                             // email address (must be unique)
-            $table->enum('strand', ['STEM', 'ABM', 'HUMSS', 'GAS', 'TVL']);              // academic strand
-            $table->unsignedSmallInteger('year_graduated');                                // e.g. 2023
-            $table->text('achievements')->nullable();                                      // honors, awards, remarks
-            $table->timestamps();                                                          // created_at & updated_at
+            $table->id();                                                                  
+            $table->string('name');                                                        
+            $table->string('email')->unique();                                            
+            $table->enum('strand', ['STEM', 'ABM', 'HUMSS', 'GAS', 'TVL']);              
+            $table->unsignedSmallInteger('year_graduated');                               
+            $table->text('achievements')->nullable();                                      
+            $table->timestamps();                                                          
         });
     }
 

@@ -1,21 +1,19 @@
 function initLogin() {
 
-  /* ── Password Toggle ── */
   const togglePass  = document.getElementById('togglePass');
   const passwordInp = document.getElementById('passwordInput');
   const eyeIcon     = document.getElementById('eyeIcon');
 
   if (togglePass && passwordInp) {
-    togglePass.addEventListener('click', function(e) {
+    togglePass.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
       const isPass = passwordInp.type === 'password';
-      passwordInp.type  = isPass ? 'text' : 'password';
+      passwordInp.type = isPass ? 'text' : 'password';
       if (eyeIcon) eyeIcon.className = isPass ? 'fa fa-eye-slash' : 'fa fa-eye';
     });
   }
 
-  /* ── Login Form → Loader ── */
   const loginForm     = document.getElementById('loginForm');
   const loaderOverlay = document.getElementById('loaderOverlay');
 
@@ -29,7 +27,6 @@ function initLogin() {
     });
   }
 
-  /* ── Input focus micro-animation ── */
   document.querySelectorAll('.field-input').forEach(inp => {
     inp.addEventListener('focus', () => {
       inp.closest('.input-wrap')?.querySelector('.input-icon')?.classList.add('focused');
@@ -39,9 +36,6 @@ function initLogin() {
     });
   });
 
-  /* ══════════════════════════════════════
-     GLASSMORPHISM — login card override
-  ══════════════════════════════════════ */
   (function applyGlass() {
     const card = document.querySelector('.login-card');
     const body = document.querySelector('.card-body');
@@ -102,9 +96,6 @@ function initLogin() {
     }
   })();
 
-  /* ══════════════════════════════════════
-     SPARKLE / SOFT PARTICLE ANIMATION
-  ══════════════════════════════════════ */
   (function () {
     const canvas = document.getElementById('rainCanvas');
     if (!canvas) return;
@@ -168,10 +159,10 @@ function initLogin() {
         ctx.globalAlpha = this.alpha * (0.7 + 0.3 * pulse);
         if (this.baseR > 14) {
           const grad = ctx.createRadialGradient(this.x, this.y, this.baseR * 0.55, this.x, this.y, this.baseR);
-          grad.addColorStop(0,   `rgba(${r},${g},${b},0)`);
-          grad.addColorStop(0.6, `rgba(${r},${g},${b},0.35)`);
-          grad.addColorStop(0.85,`rgba(${r},${g},${b},0.55)`);
-          grad.addColorStop(1,   `rgba(${r},${g},${b},0)`);
+          grad.addColorStop(0,    `rgba(${r},${g},${b},0)`);
+          grad.addColorStop(0.6,  `rgba(${r},${g},${b},0.35)`);
+          grad.addColorStop(0.85, `rgba(${r},${g},${b},0.55)`);
+          grad.addColorStop(1,    `rgba(${r},${g},${b},0)`);
           ctx.beginPath();
           ctx.arc(this.x, this.y, this.baseR, 0, Math.PI * 2);
           ctx.fillStyle = grad;
@@ -209,17 +200,17 @@ function initLogin() {
     class StarSparkle {
       constructor() { this.init(); }
       init() {
-        this.x      = Math.random() * W;
-        this.y      = Math.random() * H;
-        this.size   = 3 + Math.random() * 9;
-        this.alpha  = 0;
-        this.maxA   = 0.35 + Math.random() * 0.5;
-        this.color  = randColor();
-        this.rot    = Math.random() * Math.PI;
-        this.rotSpd = (Math.random() - 0.5) * 0.012;
-        this.life   = 0;
-        this.maxLife= 120 + Math.floor(Math.random() * 160);
-        this.state  = 'fadein';
+        this.x       = Math.random() * W;
+        this.y       = Math.random() * H;
+        this.size    = 3 + Math.random() * 9;
+        this.alpha   = 0;
+        this.maxA    = 0.35 + Math.random() * 0.5;
+        this.color   = randColor();
+        this.rot     = Math.random() * Math.PI;
+        this.rotSpd  = (Math.random() - 0.5) * 0.012;
+        this.life    = 0;
+        this.maxLife = 120 + Math.floor(Math.random() * 160);
+        this.state   = 'fadein';
       }
       update() {
         this.life++;
@@ -260,14 +251,14 @@ function initLogin() {
     class DriftOrb {
       constructor() { this.init(true); }
       init(born) {
-        this.x    = Math.random() * W;
-        this.y    = born ? Math.random() * H : H + 120;
-        this.r    = 55 + Math.random() * 90;
-        this.vx   = (Math.random() - 0.5) * 0.2;
-        this.vy   = -(0.08 + Math.random() * 0.18);
-        this.alpha= 0.03 + Math.random() * 0.055;
-        this.color= randColor();
-        this.phase= Math.random() * Math.PI * 2;
+        this.x     = Math.random() * W;
+        this.y     = born ? Math.random() * H : H + 120;
+        this.r     = 55 + Math.random() * 90;
+        this.vx    = (Math.random() - 0.5) * 0.2;
+        this.vy    = -(0.08 + Math.random() * 0.18);
+        this.alpha = 0.03 + Math.random() * 0.055;
+        this.color = randColor();
+        this.phase = Math.random() * Math.PI * 2;
       }
       update() {
         this.phase += 0.008;
@@ -296,7 +287,7 @@ function initLogin() {
 
     function loop() {
       ctx.clearRect(0, 0, W, H);
-      orbs.forEach(o  => { o.update(); o.draw(); });
+      orbs.forEach(o => { o.update(); o.draw(); });
       particles.forEach(p => { p.update(); p.draw(); });
       stars.forEach(s => { s.update(); s.draw(); });
       requestAnimationFrame(loop);
@@ -304,8 +295,7 @@ function initLogin() {
     loop();
   })();
 
-} // end initLogin
+}
 
-/* Run on normal load AND turbo navigation */
 document.addEventListener('DOMContentLoaded', initLogin);
-document.addEventListener('turbo:load', initLogin);
+document.addEventListener('turbo:load', initLogin); 

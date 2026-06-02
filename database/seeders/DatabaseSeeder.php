@@ -15,10 +15,10 @@ class DatabaseSeeder extends Seeder
     {
         // Admin account
         User::updateOrCreate(
-            ['email' => 'admin@navs.edu.ph'],
+            ['email' => 'admin@gmail.com'],
             [
                 'name'     => 'Admin User',
-                'password' => Hash::make('admin1234'),
+                'password' => Hash::make('password'),
                 'role'     => 'admin',
                 'status'   => 'active',
             ]

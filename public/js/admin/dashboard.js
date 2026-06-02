@@ -1,8 +1,3 @@
-/* ═══════════════════════════════════════════════════
-   NAVS Admin — dashboard.js
-   Shared across ALL admin pages via layouts/admin.blade.php
-═══════════════════════════════════════════════════ */
-
 document.addEventListener('DOMContentLoaded', initAdminPage);
 
 window._adminPageInited = window._adminPageInited ?? false;
@@ -11,18 +6,11 @@ function initAdminPage() {
   if (window._adminPageInited) { window._adminPageInited = false; return; }
   window._adminPageInited = true;
 
-  /* ══════════════════════════
-     DARK MODE SYNC
-     html.dark is set by the inline <head> script before paint.
-  ══════════════════════════ */
   var themeIcon = document.getElementById('themeIcon');
   var isDarkNow = document.documentElement.classList.contains('dark');
   if (themeIcon) themeIcon.className = isDarkNow ? 'fa fa-sun' : 'fa fa-moon';
 
-  /* ══════════════════════════
-     NOTIFICATION BELL
-  ══════════════════════════ */
-  const notifBtn  = document.getElementById('notifBtn');
+  const notifBtn = document.getElementById('notifBtn');
   const notifDrop = document.getElementById('notifDropdown');
 
   if (notifBtn && notifDrop && !notifBtn._notifBound) {
@@ -40,9 +28,6 @@ function initAdminPage() {
     });
   }
 
-  /* ══════════════════════════
-     USER PILL DROPDOWN
-  ══════════════════════════ */
   const userPill = document.getElementById('userPill');
   const userDrop = document.getElementById('userDropdown');
 
@@ -58,9 +43,6 @@ function initAdminPage() {
     userDrop.addEventListener('click', e => e.stopPropagation());
   }
 
-  /* ══════════════════════════
-     CLOSE DROPDOWNS ON OUTSIDE CLICK
-  ══════════════════════════ */
   if (!window._dropdownCloseBound) {
     window._dropdownCloseBound = true;
     document.addEventListener('click', function () {
@@ -68,11 +50,8 @@ function initAdminPage() {
     });
   }
 
-  /* ══════════════════════════
-     HAMBURGER / SIDEBAR
-  ══════════════════════════ */
   const hamburger = document.getElementById('hamburger');
-  const sidebar   = document.getElementById('sidebar');
+  const sidebar = document.getElementById('sidebar');
 
   if (hamburger && sidebar && !hamburger._hambBound) {
     hamburger._hambBound = true;
@@ -94,15 +73,12 @@ function initAdminPage() {
     });
   }
 
-  /* ══════════════════════════
-     STAT COUNTER ANIMATION
-  ══════════════════════════ */
   function animateCounter(el) {
-    const target   = parseInt(el.dataset.target, 10) || 0;
-    const isPlain  = el.dataset.format === 'plain';
+    const target = parseInt(el.dataset.target, 10) || 0;
+    const isPlain = el.dataset.format === 'plain';
     const duration = 1500;
-    const start    = performance.now();
-    const update   = now => {
+    const start = performance.now();
+    const update = now => {
       const p = Math.min((now - start) / duration, 1);
       const v = Math.floor((1 - Math.pow(1 - p, 4)) * target);
       el.textContent = isPlain ? v.toString() : v.toLocaleString();
@@ -122,9 +98,6 @@ function initAdminPage() {
     if (!el._counted) { el.textContent = '0'; counterObs.observe(el); }
   });
 
-  /* ══════════════════════════
-     PAGE DATE
-  ══════════════════════════ */
   const dateEl = document.getElementById('pageDate');
   if (dateEl && !dateEl.textContent.trim()) {
     dateEl.textContent = new Date().toLocaleDateString('en-US', {
@@ -132,15 +105,12 @@ function initAdminPage() {
     });
   }
 
-  /* ══════════════════════════
-     AUTO-DISMISS FLASH ALERTS
-  ══════════════════════════ */
   document.querySelectorAll('.alm-flash,.pr-flash,.set-alert,.ann-flash,.yb-alert').forEach(el => {
     if (el._dismissed) return;
     el._dismissed = true;
     setTimeout(() => {
       el.style.transition = 'opacity .5s ease';
-      el.style.opacity    = '0';
+      el.style.opacity = '0';
       setTimeout(() => el.remove(), 500);
     }, 4000);
   });

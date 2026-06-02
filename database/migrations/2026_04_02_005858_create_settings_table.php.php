@@ -10,8 +10,8 @@ return new class extends Migration
     {
         Schema::create('settings', function (Blueprint $table) {
             $table->id();
-            $table->string('key')->unique();    // e.g. school_name
-            $table->text('value')->nullable();  // e.g. Northern Antique Vocational School
+            $table->string('key')->unique();   
+            $table->text('value')->nullable();  
             $table->timestamps();
         });
     }

@@ -17,9 +17,6 @@ class Yearbook extends Model
         'downloads',
     ];
 
-    /**
-     * Human-readable file size (e.g. "12.5 MB").
-     */
     public function getFileSizeLabelAttribute(): string
     {
         $kb = $this->file_size / 1024;
@@ -29,9 +26,6 @@ class Yearbook extends Model
             : round($kb, 1) . ' KB';
     }
 
-    /**
-     * Cover color class cycled by batch year.
-     */
     public function getColorAttribute(): string
     {
         $colors = ['red', 'blue', 'green', 'purple', 'gold'];

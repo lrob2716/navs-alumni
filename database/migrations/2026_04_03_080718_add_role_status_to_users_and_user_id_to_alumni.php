@@ -9,13 +9,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Add role + status to users
         Schema::table('users', function (Blueprint $table) {
-            $table->string('role')->default('alumnus')->after('email');   // 'admin' | 'alumnus'
-            $table->string('status')->default('active')->after('role');   // 'active' | 'pending'
+            $table->string('role')->default('alumnus')->after('email');   
+            $table->string('status')->default('active')->after('role');   
         });
 
-        // Add user_id FK to alumni
         Schema::table('alumni', function (Blueprint $table) {
             $table->foreignId('user_id')
                   ->nullable()
@@ -24,7 +22,6 @@ return new class extends Migration
                   ->onDelete('set null');
         });
 
-        // Make the seeded test user an admin
         DB::table('users')->where('email', 'test@example.com')
             ->update(['role' => 'admin', 'status' => 'active']);
     }

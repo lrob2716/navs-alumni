@@ -6,7 +6,6 @@
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/admin/chat.css') }}">
 <style>
-/* ── Chat layout — full height minus topbar ── */
 .chat-layout {
   display: grid;
   grid-template-columns: 320px 1fr;
@@ -16,7 +15,6 @@
   background: var(--bg);
 }
 
-/* ── Left sidebar ── */
 .chat-sidebar {
   background: var(--surface2);
   border-right: 1.5px solid var(--border);
@@ -75,7 +73,6 @@
   padding: 8px;
 }
 
-/* Conversation items */
 .chat-conv-item {
   display: flex;
   align-items: center;
@@ -150,7 +147,6 @@
 }
 .chat-empty-list p { font-size: 13px; line-height: 1.6; }
 
-/* ── Right panel — placeholder ── */
 .chat-main {
   display: flex;
   flex-direction: column;
@@ -179,7 +175,6 @@
 }
 .chat-main-placeholder p { font-size: 14px; color: var(--muted); }
 
-/* ── Dark mode overrides ── */
 html.dark .chat-sidebar     { background: var(--surface2); border-right-color: var(--border); }
 html.dark .chat-sidebar-hd  { background: var(--surface); border-bottom-color: var(--border); }
 html.dark .chat-search       { background: var(--surface3); border-color: var(--border); }
@@ -188,7 +183,6 @@ html.dark .chat-conv-item.active { background: rgba(155,28,28,.14); border-color
 html.dark .chat-main         { background: var(--surface); }
 html.dark .chat-main-placeholder .big-icon { background: rgba(155,28,28,.14); }
 
-/* ── Responsive ── */
 @media (max-width: 768px) {
   .chat-layout { grid-template-columns: 1fr; }
   .chat-main   { display: none; }
@@ -200,7 +194,6 @@ html.dark .chat-main-placeholder .big-icon { background: rgba(155,28,28,.14); }
 
 <div class="chat-layout">
 
-  {{-- ── LEFT: Conversation List ── --}}
   <div class="chat-sidebar">
     <div class="chat-sidebar-hd">
       <div class="chat-sidebar-title">
@@ -217,13 +210,13 @@ html.dark .chat-main-placeholder .big-icon { background: rgba(155,28,28,.14); }
       @forelse($conversations as $conv)
       <a href="{{ route('admin.chat.show', $conv['id']) }}"
          class="chat-conv-item {{ $conv['unread'] > 0 ? 'unread' : '' }}"
-         data-name="{{ strtolower($conv['alumni_name']) }}">
+         data-name="{{ strtolower($conv['name']) }}">
         <div class="chat-conv-avatar">
-          {{ strtoupper(substr($conv['alumni_name'], 0, 1)) }}
+          {{ strtoupper(substr($conv['name'], 0, 1)) }}
         </div>
         <div class="chat-conv-info">
           <div class="chat-conv-top">
-            <span class="chat-conv-name">{{ $conv['alumni_name'] }}</span>
+            <span class="chat-conv-name">{{ $conv['name'] }}</span>
             <span class="chat-conv-time">{{ $conv['last_time'] }}</span>
           </div>
           <div class="chat-conv-preview">{{ Str::limit($conv['last_message'], 45) }}</div>
@@ -244,7 +237,6 @@ html.dark .chat-main-placeholder .big-icon { background: rgba(155,28,28,.14); }
     </div>
   </div>
 
-  {{-- ── RIGHT: Placeholder ── --}}
   <div class="chat-main">
     <div class="chat-main-placeholder">
       <div class="big-icon"><i class="fa fa-comment-dots"></i></div>
@@ -256,7 +248,6 @@ html.dark .chat-main-placeholder .big-icon { background: rgba(155,28,28,.14); }
 </div>
 
 <script>
-// Search filter
 document.getElementById('convSearch')?.addEventListener('input', function() {
   const q = this.value.trim().toLowerCase();
   document.querySelectorAll('.chat-conv-item').forEach(item => {

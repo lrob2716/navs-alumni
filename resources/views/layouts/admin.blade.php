@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="{{ asset('css/admin/modal-fix.css') }}">
   @stack('styles')
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8/dist/turbo.es2017-umd.js" defer></script>
 </head>
 <body data-date="{{ now()->format('F d, Y') }}">
 
@@ -386,6 +387,16 @@ window.sendAdminAI = async function() {
 
 <script src="{{ asset('js/admin/dashboard.js') }}"></script>
 
+{{-- Close dropdowns on outside click --}}
+<script>
+  document.addEventListener('click', function() {
+    document.querySelectorAll('.topbar-dropdown.open').forEach(function(d) {
+      d.classList.remove('open');
+    });
+  });
+</script>
+
+@stack('modals')
 @stack('scripts')
 </body>
 </html>

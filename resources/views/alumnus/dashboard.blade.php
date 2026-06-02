@@ -10,10 +10,8 @@
 </head>
 <body>
 
-{{-- ── Sidebar overlay (mobile) ── --}}
 <div class="al-sb-overlay" id="alSbOverlay" onclick="closeSidebar()"></div>
 
-{{-- ════════════════════ SIDEBAR ════════════════════ --}}
 <aside class="al-sidebar" id="alSidebar">
 
   <div class="al-sb-brand">
@@ -47,9 +45,6 @@
     </button>
     <button class="al-sb-item" data-tab="yearbooks" onclick="switchTab('yearbooks',this)">
       <i class="fa fa-book-open"></i> My Yearbooks
-      @if($yearbookCount > 0)
-        <span class="al-sb-badge">{{ $yearbookCount }}</span>
-      @endif
     </button>
 
     <div class="al-sb-section">Account</div>
@@ -72,10 +67,8 @@
 
 </aside>
 
-{{-- ════════════════════ MAIN WRAP ════════════════════ --}}
 <div class="al-main-wrap">
 
-  {{-- ── HEADER ── --}}
   <header class="al-header">
     <div class="al-header-left">
       <button class="al-hamburger" id="alHamburger" onclick="toggleSidebar()" aria-label="Menu">
@@ -87,7 +80,6 @@
       </div>
     </div>
     <div class="al-header-right">
-      {{-- Notification Bell --}}
       <div class="al-notif-wrap">
         <button class="al-header-btn" id="alNotifBtn" aria-label="Notifications">
           <i class="fa fa-bell"></i>
@@ -100,7 +92,6 @@
           </div>
         </div>
       </div>
-      {{-- User avatar --}}
       <div class="al-header-user" onclick="switchTab('profile',null)" role="button" tabindex="0">
         <div class="al-header-avatar" id="headerAvatar">
           @if($profile?->photo)
@@ -114,7 +105,6 @@
     </div>
   </header>
 
-  {{-- ── HERO BANNER ── --}}
   <section class="al-hero-banner">
     <div class="al-hero-inner">
       <div class="al-hero-left">
@@ -134,6 +124,7 @@
           </div>
         </div>
       </div>
+      {{-- Removed Yearbooks stat — alumni should not see yearbook count --}}
       <div class="al-hero-stats">
         <div class="al-hero-stat">
           <span class="al-hero-stat-val">{{ $alumni->year_graduated ?? '—' }}</span>
@@ -144,18 +135,13 @@
           <span class="al-hero-stat-lbl">Strand</span>
         </div>
         <div class="al-hero-stat">
-          <span class="al-hero-stat-val">{{ $yearbookCount }}</span>
-          <span class="al-hero-stat-lbl">Yearbooks</span>
-        </div>
-        <div class="al-hero-stat">
           <span class="al-hero-stat-val">{{ count($announcements) }}</span>
-          <span class="al-hero-stat-lbl">Posts</span>
+          <span class="al-hero-stat-lbl">Announcements</span>
         </div>
       </div>
     </div>
   </section>
 
-  {{-- ── CONTENT ── --}}
   <main class="al-content">
 
     @if(session('success'))
@@ -165,15 +151,21 @@
       <div class="al-flash al-flash-error"><i class="fa fa-circle-exclamation"></i> {{ session('error') }}</div>
     @endif
 
-    {{-- ══════ ANNOUNCEMENTS ══════ --}}
+    {{-- ── Announcements ── --}}
     <div class="al-tab-pane active" id="pane-announcements">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-bullhorn"></i> Latest Announcements</div>
-        <span class="al-section-count">{{ count($announcements) }} posts</span>
+        <span class="al-section-count">{{ count($announcements) }} announcements</span>
       </div>
       @php
-        $catColors = ['EVENT'=>'#9b1c1c','ACTIVITY'=>'#16a34a','UPDATE'=>'#d97706',
-                      'WORKSHOP'=>'#7c3aed','NOTICE'=>'#2563eb','NEWSLETTER'=>'#0891b2'];
+        $catColors = [
+          'EVENT'      => '#9b1c1c',
+          'ACTIVITY'   => '#16a34a',
+          'UPDATE'     => '#d97706',
+          'WORKSHOP'   => '#7c3aed',
+          'NOTICE'     => '#2563eb',
+          'NEWSLETTER' => '#0891b2',
+        ];
       @endphp
       <div class="al-ann-grid">
         @forelse($announcements as $ann)
@@ -200,11 +192,10 @@
       </div>
     </div>
 
-    {{-- ══════ YEARBOOKS ══════ --}}
+    {{-- ── My Yearbooks ── --}}
     <div class="al-tab-pane" id="pane-yearbooks">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-book-open"></i> My Yearbooks</div>
-        <span class="al-section-count">{{ $yearbookCount }} available</span>
       </div>
       <div class="al-yb-grid">
         @forelse($yearbooks as $yb)
@@ -235,13 +226,15 @@
           <div class="al-empty-icon"><i class="fa fa-book"></i></div>
           <h3>No yearbooks yet</h3>
           <p>Yearbooks will appear here once uploaded by admin.<br>
-             You can also <button class="al-link-btn" onclick="document.getElementById('alChatFab').click()">request your yearbook</button> via Support.</p>
+             You can also
+             <button class="al-link-btn" onclick="requestYearbookAndOpen(event)">request your yearbook</button>
+             via Support.</p>
         </div>
         @endforelse
       </div>
     </div>
 
-    {{-- ══════ PROFILE ══════ --}}
+    {{-- ── My Profile ── --}}
     <div class="al-tab-pane" id="pane-profile">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-circle-user"></i> My Profile</div>
@@ -254,7 +247,8 @@
           'Career Information'  => !empty($profile?->employment_status),
         ];
         $pct = count(array_filter($checks)) > 0
-          ? round((count(array_filter($checks)) / count($checks)) * 100) : 0;
+          ? round((count(array_filter($checks)) / count($checks)) * 100)
+          : 0;
       @endphp
 
       <div class="al-profile-grid">
@@ -306,7 +300,7 @@
           </div>
         </div>
 
-        {{-- Form panels --}}
+        {{-- Profile form --}}
         <div class="al-form-panels">
           <form method="POST" action="{{ route('alumnus.profile.update') }}"
                 id="profileForm" enctype="multipart/form-data">
@@ -315,7 +309,7 @@
                    accept="image/jpeg,image/png,image/webp" style="display:none"/>
             <input type="hidden" name="remove_photo" id="alRemovePhotoFlag" value="0"/>
 
-            {{-- Personal --}}
+            {{-- Personal Information --}}
             <div class="al-form-card">
               <div class="al-form-card-hd">
                 <div class="al-form-card-hd-icon"><i class="fa fa-user"></i></div>
@@ -329,25 +323,25 @@
                   <div class="al-fg">
                     <label class="al-label">First Name</label>
                     <input type="text" name="first_name" class="al-input"
-                      value="{{ old('first_name',$profile?->first_name??'') }}" placeholder="First name"/>
+                      value="{{ old('first_name', $profile?->first_name ?? '') }}" placeholder="First name"/>
                   </div>
                   <div class="al-fg">
                     <label class="al-label">Last Name</label>
                     <input type="text" name="last_name" class="al-input"
-                      value="{{ old('last_name',$profile?->last_name??'') }}" placeholder="Last name"/>
+                      value="{{ old('last_name', $profile?->last_name ?? '') }}" placeholder="Last name"/>
                   </div>
                 </div>
                 <div class="al-form-grid-2">
                   <div class="al-fg">
                     <label class="al-label">Date of Birth</label>
                     <input type="date" name="date_of_birth" class="al-input"
-                      value="{{ old('date_of_birth',$profile?->date_of_birth??'') }}"/>
+                      value="{{ old('date_of_birth', $profile?->date_of_birth ?? '') }}"/>
                   </div>
                   <div class="al-fg">
                     <label class="al-label">Gender</label>
                     <select name="gender" class="al-input">
-                      @foreach(['Male','Female','Prefer not to say'] as $g)
-                      <option value="{{ $g }}" {{ ($profile?->gender??'') === $g ? 'selected' : '' }}>{{ $g }}</option>
+                      @foreach(['Male','Female','Other'] as $g)
+                        <option value="{{ $g }}" {{ ($profile?->gender ?? '') === $g ? 'selected' : '' }}>{{ $g }}</option>
                       @endforeach
                     </select>
                   </div>
@@ -355,7 +349,7 @@
               </div>
             </div>
 
-            {{-- Education --}}
+            {{-- Education Details --}}
             <div class="al-form-card">
               <div class="al-form-card-hd">
                 <div class="al-form-card-hd-icon"><i class="fa fa-graduation-cap"></i></div>
@@ -368,64 +362,59 @@
                 <div class="al-form-grid-3">
                   <div class="al-fg">
                     <label class="al-label">Strand</label>
-                    <select name="strand" class="al-input">
-                      @foreach(['STEM','ABM','HUMSS','GAS','TVL'] as $s)
-                      <option value="{{ $s }}" {{ ($profile?->strand??$alumni?->strand??'') === $s ? 'selected' : '' }}>{{ $s }}</option>
-                      @endforeach
-                    </select>
+                    <input type="text" class="al-input" value="{{ $alumni->strand ?? '—' }}" readonly
+                           style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                   </div>
                   <div class="al-fg">
                     <label class="al-label">Year Graduated</label>
-                    <input type="number" name="year_graduated" class="al-input"
-                      value="{{ old('year_graduated',$profile?->year_graduated??$alumni?->year_graduated??'') }}"
-                      placeholder="e.g. 2023" min="1990" max="2099"/>
+                    <input type="text" class="al-input" value="{{ $alumni->year_graduated ?? '—' }}" readonly
+                           style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                   </div>
                   <div class="al-fg">
                     <label class="al-label">Student ID</label>
-                    <input type="text" name="student_id" class="al-input"
-                      value="{{ old('student_id',$profile?->student_id??'') }}" placeholder="2023-0001"/>
+                    <input type="text" class="al-input" value="{{ $alumni->student_id ?? '—' }}" readonly
+                           style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                   </div>
                 </div>
               </div>
             </div>
 
-            {{-- Contact --}}
+            {{-- Contact Information --}}
             <div class="al-form-card">
               <div class="al-form-card-hd">
-                <div class="al-form-card-hd-icon"><i class="fa fa-envelope"></i></div>
+                <div class="al-form-card-hd-icon"><i class="fa fa-address-book"></i></div>
                 <div>
                   <div class="al-form-card-title">Contact Information</div>
-                  <div class="al-form-card-sub">How we can reach you</div>
+                  <div class="al-form-card-sub">How alumni office can reach you</div>
                 </div>
               </div>
               <div class="al-form-card-body">
                 <div class="al-fg">
                   <label class="al-label">Email Address</label>
-                  <input type="email" name="email" class="al-input"
-                    value="{{ old('email',$profile?->email??$alumni?->email??'') }}"
-                    placeholder="your@email.com"/>
+                  <input type="email" class="al-input" value="{{ $alumni->email ?? '—' }}" readonly
+                         style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                 </div>
                 <div class="al-form-grid-2">
                   <div class="al-fg">
                     <label class="al-label">Mobile Number</label>
                     <input type="text" name="mobile" class="al-input"
-                      value="{{ old('mobile',$profile?->mobile??'') }}" placeholder="+63 912 345 6789"/>
+                      value="{{ old('mobile', $profile?->mobile ?? '') }}" placeholder="09xxxxxxxxx"/>
                   </div>
                   <div class="al-fg">
-                    <label class="al-label">Alternate Number</label>
-                    <input type="text" name="alt_number" class="al-input"
-                      value="{{ old('alt_number',$profile?->alt_number??'') }}" placeholder="+63 912 345 6789"/>
+                    <label class="al-label">Secondary Mobile</label>
+                    <input type="text" name="mobile2" class="al-input"
+                      value="{{ old('mobile2', $profile?->mobile2 ?? '') }}" placeholder="Optional"/>
                   </div>
                 </div>
                 <div class="al-fg">
                   <label class="al-label">Current Address</label>
-                  <textarea name="address" class="al-input" rows="2"
-                    placeholder="Street, Barangay, City, Province">{{ old('address',$profile?->address??'') }}</textarea>
+                  <input type="text" name="address" class="al-input"
+                    value="{{ old('address', $profile?->address ?? '') }}" placeholder="Street, Barangay, City"/>
                 </div>
               </div>
             </div>
 
-            {{-- Career --}}
+            {{-- Career Information --}}
             <div class="al-form-card">
               <div class="al-form-card-hd">
                 <div class="al-form-card-hd-icon"><i class="fa fa-briefcase"></i></div>
@@ -438,9 +427,8 @@
                 <div class="al-fg">
                   <label class="al-label">Employment Status</label>
                   <select name="employment_status" class="al-input">
-                    <option value="">Select status</option>
-                    @foreach(['Employed','Self-employed','Unemployed','Student','Others'] as $es)
-                    <option value="{{ $es }}" {{ ($profile?->employment_status??'') === $es ? 'selected' : '' }}>{{ $es }}</option>
+                    @foreach(['Employed','Self-Employed','Unemployed','Student','Freelancer'] as $es)
+                      <option value="{{ $es }}" {{ ($profile?->employment_status ?? '') === $es ? 'selected' : '' }}>{{ $es }}</option>
                     @endforeach
                   </select>
                 </div>
@@ -448,12 +436,12 @@
                   <div class="al-fg">
                     <label class="al-label">Company / School</label>
                     <input type="text" name="company" class="al-input"
-                      value="{{ old('company',$profile?->company??'') }}" placeholder="Company name"/>
+                      value="{{ old('company', $profile?->company ?? '') }}" placeholder="Company name"/>
                   </div>
                   <div class="al-fg">
                     <label class="al-label">Position / Course</label>
                     <input type="text" name="position" class="al-input"
-                      value="{{ old('position',$profile?->position??'') }}" placeholder="Job title or course"/>
+                      value="{{ old('position', $profile?->position ?? '') }}" placeholder="Job title or course"/>
                   </div>
                 </div>
               </div>
@@ -468,7 +456,7 @@
       </div>
     </div>
 
-    {{-- ══════ SECURITY ══════ --}}
+    {{-- ── Security ── --}}
     <div class="al-tab-pane" id="pane-security">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-shield-halved"></i> Account Security</div>
@@ -505,9 +493,9 @@
     </div>
 
   </main>
-</div>{{-- /.al-main-wrap --}}
+</div>
 
-{{-- ════════════════════ YEARBOOK MODAL ════════════════════ --}}
+{{-- Yearbook preview modal --}}
 <div class="al-modal-overlay" id="ybModalOverlay">
   <div class="al-modal" id="ybModal">
     <button class="al-modal-close" id="ybModalClose" aria-label="Close">
@@ -517,12 +505,13 @@
   </div>
 </div>
 
-{{-- ════════════════════ CHAT PANEL ════════════════════ --}}
+{{-- Chat FAB --}}
 <button class="al-chat-fab" id="alChatFab" aria-label="Support Chat">
   <i class="fa fa-comments"></i>
   <span class="al-chat-fab-badge" id="alChatBadge" style="display:none">0</span>
 </button>
 
+{{-- Chat Panel --}}
 <div class="al-chat-panel" id="alChatPanel">
   <div class="al-chat-panel-hd">
     <div>
@@ -534,7 +523,6 @@
     </button>
   </div>
 
-  {{-- Quick actions --}}
   <div class="al-chat-quick">
     <button class="al-chat-qbtn al-chat-qbtn-primary" id="alYbReqBtn">
       <i class="fa fa-book-open"></i> Request Yearbook
@@ -547,7 +535,7 @@
   <div class="al-chat-messages" id="alChatMessages">
     <div class="al-chat-empty">
       <i class="fa fa-headset"></i>
-      <p>Hi {{ explode(' ',$alumni->name??'Alumni')[0] }}! 👋<br>How can we help you today?</p>
+      <p>Hi {{ explode(' ', $alumni->name ?? 'Alumni')[0] }}!<br>How can we help you today?</p>
     </div>
   </div>
 
@@ -557,19 +545,18 @@
 
   <div class="al-chat-input-area" id="alChatInputArea">
     <textarea id="alChatInput" class="al-chat-textarea" rows="1"
-      placeholder="Type a message… (e.g. 'gusto ko ng yearbook ko')"></textarea>
+      placeholder="Type a message here…"></textarea>
     <button class="al-chat-send-btn" id="alChatSend" aria-label="Send">
       <i class="fa fa-paper-plane"></i>
     </button>
   </div>
 </div>
 
-{{-- ════════════════════ DATA FOR JS ════════════════════ --}}
 <script>
-  window.__YEARBOOKS__   = {!! $yearbookJson ?? '{}' !!};
-  window.__BATCH_YEAR__  = {{ $alumni?->year_graduated ?? 'null' }};
-  window.__INITIAL__     = '{{ strtoupper(substr($alumni?->name ?? "A", 0, 1)) }}';
-  window.__CSRF__        = '{{ csrf_token() }}';
+  window.__YEARBOOKS__  = {!! $yearbookJson ?? '{}' !!};
+  window.__BATCH_YEAR__ = {{ $alumni?->year_graduated ?? 'null' }};
+  window.__INITIAL__    = '{{ strtoupper(substr($alumni?->name ?? "A", 0, 1)) }}';
+  window.__CSRF__       = '{{ csrf_token() }}';
   window.__ROUTES__ = {
     chatGet:    '{{ route("alumnus.chat.get") }}',
     chatSend:   '{{ route("alumnus.chat.send") }}',

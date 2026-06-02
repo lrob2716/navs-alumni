@@ -129,8 +129,6 @@
   </div>
 </div>
 
-{{-- Note (no modal needed for simple approve/reject) --}}
-
 @endsection
 
 @push('scripts')

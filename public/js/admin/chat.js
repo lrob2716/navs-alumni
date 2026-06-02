@@ -1,87 +1,79 @@
-document.addEventListener('turbo:load', function() {
-/* ══════════════════════════
-   ADMIN CHAT — chat-show page
-   Polling every 3 seconds
-══════════════════════════ */
-let lastMsgId = 0;
-const messagesEl = document.getElementById('chatMessages');
+document.addEventListener('turbo:load', function () {
 
-// Find the last rendered message ID on page load
-document.querySelectorAll('.chat-bubble-wrap[data-id]').forEach(el => {
-  lastMsgId = Math.max(lastMsgId, parseInt(el.dataset.id) || 0);
-});
+  let lastMsgId = 0;
+  const messagesEl = document.getElementById('chatMessages');
 
-function scrollBottom() {
-  const el = document.getElementById('chatBottom');
-  el?.scrollIntoView({ behavior: 'smooth' });
-}
-scrollBottom();
+  document.querySelectorAll('.chat-bubble-wrap[data-id]').forEach(el => {
+    lastMsgId = Math.max(lastMsgId, parseInt(el.dataset.id) || 0);
+  });
 
-/* Append a new bubble */
-function appendBubble(msg) {
-  const isMine = msg.sender_role === 'admin';
-  const wrap   = document.createElement('div');
-  wrap.className = `chat-bubble-wrap ${isMine ? 'mine' : 'theirs'}`;
-  wrap.dataset.id = msg.id;
-
-  wrap.innerHTML = `
-    ${!isMine ? `<div class="chat-bubble-avatar">${ALUMNI_INITIAL}</div>` : ''}
-    <div class="chat-bubble">
-      <p>${escHtml(msg.body)}</p>
-      <span class="chat-bubble-time">${msg.time}</span>
-    </div>`;
-
-  const bottom = document.getElementById('chatBottom');
-  messagesEl.insertBefore(wrap, bottom);
-  lastMsgId = Math.max(lastMsgId, msg.id);
+  function scrollBottom() {
+    const el = document.getElementById('chatBottom');
+    el?.scrollIntoView({ behavior: 'smooth' });
+  }
   scrollBottom();
-}
 
-function escHtml(str) {
-  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
+  function appendBubble(msg) {
+    const isMine = msg.sender_role === 'admin';
+    const wrap = document.createElement('div');
+    wrap.className = `chat-bubble-wrap ${isMine ? 'mine' : 'theirs'}`;
+    wrap.dataset.id = msg.id;
 
-/* Send message */
-async function adminSend() {
-  const input = document.getElementById('adminMsgInput');
-  const body  = input?.value.trim();
-  if (!body) return;
+    wrap.innerHTML = `
+      ${!isMine ? `<div class="chat-bubble-avatar">${ALUMNI_INITIAL}</div>` : ''}
+      <div class="chat-bubble">
+        <p>${escHtml(msg.body)}</p>
+        <span class="chat-bubble-time">${msg.time}</span>
+      </div>`;
 
-  input.value    = '';
-  input.style.height = '';
-
-  try {
-    const res = await fetch(SEND_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': CSRF,
-      },
-      body: JSON.stringify({ body }),
-    });
-    if (!res.ok) throw new Error('Send failed');
-  } catch (e) {
-    console.error(e);
+    const bottom = document.getElementById('chatBottom');
+    messagesEl.insertBefore(wrap, bottom);
+    lastMsgId = Math.max(lastMsgId, msg.id);
+    scrollBottom();
   }
-}
 
-/* Poll for new messages */
-async function poll() {
-  try {
-    const res  = await fetch(`${POLL_URL}?after=${lastMsgId}`);
-    const msgs = await res.json();
-    msgs.forEach(appendBubble);
-  } catch (e) {
-    console.error('Poll error:', e);
+  function escHtml(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
-}
 
-// Auto-resize textarea
-document.getElementById('adminMsgInput')?.addEventListener('input', function () {
-  this.style.height = 'auto';
-  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
-});
+  async function adminSend() {
+    const input = document.getElementById('adminMsgInput');
+    const body = input?.value.trim();
+    if (!body) return;
 
-// Start polling every 3 seconds
-setInterval(poll, 3000);
+    input.value = '';
+    input.style.height = '';
+
+    try {
+      const res = await fetch(SEND_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': CSRF,
+        },
+        body: JSON.stringify({ body }),
+      });
+      if (!res.ok) throw new Error('Send failed');
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch(`${POLL_URL}?after=${lastMsgId}`);
+      const msgs = await res.json();
+      msgs.forEach(appendBubble);
+    } catch (e) {
+      console.error('Poll error:', e);
+    }
+  }
+
+  document.getElementById('adminMsgInput')?.addEventListener('input', function () {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+  });
+
+  setInterval(poll, 3000);
+
 });

@@ -9,14 +9,48 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Announcement;
 use App\Models\Yearbook;
+use App\Models\Alumni;
 use App\Models\AlumnusProfile;
 
 class AlumnusDashboardController extends Controller
 {
+    /* ══════════════════════════════════════
+       Ensure alumni record exists for user
+    ══════════════════════════════════════ */
+    private function ensureAlumni()
+    {
+        $user   = Auth::user();
+        $alumni = $user->alumni;
+
+        if (!$alumni) {
+            // Try to find existing alumni by email first
+            $alumni = Alumni::where('email', $user->email)->first();
+
+            if ($alumni) {
+                // Link existing alumni record to this user
+                $alumni->update(['user_id' => $user->id]);
+            } else {
+                // Create a new alumni record
+                $alumni = Alumni::create([
+                    'user_id'        => $user->id,
+                    'name'           => $user->name,
+                    'email'          => $user->email,
+                    'strand'         => 'STEM',
+                    'year_graduated' => date('Y'),
+                ]);
+            }
+        }
+
+        return $alumni;
+    }
+
+    /* ══════════════════════════════════════
+       INDEX
+    ══════════════════════════════════════ */
     public function index()
     {
-        $alumni  = Auth::user()->alumni;
-        $profile = AlumnusProfile::where('alumni_id', $alumni?->id)->first();
+        $alumni  = $this->ensureAlumni();
+        $profile = AlumnusProfile::where('alumni_id', $alumni->id)->first();
 
         $announcements = Announcement::where('status', 'published')
             ->latest()->get()->map(fn($a) => [
@@ -27,9 +61,8 @@ class AlumnusDashboardController extends Controller
                 'content'  => $a->content,
             ])->toArray();
 
-        // ── Only show yearbooks for this alumnus' own batch year ──
         $yearbooks = [];
-        if ($alumni?->year_graduated) {
+        if ($alumni->year_graduated) {
             $yearbooks = Yearbook::where('batch_year', $alumni->year_graduated)
                 ->latest('batch_year')
                 ->get()->map(fn($yb) => [
@@ -45,7 +78,7 @@ class AlumnusDashboardController extends Controller
 
         $checks = [
             'Basic Information'   => $profile && $profile->first_name && $profile->last_name,
-            'Education Details'   => $alumni && $alumni->strand && $alumni->year_graduated,
+            'Education Details'   => $alumni->strand && $alumni->year_graduated,
             'Contact Information' => $profile && $profile->mobile,
             'Career Information'  => $profile && $profile->employment_status,
         ];
@@ -56,9 +89,12 @@ class AlumnusDashboardController extends Controller
         ));
     }
 
+    /* ══════════════════════════════════════
+       UPDATE PROFILE
+    ══════════════════════════════════════ */
     public function updateProfile(Request $request)
     {
-        $alumni = Auth::user()->alumni;
+        $alumni = $this->ensureAlumni();
 
         $data = $request->validate([
             'first_name'        => 'required|string|max:100',
@@ -75,43 +111,48 @@ class AlumnusDashboardController extends Controller
             'employment_status' => 'nullable|in:Employed,Self-employed,Unemployed,Student,Others',
             'company'           => 'nullable|string|max:255',
             'position'          => 'nullable|string|max:255',
-            'photo'             => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'photo'             => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
             'remove_photo'      => 'nullable|in:0,1',
         ]);
 
-        if ($alumni) {
-            $alumni->update([
-                'name'           => trim($data['first_name'] . ' ' . $data['last_name']),
-                'email'          => $data['email'],
-                'strand'         => $data['strand'],
-                'year_graduated' => $data['year_graduated'],
-            ]);
-        }
+        // Update alumni core record
+        $alumni->update([
+            'name'           => trim($data['first_name'] . ' ' . $data['last_name']),
+            'email'          => $data['email'],
+            'strand'         => $data['strand'],
+            'year_graduated' => $data['year_graduated'],
+        ]);
 
-        $existing = AlumnusProfile::where('alumni_id', $alumni?->id)->first();
+        $existing = AlumnusProfile::where('alumni_id', $alumni->id)->first();
 
-        // Remove photo if flagged
-        if ($request->input('remove_photo') == '1' && $existing?->photo) {
-            Storage::disk('public')->delete($existing->photo);
+        // Remove photo
+        if ($request->input('remove_photo') == '1') {
+            if ($existing?->photo) Storage::disk('public')->delete($existing->photo);
+            if ($alumni->photo)    Storage::disk('public')->delete($alumni->photo);
             $data['photo'] = null;
+            $alumni->update(['photo' => null]);
         }
 
-        // Handle new photo upload
+        // New photo upload
         if ($request->hasFile('photo')) {
             if ($existing?->photo) Storage::disk('public')->delete($existing->photo);
-            $data['photo'] = $request->file('photo')->store('alumni_photos', 'public');
-            // Also update the alumni table photo column
-            $alumni?->update(['photo' => $data['photo']]);
+            if ($alumni->photo)    Storage::disk('public')->delete($alumni->photo);
+            $path = $request->file('photo')->store('alumni_photos', 'public');
+            $data['photo'] = $path;
+            $alumni->update(['photo' => $path]);
         }
 
         AlumnusProfile::updateOrCreate(
-            ['alumni_id' => $alumni?->id],
-            array_merge($data, ['alumni_id' => $alumni?->id])
+            ['alumni_id' => $alumni->id],
+            array_merge($data, ['alumni_id' => $alumni->id])
         );
 
         return back()->with('success', 'Profile updated successfully.');
     }
 
+    /* ══════════════════════════════════════
+       UPDATE PASSWORD
+    ══════════════════════════════════════ */
     public function updatePassword(Request $request)
     {
         $request->validate([
@@ -128,13 +169,15 @@ class AlumnusDashboardController extends Controller
         return back()->with('success', 'Password updated successfully.');
     }
 
+    /* ══════════════════════════════════════
+       DOWNLOAD YEARBOOK
+    ══════════════════════════════════════ */
     public function downloadYearbook($id)
     {
         $yb     = Yearbook::findOrFail($id);
-        $alumni = Auth::user()->alumni;
+        $alumni = $this->ensureAlumni();
 
-        // Only allow download of own batch
-        if ($alumni && $yb->batch_year != $alumni->year_graduated) {
+        if ($yb->batch_year != $alumni->year_graduated) {
             abort(403, 'You can only download yearbooks for your own batch.');
         }
 
@@ -142,22 +185,21 @@ class AlumnusDashboardController extends Controller
         return Storage::disk('public')->download($yb->file_path, $yb->file_name);
     }
 
+    /* ══════════════════════════════════════
+       PRIVATE — build yearbook JSON
+    ══════════════════════════════════════ */
     private function buildYearbookJson(array $yearbooks): string
     {
         $json = [];
         foreach ($yearbooks as $yb) {
             $year  = $yb['batch_year'];
-            $grads = \App\Models\Alumni::where('year_graduated', $year)->orderBy('strand')->get();
+            $grads = Alumni::where('year_graduated', $year)->orderBy('strand')->get();
             $strands = [];
             foreach ($grads->groupBy('strand') as $strand => $members) {
                 $strands[$strand] = $members->map(fn($m) => [
-                    'initials' => strtoupper(
-                        collect(explode(' ', $m->name))
-                            ->map(fn($w) => substr($w, 0, 1))
-                            ->take(2)->implode('')
-                    ),
-                    'name'  => $m->name,
-                    'photo' => $m->photo ? asset('storage/' . $m->photo) : null,
+                    'initials' => $m->initials,
+                    'name'     => $m->name,
+                    'photo'    => $m->photo ? asset('storage/' . $m->photo) : null,
                 ])->toArray();
             }
             $json[$year] = ['year' => $year, 'strands' => $strands];

@@ -1,40 +1,30 @@
-/* ══════════════════════════════════════════════════
-   NAVS Alumni — Alumnus Chat Panel JS
-   Handles: open/close, send/receive, AI reply,
-            yearbook request button, unread badge,
-            notifications polling
-══════════════════════════════════════════════════ */
-
 (function () {
   'use strict';
 
-  /* ── Route tokens injected by Blade (set on window by dashboard view) ── */
   const ROUTES = window.__ALUMNUS_CHAT_ROUTES__ || {};
-  const CSRF   = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
-  /* ── DOM refs ── */
-  const chatBtn       = document.getElementById('alChatBtn');
-  const chatPanel     = document.getElementById('alChatPanel');
-  const chatClose     = document.getElementById('alChatClose');
-  const chatMessages  = document.getElementById('alChatMessages');
-  const chatInput     = document.getElementById('alChatInput');
-  const chatSendBtn   = document.getElementById('alChatSend');
-  const chatClosed    = document.getElementById('alChatClosed');
+  const chatBtn = document.getElementById('alChatBtn');
+  const chatPanel = document.getElementById('alChatPanel');
+  const chatClose = document.getElementById('alChatClose');
+  const chatMessages = document.getElementById('alChatMessages');
+  const chatInput = document.getElementById('alChatInput');
+  const chatSendBtn = document.getElementById('alChatSend');
+  const chatClosed = document.getElementById('alChatClosed');
   const chatInputArea = document.getElementById('alChatInputArea');
-  const ybReqBtn      = document.getElementById('alYbReqBtn');
-  const unreadBadge   = document.getElementById('alChatUnread');
-  const notifBtn      = document.getElementById('alNotifBtn');
-  const notifBadge    = document.getElementById('alNotifBadge');
+  const ybReqBtn = document.getElementById('alYbReqBtn');
+  const unreadBadge = document.getElementById('alChatUnread');
+  const notifBtn = document.getElementById('alNotifBtn');
+  const notifBadge = document.getElementById('alNotifBadge');
   const notifDropdown = document.getElementById('alNotifDropdown');
 
-  if (!chatPanel) return; // guard: not on alumnus dashboard
+  if (!chatPanel) return;
 
-  let isOpen   = false;
+  let isOpen = false;
   let pollTimer = null;
   let lastMsgId = 0;
   let unreadCount = 0;
 
-  /* ── Open / Close ── */
   function openChat() {
     isOpen = true;
     chatPanel.classList.add('open');
@@ -51,10 +41,9 @@
     stopPolling();
   }
 
-  chatBtn?.addEventListener('click',  openChat);
+  chatBtn?.addEventListener('click', openChat);
   chatClose?.addEventListener('click', closeChat);
 
-  /* ── Send message ── */
   function sendMessage() {
     const body = chatInput?.value?.trim();
     if (!body) return;
@@ -66,18 +55,17 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
       body: JSON.stringify({ body }),
     })
-    .then(r => r.json())
-    .then(data => {
-      if (data.error) { showChatError(data.error); return; }
-      appendMessage(data.user_message);
-      appendMessage(data.ai_message);
-      scrollBottom();
-      // If AI detected a yearbook request, show subtle toast
-      if (data.yearbook_requested) {
-        showToast('📚 Yearbook request submitted to admin!', 'success');
-      }
-    })
-    .catch(() => showChatError('Failed to send. Please try again.'));
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) { showChatError(data.error); return; }
+        appendMessage(data.user_message);
+        appendMessage(data.ai_message);
+        scrollBottom();
+        if (data.yearbook_requested) {
+          showToast('Yearbook request submitted to admin.', 'success');
+        }
+      })
+      .catch(() => showChatError('Failed to send. Please try again.'));
   }
 
   chatSendBtn?.addEventListener('click', sendMessage);
@@ -89,7 +77,6 @@
     this.style.height = Math.min(this.scrollHeight, 120) + 'px';
   });
 
-  /* ── Yearbook request button ── */
   ybReqBtn?.addEventListener('click', () => {
     const batchYear = window.__ALUMNUS_BATCH_YEAR__ || new Date().getFullYear();
     fetch(ROUTES.requestYearbook, {
@@ -97,23 +84,22 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
       body: JSON.stringify({ batch_year: batchYear }),
     })
-    .then(r => r.json())
-    .then(data => {
-      if (data.already_exists) {
-        showToast('You already have a pending request for this batch.', 'info');
-      } else {
-        showToast('📚 Yearbook request submitted!', 'success');
-        if (data.ai_reply) {
-          appendMessage({ body: data.ai_reply, sender_role: 'admin', time: nowTime() });
-          scrollBottom();
+      .then(r => r.json())
+      .then(data => {
+        if (data.already_exists) {
+          showToast('You already have a pending request for this batch.', 'info');
+        } else {
+          showToast('Yearbook request submitted.', 'success');
+          if (data.ai_reply) {
+            appendMessage({ body: data.ai_reply, sender_role: 'admin', time: nowTime() });
+            scrollBottom();
+          }
+          if (!isOpen) openChat();
         }
-        if (!isOpen) openChat();
-      }
-    })
-    .catch(() => showToast('Failed to submit request.', 'error'));
+      })
+      .catch(() => showToast('Failed to submit request.', 'error'));
   });
 
-  /* ── Load messages ── */
   function loadMessages() {
     fetch(ROUTES.get)
       .then(r => r.json())
@@ -133,17 +119,15 @@
           lastMsgId = msgs[msgs.length - 1]?.id || 0;
         }
 
-        // Show/hide closed state
         const closed = data.status === 'closed';
-        if (chatClosed)    chatClosed.style.display    = closed ? 'flex' : 'none';
+        if (chatClosed) chatClosed.style.display = closed ? 'flex' : 'none';
         if (chatInputArea) chatInputArea.style.display = closed ? 'none' : 'flex';
-        if (ybReqBtn)      ybReqBtn.style.display      = closed ? 'none' : 'flex';
+        if (ybReqBtn) ybReqBtn.style.display = closed ? 'none' : 'flex';
 
         scrollBottom();
       });
   }
 
-  /* ── Poll for new messages ── */
   function startPolling() {
     stopPolling();
     pollTimer = setInterval(() => {
@@ -166,9 +150,7 @@
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   }
 
-  /* ── Append a single message bubble ── */
   function appendMessage(msg, animate = true) {
-    // Remove empty state
     chatMessages.querySelector('.al-chat-empty')?.remove();
 
     const isMine = msg.sender_role === 'alumnus';
@@ -193,13 +175,11 @@
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
-  /* ── Unread badge ── */
   function clearUnread() {
     unreadCount = 0;
     if (unreadBadge) unreadBadge.style.display = 'none';
   }
 
-  // Poll unread count when chat is closed
   setInterval(() => {
     if (isOpen) return;
     fetch(ROUTES.unread)
@@ -213,7 +193,6 @@
       }).catch(() => {});
   }, 8000);
 
-  /* ── Notification dropdown ── */
   if (notifBtn && notifDropdown) {
     notifBtn.addEventListener('click', e => {
       e.stopPropagation();
@@ -246,7 +225,6 @@
       });
   }
 
-  /* ── Toast helper ── */
   function showToast(msg, type = 'info') {
     const t = document.createElement('div');
     t.className = `al-toast al-toast-${type}`;
@@ -267,8 +245,8 @@
 
   function escHtml(s) {
     return String(s)
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-      .replace(/\n/g,'<br>');
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br>');
   }
 
   function nowTime() {

@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         if (Schema::hasTable('yearbook_requests')) {
-            return; // already exists, skip
+            return; 
         }
 
         Schema::create('yearbook_requests', function (Blueprint $table) {

@@ -111,7 +111,6 @@
     @endforeach
   </div>
 
-  {{-- ADD / EDIT MODAL --}}
   <div class="pr-modal-overlay" id="modalOverlay" onclick="closeModal(event)">
     <div class="pr-modal" style="max-width:480px">
       <div class="pr-modal-header">
@@ -152,7 +151,6 @@
             <input type="text" name="name" id="fName" class="ann-form-input"
               placeholder="e.g. Science, Technology, Engineering, Mathematics" required/>
           </div>
-          {{-- Hidden icon field — keeps backend happy, not shown to user --}}
           <input type="hidden" name="icon" id="fIcon" value="fa-graduation-cap"/>
         </div>
         <div class="pr-modal-footer">
@@ -169,7 +167,6 @@
     </div>
   </div>
 
-  {{-- VIEW MODAL --}}
   <div class="pr-modal-overlay" id="viewOverlay" onclick="closeView(event)">
     <div class="pr-modal" style="max-width:440px">
       <div class="pr-modal-header">

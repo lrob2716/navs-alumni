@@ -1,17 +1,8 @@
-/* ══════════════════════════════════════
-   REGISTER.JS
-   - goStep is GLOBAL (onclick in HTML)
-   - Eye toggles use getElementById (safe)
-   - Works with or without Turbo
-══════════════════════════════════════ */
-
 let currentStep = 1;
 
-/* ── GLOBAL step navigation ── */
-window.goStep = function(n) {
+window.goStep = function (n) {
   document.getElementById('regStep' + currentStep)?.classList.remove('active');
 
-  // Mark previous dot
   const prevDot = document.getElementById('step' + currentStep + 'Dot');
   if (prevDot) {
     prevDot.classList.remove('active');
@@ -22,7 +13,6 @@ window.goStep = function(n) {
     }
   }
 
-  // Going back — un-done the target dot
   if (n < currentStep) {
     const targetDot = document.getElementById('step' + n + 'Dot');
     if (targetDot) targetDot.classList.remove('done');
@@ -66,7 +56,6 @@ function populateConfirm() {
   document.getElementById('cYear').textContent   = v('input[name="year_graduated"]');
 }
 
-/* ── Toggle a password field ── */
 function togglePassword(inputId, iconId) {
   const inp  = document.getElementById(inputId);
   const icon = document.getElementById(iconId);
@@ -76,36 +65,31 @@ function togglePassword(inputId, iconId) {
   icon.className = show ? 'fa fa-eye-slash' : 'fa fa-eye';
 }
 
-/* ── Main init ── */
 function initRegister() {
 
-  /* Prevent double-init */
   if (document.getElementById('registerForm')?._regInit) return;
   if (document.getElementById('registerForm')) {
     document.getElementById('registerForm')._regInit = true;
   }
 
-  /* ── Button listeners (IDs instead of onclick) ── */
   document.getElementById('nextStep1')?.addEventListener('click', () => window.goStep(2));
   document.getElementById('nextStep2')?.addEventListener('click', () => window.goStep(3));
   document.getElementById('backStep2')?.addEventListener('click', () => window.goStep(1));
   document.getElementById('backStep3')?.addEventListener('click', () => window.goStep(2));
 
-  /* ── Password eye toggle ── */
-  document.getElementById('toggleRegPass')?.addEventListener('click', function(e) {
+  document.getElementById('toggleRegPass')?.addEventListener('click', function (e) {
     e.preventDefault();
     e.stopPropagation();
     togglePassword('regPassword', 'regEyeIcon');
   });
 
-  document.getElementById('toggleRegConfirm')?.addEventListener('click', function(e) {
+  document.getElementById('toggleRegConfirm')?.addEventListener('click', function (e) {
     e.preventDefault();
     e.stopPropagation();
     togglePassword('regConfirm', 'regConfirmEyeIcon');
   });
 
-  /* ── Password strength ── */
-  document.getElementById('regPassword')?.addEventListener('input', function() {
+  document.getElementById('regPassword')?.addEventListener('input', function () {
     const wrap  = document.getElementById('regStrengthWrap');
     const bar   = document.getElementById('regStrengthBar');
     const label = document.getElementById('regStrengthLabel');
@@ -114,16 +98,16 @@ function initRegister() {
 
     wrap.style.display = 'flex';
     let strength = 0;
-    if (this.value.length >= 8)           strength++;
-    if (/[A-Z]/.test(this.value))         strength++;
-    if (/[0-9]/.test(this.value))         strength++;
-    if (/[^A-Za-z0-9]/.test(this.value))  strength++;
+    if (this.value.length >= 8)          strength++;
+    if (/[A-Z]/.test(this.value))        strength++;
+    if (/[0-9]/.test(this.value))        strength++;
+    if (/[^A-Za-z0-9]/.test(this.value)) strength++;
 
     const levels = [
-      { w:'20%',  bg:'#dc2626', lbl:'Weak'   },
-      { w:'45%',  bg:'#d97706', lbl:'Fair'   },
-      { w:'72%',  bg:'#2563eb', lbl:'Good'   },
-      { w:'100%', bg:'#16a34a', lbl:'Strong' },
+      { w: '20%',  bg: '#dc2626', lbl: 'Weak'   },
+      { w: '45%',  bg: '#d97706', lbl: 'Fair'   },
+      { w: '72%',  bg: '#2563eb', lbl: 'Good'   },
+      { w: '100%', bg: '#16a34a', lbl: 'Strong' },
     ];
     const d = levels[Math.max(strength - 1, 0)];
     bar.style.width      = d.w;
@@ -132,23 +116,20 @@ function initRegister() {
     label.style.color    = d.bg;
   });
 
-  /* ── Confirm password match indicator ── */
-  document.getElementById('regConfirm')?.addEventListener('input', function() {
+  document.getElementById('regConfirm')?.addEventListener('input', function () {
     const pass = document.getElementById('regPassword')?.value;
     const mismatch = this.value && this.value !== pass;
     this.style.borderColor = mismatch ? 'rgba(155,28,28,.55)' : '';
     this.style.boxShadow   = mismatch ? '0 0 0 3px rgba(155,28,28,.10)' : '';
   });
 
-  /* ── Live dot updates ── */
   document.querySelectorAll('#registerForm input, #registerForm select')
     .forEach(el => {
       el.addEventListener('input',  updateDots);
       el.addEventListener('change', updateDots);
     });
 
-  /* ── Form submit guard ── */
-  document.getElementById('registerForm')?.addEventListener('submit', function(e) {
+  document.getElementById('registerForm')?.addEventListener('submit', function (e) {
     const missing = [];
     const name   = document.querySelector('input[name="name"]')?.value.trim();
     const email  = document.querySelector('input[name="email"]')?.value.trim();
@@ -193,12 +174,11 @@ function showFormError(msg) {
     box.className = 'alert-error';
     document.querySelector('.card-body')?.prepend(box);
   }
-  box.innerHTML    = '<i class="fa fa-circle-exclamation"></i> ' + msg;
+  box.innerHTML     = '<i class="fa fa-circle-exclamation"></i> ' + msg;
   box.style.display = 'flex';
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   setTimeout(() => { box.style.display = 'none'; }, 4000);
 }
 
-/* ── Run on both page load strategies ── */
 document.addEventListener('DOMContentLoaded', initRegister);
-document.addEventListener('turbo:load',       initRegister);
+document.addEventListener('turbo:load', initRegister);

@@ -129,7 +129,9 @@
     </div>
   </div>
 
-  {{-- ADD / EDIT MODAL --}}
+@endsection
+
+@push('modals')
   <div class="pr-modal-overlay" id="modalOverlay" onclick="closeModal(event)">
     <div class="pr-modal" style="max-width:520px">
       <div class="pr-modal-header">
@@ -199,8 +201,7 @@
       </form>
     </div>
   </div>
-
-@endsection
+@endpush
 
 @push('scripts')
   <script src="{{ asset('js/admin/announcements.js') }}"></script>

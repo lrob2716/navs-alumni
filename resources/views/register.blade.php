@@ -9,7 +9,6 @@
 </head>
 <body>
 
-{{-- ── Animated background ── --}}
 <div class="bg-animation" aria-hidden="true">
   <div class="blob blob1"></div>
   <div class="blob blob2"></div>
@@ -24,7 +23,7 @@
 
     <div class="card-banner">
       <div class="banner-shimmer"></div>
-      <div class="logo-wrap">
+      <div class="logo-wrap" style="width:108px;height:108px;">
         <div class="logo-ring-outer"></div>
         <div class="logo-ring-inner"></div>
         <img src="{{ asset('images/navslogo.png') }}" alt="NAVS Logo" class="logo-img"/>
@@ -49,7 +48,6 @@
         </div>
       @endif
 
-      {{-- Progress bar --}}
       <div class="reg-progress-wrap">
         <div class="reg-progress-label">
           <span id="progressText">Step 1 of 2 — Account Info</span>
@@ -63,26 +61,37 @@
       <form method="POST" action="{{ route('register') }}" id="regForm" novalidate>
         @csrf
 
-        {{-- ══ STEP 1 ══ --}}
+        {{-- ── Step 1: Account Info ── --}}
         <div class="reg-step-content" id="regStep1">
           <p class="reg-step-title">
             <span class="reg-step-tab"><i class="fa fa-user"></i> Step 1</span>
             Account Information
           </p>
 
-          {{-- Full Name --}}
-          <div class="field-group">
-            <label class="field-label"><span class="lbl-dot"></span> Full Name</label>
-            <div class="input-wrap">
-              <i class="fa fa-user input-icon"></i>
-              <input type="text" name="name" class="field-input"
-                placeholder="e.g. Juan Dela Cruz"
-                value="{{ old('name') }}" autocomplete="name"/>
-              <div class="input-glow-bar"></div>
+          {{-- First Name + Last Name row --}}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="field-group" style="margin-bottom:0">
+              <label class="field-label"><span class="lbl-dot"></span> First Name</label>
+              <div class="input-wrap">
+                <i class="fa fa-user input-icon"></i>
+                <input type="text" name="first_name" id="regFirstName" class="field-input"
+                  placeholder="e.g. Juan"
+                  value="{{ old('first_name') }}" autocomplete="given-name"/>
+                <div class="input-glow-bar"></div>
+              </div>
+            </div>
+            <div class="field-group" style="margin-bottom:0">
+              <label class="field-label"><span class="lbl-dot"></span> Last Name</label>
+              <div class="input-wrap">
+                <i class="fa fa-user input-icon"></i>
+                <input type="text" name="last_name" id="regLastName" class="field-input"
+                  placeholder="e.g. Dela Cruz"
+                  value="{{ old('last_name') }}" autocomplete="family-name"/>
+                <div class="input-glow-bar"></div>
+              </div>
             </div>
           </div>
 
-          {{-- Email --}}
           <div class="field-group">
             <label class="field-label"><span class="lbl-dot" style="background:var(--gold)"></span> Email Address</label>
             <div class="input-wrap">
@@ -94,7 +103,6 @@
             </div>
           </div>
 
-          {{-- Password --}}
           <div class="field-group">
             <label class="field-label"><span class="lbl-dot" style="background:var(--green)"></span> Password</label>
             <div class="input-wrap">
@@ -112,7 +120,6 @@
             </div>
           </div>
 
-          {{-- Confirm Password --}}
           <div class="field-group">
             <label class="field-label"><span class="lbl-dot" style="background:#7c3aed"></span> Confirm Password</label>
             <div class="input-wrap">
@@ -138,14 +145,13 @@
           </div>
         </div>
 
-        {{-- ══ STEP 2 ══ --}}
+        {{-- ── Step 2: Education Details ── --}}
         <div class="reg-step-content" id="regStep2" style="display:none">
           <p class="reg-step-title">
             <span class="reg-step-tab"><i class="fa fa-graduation-cap"></i> Step 2</span>
             Education Details
           </p>
 
-          {{-- Strand --}}
           <div class="field-group">
             <label class="field-label"><span class="lbl-dot"></span> Academic Strand</label>
             <div class="input-wrap">
@@ -160,7 +166,6 @@
             </div>
           </div>
 
-          {{-- Year Graduated --}}
           <div class="field-group">
             <label class="field-label"><span class="lbl-dot" style="background:var(--gold)"></span> Year Graduated</label>
             <div class="input-wrap">
@@ -170,27 +175,6 @@
                 value="{{ old('year_graduated') }}"/>
               <div class="input-glow-bar"></div>
             </div>
-          </div>
-
-          {{-- Student ID (optional) --}}
-          <div class="field-group">
-            <label class="field-label">
-              <span class="lbl-dot" style="background:var(--green)"></span>
-              Student ID <span style="opacity:.45;font-weight:400;text-transform:none;letter-spacing:0">(optional)</span>
-            </label>
-            <div class="input-wrap">
-              <i class="fa fa-id-card input-icon"></i>
-              <input type="text" name="student_id" class="field-input"
-                placeholder="e.g. 2023-0001"
-                value="{{ old('student_id') }}"/>
-              <div class="input-glow-bar"></div>
-            </div>
-          </div>
-
-          {{-- Instant access notice --}}
-          <div class="info-notice">
-            <i class="fa fa-bolt"></i>
-            <span>Your account will be <strong>activated instantly</strong> — no admin approval needed.</span>
           </div>
 
           <div class="reg-btn-row">
@@ -208,10 +192,6 @@
       </form>
 
       <div class="login-footer" style="margin-top:14px">
-        <div class="footer-badges">
-          <span class="fbadge fbadge-red"><i class="fa fa-shield-halved"></i> Secure</span>
-          <span class="fbadge fbadge-green"><i class="fa fa-circle-check"></i> Free</span>
-        </div>
         NAVS Alumni Portal &copy; {{ date('Y') }}
       </div>
 
@@ -220,60 +200,65 @@
 </div>
 
 <script>
-/* ── Password eye toggles ── */
 function mkToggle(btnId, inputId, iconId) {
   document.getElementById(btnId).addEventListener('click', function() {
-    const i = document.getElementById(inputId);
-    const c = document.getElementById(iconId);
+    var i = document.getElementById(inputId);
+    var c = document.getElementById(iconId);
     i.type === 'password'
-      ? (i.type='text',     c.classList.replace('fa-eye','fa-eye-slash'))
-      : (i.type='password', c.classList.replace('fa-eye-slash','fa-eye'));
+      ? (i.type = 'text',  c.className = 'fa fa-eye-slash')
+      : (i.type = 'password', c.className = 'fa fa-eye');
   });
 }
 mkToggle('toggleRegPass',    'regPass',    'regPassIcon');
 mkToggle('toggleRegConfirm', 'regConfirm', 'regConfirmIcon');
 
-/* ── Password strength ── */
+// Password strength
 document.getElementById('regPass').addEventListener('input', function() {
-  const v = this.value;
-  const wrap  = document.getElementById('strengthWrap');
-  const fill  = document.getElementById('strengthFill');
-  const label = document.getElementById('strengthLabel');
-  if (!v) { wrap.style.display='none'; return; }
-  wrap.style.display = 'flex';
-  let s = 0;
-  if (v.length >= 8)          s++;
-  if (/[A-Z]/.test(v))        s++;
-  if (/[0-9]/.test(v))        s++;
-  if (/[^A-Za-z0-9]/.test(v)) s++;
-  const map = [['10%','#ef4444','Weak'],['40%','#f97316','Fair'],['70%','#eab308','Good'],['100%','#22c55e','Strong']];
-  const [pct,clr,txt] = map[Math.min(s,4)-1] || map[0];
-  fill.style.width = pct; fill.style.background = clr;
-  label.textContent = txt; label.style.color = clr;
+  var v = this.value;
+  var w = document.getElementById('strengthWrap');
+  var f = document.getElementById('strengthFill');
+  var l = document.getElementById('strengthLabel');
+  if (!v) { w.style.display = 'none'; return; }
+  w.style.display = 'flex';
+  var score = 0;
+  if (v.length >= 8)          score++;
+  if (/[A-Z]/.test(v))        score++;
+  if (/[0-9]/.test(v))        score++;
+  if (/[^A-Za-z0-9]/.test(v)) score++;
+  var levels = [
+    { pct:'25%', color:'#ef4444', label:'Weak' },
+    { pct:'50%', color:'#f97316', label:'Fair' },
+    { pct:'75%', color:'#eab308', label:'Good' },
+    { pct:'100%',color:'#22c55e', label:'Strong' },
+  ];
+  var lvl = levels[score - 1] || levels[0];
+  f.style.width = lvl.pct;
+  f.style.background = lvl.color;
+  l.textContent = lvl.label;
+  l.style.color = lvl.color;
 });
 
-/* ── Step navigation ── */
-const s1    = document.getElementById('regStep1');
-const s2    = document.getElementById('regStep2');
-const bar   = document.getElementById('progressFill');
-const pText = document.getElementById('progressText');
-const pPct  = document.getElementById('progressPct');
+// Step navigation
+var s1    = document.getElementById('regStep1');
+var s2    = document.getElementById('regStep2');
+var bar   = document.getElementById('progressFill');
+var pText = document.getElementById('progressText');
+var pPct  = document.getElementById('progressPct');
 
 document.getElementById('nextStep1').addEventListener('click', function() {
-  const name  = document.querySelector('[name="name"]').value.trim();
-  const email = document.querySelector('[name="email"]').value.trim();
-  const pass  = document.getElementById('regPass').value;
-  const conf  = document.getElementById('regConfirm').value;
-  if (!name)         { alert('Please enter your full name.'); return; }
-  if (!email)        { alert('Please enter your email address.'); return; }
+  var firstName = document.getElementById('regFirstName').value.trim();
+  var lastName  = document.getElementById('regLastName').value.trim();
+  var email = document.querySelector('[name="email"]').value.trim();
+  var pass  = document.getElementById('regPass').value;
+  var conf  = document.getElementById('regConfirm').value;
+  if (!firstName)     { alert('Please enter your first name.'); return; }
+  if (!lastName)      { alert('Please enter your last name.'); return; }
+  if (!email)         { alert('Please enter your email address.'); return; }
   if (pass.length < 8){ alert('Password must be at least 8 characters.'); return; }
-  if (pass !== conf) { alert('Passwords do not match.'); return; }
-
-  s1.style.animation = 'none';
+  if (pass !== conf)  { alert('Passwords do not match.'); return; }
   s1.style.display = 'none';
   s2.style.display = 'block';
-  s2.style.animation = 'stepFadeIn .35s ease both';
-  bar.style.width = '100%';
+  bar.style.width  = '100%';
   pText.textContent = 'Step 2 of 2 — Education Details';
   pPct.textContent  = '100%';
 });
@@ -281,56 +266,55 @@ document.getElementById('nextStep1').addEventListener('click', function() {
 document.getElementById('backStep2').addEventListener('click', function() {
   s2.style.display = 'none';
   s1.style.display = 'block';
-  s1.style.animation = 'stepFadeIn .35s ease both';
-  bar.style.width = '50%';
+  bar.style.width  = '50%';
   pText.textContent = 'Step 1 of 2 — Account Info';
   pPct.textContent  = '50%';
 });
 
-/* ── Sparkle canvas ── */
 (function() {
-  const canvas = document.getElementById('rainCanvas');
+  var canvas = document.getElementById('rainCanvas');
   if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  let W, H;
+  var ctx = canvas.getContext('2d');
+  var W, H;
   function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
-  resize(); window.addEventListener('resize', resize);
-  const COLORS = [[255,220,130],[255,240,180],[180,220,255],[255,255,255],[200,230,255],[255,200,80]];
+  resize();
+  window.addEventListener('resize', resize);
+  var COLORS = [[255,220,130],[255,240,180],[180,220,255],[255,255,255],[200,230,255],[255,200,80]];
   function rc() { return COLORS[Math.floor(Math.random()*COLORS.length)]; }
   class P {
     constructor(born) { this.reset(born); }
     reset(born) {
-      this.x=Math.random()*W; this.y=born?Math.random()*H:H+20;
-      this.r=2+Math.random()*18; this.baseR=this.r;
-      this.vx=(Math.random()-.5)*.25; this.vy=-(0.12+Math.random()*.38);
-      this.alpha=0; this.maxA=this.r>12?.06+Math.random()*.08:.10+Math.random()*.18;
-      this.phase=Math.random()*Math.PI*2; this.speed=.008+Math.random()*.015;
-      this.color=rc(); this.life=0; this.maxLife=180+Math.random()*300;
+      this.x = Math.random()*W; this.y = born ? Math.random()*H : H+20;
+      this.r = 2+Math.random()*18; this.baseR = this.r;
+      this.vx = (Math.random()-.5)*.25; this.vy = -(0.12+Math.random()*.38);
+      this.alpha = 0; this.maxA = this.r>12 ? .06+Math.random()*.08 : .10+Math.random()*.18;
+      this.phase = Math.random()*Math.PI*2; this.speed = .008+Math.random()*.015;
+      this.color = rc(); this.life = 0; this.maxLife = 180+Math.random()*300;
     }
     update() {
-      this.life++; this.phase+=this.speed;
-      this.r=this.baseR*(1+Math.sin(this.phase)*.12);
-      const p=this.life/this.maxLife;
-      this.alpha=p<.15?(p/.15)*this.maxA:p>.80?((1-p)/.20)*this.maxA:this.maxA;
-      this.x+=this.vx+Math.sin(this.phase*.7)*.18; this.y+=this.vy;
-      return this.life<this.maxLife&&this.y>-50;
+      this.life++; this.phase += this.speed;
+      this.r = this.baseR*(1+Math.sin(this.phase)*.12);
+      var prog = this.life/this.maxLife;
+      this.alpha = prog<.15 ? (prog/.15)*this.maxA : prog>.80 ? ((1-prog)/.20)*this.maxA : this.maxA;
+      this.x += this.vx + Math.sin(this.phase*.7)*.18; this.y += this.vy;
+      return this.life < this.maxLife && this.y > -50;
     }
     draw() {
-      const g=ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.r);
-      const [r,gv,b]=this.color;
-      g.addColorStop(0,`rgba(${r},${gv},${b},${this.alpha})`);
-      g.addColorStop(.5,`rgba(${r},${gv},${b},${this.alpha*.45})`);
-      g.addColorStop(1,`rgba(${r},${gv},${b},0)`);
+      var g = ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.r);
+      var r = this.color[0], g2 = this.color[1], b = this.color[2];
+      g.addColorStop(0, `rgba(${r},${g2},${b},${this.alpha})`);
+      g.addColorStop(.5,`rgba(${r},${g2},${b},${this.alpha*.45})`);
+      g.addColorStop(1, `rgba(${r},${g2},${b},0)`);
       ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
-      ctx.fillStyle=g; ctx.fill();
+      ctx.fillStyle = g; ctx.fill();
     }
   }
-  const particles=Array.from({length:50},()=>new P(true));
+  var particles = Array.from({length:55}, () => new P(true));
   function animate() {
     ctx.clearRect(0,0,W,H);
-    for(let i=particles.length-1;i>=0;i--){
+    for (var i = particles.length-1; i >= 0; i--) {
       particles[i].draw();
-      if(!particles[i].update()) particles[i]=new P(false);
+      if (!particles[i].update()) particles[i] = new P(false);
     }
     requestAnimationFrame(animate);
   }
