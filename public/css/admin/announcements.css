@@ -1,3 +1,68 @@
+/* ── Flash messages ──────────────────────────────────────────────────────── */
+.ann-flash {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  border: 1px solid transparent;
+  animation: annFlashIn .3s ease both;
+}
+
+@keyframes annFlashIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.ann-flash-success {
+  background: rgba(22, 163, 74, .09);
+  border-color: rgba(22, 163, 74, .25);
+  color: #15803d;
+}
+
+.ann-flash-error {
+  background: rgba(155, 28, 28, .08);
+  border-color: rgba(155, 28, 28, .22);
+  color: #9b1c1c;
+}
+
+/* ── Update category badge ───────────────────────────────────────────────── */
+.ann-cat-update {
+  background: rgba(217, 119, 6, .10);
+  color: #d97706;
+  border: 1px solid rgba(217, 119, 6, .22);
+}
+
+/* ── Status badges ───────────────────────────────────────────────────────── */
+.ann-status-published {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(22, 163, 74, .10);
+  color: #16a34a;
+  border: 1px solid rgba(22, 163, 74, .22);
+}
+
+.ann-status-draft {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(217, 119, 6, .10);
+  color: #d97706;
+  border: 1px solid rgba(217, 119, 6, .22);
+}
+
 .ann-add-btn {
   display: inline-flex;
   align-items: center;

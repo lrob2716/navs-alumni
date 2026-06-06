@@ -19,6 +19,17 @@
     </button>
   </div>
 
+  @if(session('success'))
+    <div class="ann-flash ann-flash-success">
+      <i class="fa fa-circle-check"></i> {{ session('success') }}
+    </div>
+  @endif
+  @if(session('error'))
+    <div class="ann-flash ann-flash-error">
+      <i class="fa fa-circle-exclamation"></i> {{ session('error') }}
+    </div>
+  @endif
+
   <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:28px;">
     <div class="stat-card" style="--delay:.05s;--card-top:linear-gradient(90deg,#9b1c1c,#c8960c);--card-orb:radial-gradient(circle,rgba(155,28,28,0.08),transparent 70%)">
       <div class="stat-top">
@@ -73,9 +84,9 @@
             <th>Actions</th>
           </tr>
         </thead>
-        <tbody id="annBody">
-          @foreach($announcements as $a)
-          <tr data-status="{{ $a['status'] }}" data-id="{{ $a['id'] }}">
+        <tbody>
+          @forelse($announcements as $a)
+          <tr data-status="{{ $a['status'] }}">
             <td>
               <div class="ann-title-cell">
                 <div class="ann-icon-wrap"><i class="fa fa-bullhorn"></i></div>
@@ -84,41 +95,48 @@
             </td>
             <td>
               <span class="ann-category ann-cat-{{ strtolower($a['category']) }}">
-                {{ $a['category'] }}
+                {{ strtoupper($a['category']) }}
               </span>
             </td>
-            <td>
-              <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2)">
-                <i class="fa fa-calendar-days" style="font-size:11px;color:var(--muted)"></i>
-                {{ $a['date'] }}
-              </span>
-            </td>
+            <td style="font-size:13px;color:var(--muted);">{{ $a['date'] }}</td>
             <td>
               @if($a['status'] === 'published')
-                <span class="badge badge-success">Published</span>
+                <span class="ann-status-published">
+                  <i class="fa fa-circle-check"></i> Published
+                </span>
               @else
-                <span class="badge badge-warn">Draft</span>
+                <span class="ann-status-draft">
+                  <i class="fa fa-file-pen"></i> Draft
+                </span>
               @endif
             </td>
             <td>
               <div class="ann-actions">
                 <button class="ann-btn ann-btn-edit"
-                  onclick="openEditModal({{ $a['id'] }},'{{ addslashes($a['title']) }}','{{ $a['category'] }}','{{ $a['status'] }}')"
-                  title="Edit">
+                  onclick="openEditModal({{ $a['id'] }},'{{ addslashes($a['title']) }}','{{ $a['category'] }}','{{ $a['status'] }}',`{{ addslashes($a['content'] ?? '') }}`)">
                   <i class="fa fa-pen-to-square"></i> Edit
                 </button>
                 <form method="POST" action="{{ route('announcements.destroy', $a['id']) }}"
-                  style="display:inline"
-                  onsubmit="return confirm('Delete this announcement?')">
+                      onsubmit="return confirm('Delete this announcement?')"
+                      style="display:inline">
                   @csrf @method('DELETE')
-                  <button type="submit" class="ann-btn ann-btn-delete" title="Delete">
+                  <button type="submit" class="ann-btn ann-btn-delete">
                     <i class="fa fa-trash"></i> Delete
                   </button>
                 </form>
               </div>
             </td>
           </tr>
-          @endforeach
+          @empty
+          <tr>
+            <td colspan="5">
+              <div class="pr-empty" style="display:flex;">
+                <i class="fa fa-bullhorn"></i>
+                <p>No announcements yet. Click <strong>Add Announcement</strong> to create one.</p>
+              </div>
+            </td>
+          </tr>
+          @endforelse
         </tbody>
       </table>
     </div>
@@ -164,6 +182,7 @@
               <select name="category" id="fCategory" class="ann-form-input">
                 <option value="Event">Event</option>
                 <option value="Activity">Activity</option>
+                <option value="Update">Update</option>
                 <option value="Workshop">Workshop</option>
                 <option value="Newsletter">Newsletter</option>
                 <option value="Notice">Notice</option>
@@ -174,8 +193,8 @@
                 <span class="lbl-dot" style="background:#16a34a"></span> Status
               </label>
               <select name="status" id="fStatus" class="ann-form-input">
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
+                <option value="published">Published — visible to alumni</option>
+                <option value="draft">Draft — hidden from alumni</option>
               </select>
             </div>
           </div>

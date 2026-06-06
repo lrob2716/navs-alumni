@@ -7,9 +7,6 @@ use App\Models\Announcement;
 
 class AnnouncementController extends Controller
 {
-    /**
-     * Show all announcements.
-     */
     public function index()
     {
         $announcements = Announcement::latest()->get()->map(function ($a) {
@@ -35,53 +32,50 @@ class AnnouncementController extends Controller
         ));
     }
 
-    /**
-     * Store a new announcement.
-     */
     public function store(Request $request)
     {
         $data = $request->validate([
             'title'    => 'required|string|max:255',
-            'category' => 'required|in:Event,Activity,Workshop,Newsletter,Notice',
+            'category' => 'required|in:Event,Activity,Workshop,Newsletter,Notice,Update',
             'content'  => 'nullable|string',
             'status'   => 'required|in:published,draft',
         ]);
 
         Announcement::create($data);
 
-        return redirect()->route('announcements.index')
-                         ->with('success', 'Announcement created successfully.');
+        $msg = $data['status'] === 'published'
+            ? 'Announcement published and visible to all alumni.'
+            : 'Announcement saved as draft.';
+
+        return redirect()->route('announcements.index')->with('success', $msg);
     }
 
-    /**
-     * Update an existing announcement.
-     */
     public function update(Request $request, $id)
     {
         $announcement = Announcement::findOrFail($id);
 
         $data = $request->validate([
             'title'    => 'required|string|max:255',
-            'category' => 'required|in:Event,Activity,Workshop,Newsletter,Notice',
+            'category' => 'required|in:Event,Activity,Workshop,Newsletter,Notice,Update',
             'content'  => 'nullable|string',
             'status'   => 'required|in:published,draft',
         ]);
 
+        $wasPublished = $announcement->status === 'published';
         $announcement->update($data);
 
-        return redirect()->route('announcements.index')
-                         ->with('success', 'Announcement updated successfully.');
+        $msg = $data['status'] === 'published'
+            ? ($wasPublished ? 'Announcement updated and visible to alumni.' : 'Announcement published and now visible to alumni.')
+            : 'Announcement saved as draft.';
+
+        return redirect()->route('announcements.index')->with('success', $msg);
     }
 
-    /**
-     * Delete an announcement.
-     */
     public function destroy($id)
     {
-        $announcement = Announcement::findOrFail($id);
-        $announcement->delete();
+        Announcement::findOrFail($id)->delete();
 
         return redirect()->route('announcements.index')
-                         ->with('success', 'Announcement deleted successfully.');
+                         ->with('success', 'Announcement deleted.');
     }
 }
