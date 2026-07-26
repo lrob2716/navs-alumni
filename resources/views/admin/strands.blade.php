@@ -147,34 +147,32 @@
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
           <div style="display:flex;flex-direction:column;gap:6px;">
-            <label style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
+            <label for="fCode" style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
               <span style="width:5px;height:5px;border-radius:50%;background:var(--primary);display:inline-block;"></span>
               Strand Code
             </label>
-            <input type="text" name="code" id="fCode" placeholder="e.g. STEM" maxlength="10" required
+            <input type="text" name="code" id="fCode" placeholder="e.g. STEM" maxlength="10" autocomplete="off" required
               style="height:44px;width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:0 14px;color:var(--text);font-size:13.5px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;"
               onfocus="this.style.borderColor='rgba(155,28,28,.40)';this.style.boxShadow='0 0 0 3px rgba(155,28,28,.07)'"
               onblur="this.style.borderColor='';this.style.boxShadow=''"/>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;">
-            <label style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
+            <label for="fGraduates" style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
               <span style="width:5px;height:5px;border-radius:50%;background:var(--gold);display:inline-block;"></span>
-              Total Graduates
+              Total Graduates <span style="text-transform:none;letter-spacing:0;font-weight:500;">(auto-calculated)</span>
             </label>
-            <input type="number" name="graduates" id="fGraduates" placeholder="e.g. 342" min="0" required
-              style="height:44px;width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:0 14px;color:var(--text);font-size:13.5px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;"
-              onfocus="this.style.borderColor='rgba(155,28,28,.40)';this.style.boxShadow='0 0 0 3px rgba(155,28,28,.07)'"
-              onblur="this.style.borderColor='';this.style.boxShadow=''"/>
+            <input type="number" name="graduates" id="fGraduates" placeholder="0" min="0" autocomplete="off" readonly
+              style="height:44px;width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:11px;padding:0 14px;color:var(--muted);font-size:13.5px;font-family:inherit;outline:none;cursor:not-allowed;"/>
           </div>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:6px;">
-          <label style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
+          <label for="fName" style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
             <span style="width:5px;height:5px;border-radius:50%;background:#7c3aed;display:inline-block;"></span>
             Full Name / Description
           </label>
           <input type="text" name="name" id="fName"
-            placeholder="e.g. Science, Technology, Engineering, Mathematics" required
+            placeholder="e.g. Science, Technology, Engineering, Mathematics" autocomplete="off" required
             style="height:44px;width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:0 14px;color:var(--text);font-size:13.5px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;"
             onfocus="this.style.borderColor='rgba(155,28,28,.40)';this.style.boxShadow='0 0 0 3px rgba(155,28,28,.07)'"
             onblur="this.style.borderColor='';this.style.boxShadow=''"/>

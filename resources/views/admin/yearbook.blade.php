@@ -111,7 +111,7 @@
   <div class="ybw-panel-body">
     <div class="ybw-field-row">
       <div class="ybw-field">
-        <label class="ybw-label">Batch Year <span class="ybw-required">*</span></label>
+        <label class="ybw-label" for="sharedBatchYear">Batch Year <span class="ybw-required">*</span></label>
         <select id="sharedBatchYear" class="ybw-select" onchange="onBatchYearChange(this.value)">
           <option value="">— Select batch year —</option>
           @forelse($availableBatches ?? [] as $batch)
@@ -122,7 +122,7 @@
         </select>
       </div>
       <div class="ybw-field">
-        <label class="ybw-label">Strand <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
+        <label class="ybw-label" for="sharedStrand">Strand <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
         <select id="sharedStrand" class="ybw-select" onchange="onStrandChange(this.value)">
           <option value="">— All Strands —</option>
           <option value="STEM">STEM</option>
@@ -133,7 +133,7 @@
         </select>
       </div>
       <div class="ybw-field">
-        <label class="ybw-label">Content Tone <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
+        <label class="ybw-label" for="sharedTone">Content Tone <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
         <select id="sharedTone" class="ybw-select">
           <option value="formal">Formal</option>
           <option value="warm">Warm</option>
@@ -142,7 +142,7 @@
         </select>
       </div>
       <div class="ybw-field">
-        <label class="ybw-label">Page Size <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
+        <label class="ybw-label" for="sharedPaperSize">Page Size <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
         <select id="sharedPaperSize" class="ybw-select">
           <option value="letter" selected>Short / Letter (8.5&quot; x 11&quot;)</option>
           <option value="a4">A4 (8.27&quot; x 11.69&quot;)</option>
@@ -187,7 +187,7 @@
   <div class="ybw-panel-body">
 
     <div class="ybw-bulk-upload">
-      <label class="ybw-label">Bulk Photo Upload</label>
+      <label class="ybw-label" for="bulkPhotoInput">Bulk Photo Upload</label>
       <p class="ybw-hint">
         Upload multiple photos at once. Filenames should contain the alumni's name
         (e.g. <code>Juan_Dela_Cruz.jpg</code>, <code>juan-dela-cruz.png</code>) so they can be matched automatically.
@@ -317,11 +317,11 @@
       <div class="ybw-message-fields" id="messageFields" style="display:none;padding:14px 16px;border-top:1px solid var(--border);background:var(--surface2);">
         <div class="ybw-field-row" style="margin-bottom:0;">
           <div class="ybw-field">
-            <label class="ybw-label">Name</label>
+            <label class="ybw-label" for="messageNameInput">Name</label>
             <input type="text" id="messageNameInput" class="ybw-select" placeholder="e.g. Juan Dela Cruz">
           </div>
           <div class="ybw-field">
-            <label class="ybw-label">Title / Position</label>
+            <label class="ybw-label" for="messageTitleInput">Title / Position</label>
             <input type="text" id="messageTitleInput" class="ybw-select" placeholder="e.g. Principal III">
           </div>
         </div>
@@ -461,7 +461,8 @@
     <h3 style="font-size:15px;font-weight:800;color:var(--text);margin:0;">
       <i class="fa fa-book-open"></i> Published Yearbooks
     </h3>
-    <input class="ybw-search" type="text" placeholder="Search yearbooks…"
+    <input class="ybw-search" type="text" id="ybLibrarySearch" name="ybLibrarySearch"
+           placeholder="Search yearbooks…" aria-label="Search yearbooks"
            oninput="filterYearbooks(this.value)">
     <span class="ybw-library-count" id="ybLibraryCount">
       <i class="fa fa-book-open"></i> {{ count($yearbooks ?? []) }} yearbook{{ count($yearbooks ?? []) === 1 ? '' : 's' }}
@@ -522,7 +523,8 @@
     </div>
     <div class="ybw-modal-body" style="padding:20px;overflow-y:auto;max-height:60vh;">
       <div class="ybw-library-toolbar" style="margin-bottom:16px;">
-        <input class="ybw-search" type="text" placeholder="Search yearbooks…"
+        <input class="ybw-search" type="text" id="ybLibraryModalSearch" name="ybLibraryModalSearch"
+               placeholder="Search yearbooks…" aria-label="Search yearbooks"
                oninput="filterLibraryModal(this.value)">
         <span class="ybw-library-count" id="libModalCount">
           <i class="fa fa-book-open"></i> {{ count($yearbooks ?? []) }} yearbook{{ count($yearbooks ?? []) === 1 ? '' : 's' }}

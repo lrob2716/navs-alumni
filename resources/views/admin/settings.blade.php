@@ -57,35 +57,35 @@
         <div class="set-body">
           <div class="set-row">
             <div class="set-group">
-              <label class="set-label">School Name</label>
-              <input type="text" name="school_name" class="set-input"
+              <label class="set-label" for="schoolName">School Name</label>
+              <input type="text" name="school_name" id="schoolName" class="set-input"
                 value="{{ old('school_name', $settings['school_name'] ?? 'Northern Antique Vocational School') }}"
                 placeholder="Enter school name"/>
             </div>
             <div class="set-group">
-              <label class="set-label">System Name</label>
-              <input type="text" name="system_name" class="set-input"
+              <label class="set-label" for="systemName">System Name</label>
+              <input type="text" name="system_name" id="systemName" class="set-input"
                 value="{{ old('system_name', $settings['system_name'] ?? 'NAVS Alumni System') }}"
                 placeholder="Enter system name"/>
             </div>
           </div>
           <div class="set-row">
             <div class="set-group">
-              <label class="set-label">Admin Email</label>
-              <input type="email" name="admin_email" class="set-input"
+              <label class="set-label" for="adminEmail">Admin Email</label>
+              <input type="email" name="admin_email" id="adminEmail" class="set-input"
                 value="{{ old('admin_email', $settings['admin_email'] ?? 'admin@navs.edu.ph') }}"
                 placeholder="Enter admin email"/>
             </div>
             <div class="set-group">
-              <label class="set-label">Contact Number</label>
-              <input type="text" name="contact_number" class="set-input"
+              <label class="set-label" for="contactNumber">Contact Number</label>
+              <input type="text" name="contact_number" id="contactNumber" class="set-input"
                 value="{{ old('contact_number', $settings['contact_number'] ?? '') }}"
                 placeholder="+63 XXX XXX XXXX"/>
             </div>
           </div>
           <div class="set-group">
-            <label class="set-label">School Address</label>
-            <textarea name="school_address" class="set-input set-textarea"
+            <label class="set-label" for="schoolAddress">School Address</label>
+            <textarea name="school_address" id="schoolAddress" class="set-input set-textarea"
               placeholder="Enter school address">{{ old('school_address', $settings['school_address'] ?? '') }}</textarea>
           </div>
         </div>
@@ -144,7 +144,7 @@
           <p class="set-desc">Change your admin password. Leave blank to keep the current password.</p>
           <div class="set-row">
             <div class="set-group">
-              <label class="set-label">Current Password</label>
+              <label class="set-label" for="curPass">Current Password</label>
               <div class="set-pass-wrap">
                 <input type="password" name="current_password" id="curPass"
                   class="set-input" placeholder="Enter current password"/>
@@ -154,7 +154,7 @@
               </div>
             </div>
             <div class="set-group">
-              <label class="set-label">New Password</label>
+              <label class="set-label" for="newPass">New Password</label>
               <div class="set-pass-wrap">
                 <input type="password" name="new_password" id="newPass"
                   class="set-input" placeholder="Enter new password"/>
@@ -165,7 +165,7 @@
             </div>
           </div>
           <div class="set-group" style="max-width:calc(50% - 8px)">
-            <label class="set-label">Confirm New Password</label>
+            <label class="set-label" for="confPass">Confirm New Password</label>
             <div class="set-pass-wrap">
               <input type="password" name="new_password_confirmation" id="confPass"
                 class="set-input" placeholder="Confirm new password"/>
@@ -195,7 +195,7 @@
 
           <div class="set-row" style="align-items:flex-end;">
             <div class="set-group">
-              <label class="set-label">Strand</label>
+              <label class="set-label" for="secStrand">Strand</label>
               <select class="set-input" id="secStrand" onchange="sectionsLoad()">
                 <option value="STEM">STEM</option>
                 <option value="ABM">ABM</option>
@@ -205,7 +205,7 @@
               </select>
             </div>
             <div class="set-group">
-              <label class="set-label">New Section Name</label>
+              <label class="set-label" for="secName">New Section Name</label>
               <input type="text" class="set-input" id="secName" placeholder="e.g. Biotic"
                      onkeydown="if(event.key==='Enter'){event.preventDefault();sectionsAdd();}">
             </div>

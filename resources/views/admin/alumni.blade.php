@@ -88,7 +88,7 @@
   {{-- Filters --}}
   <div class="alm-filters">
     <div class="alm-filter-group">
-      <label class="alm-filter-label"><i class="fa fa-layer-group"></i> Filter by Strand</label>
+      <label class="alm-filter-label" for="filterStrand"><i class="fa fa-layer-group"></i> Filter by Strand</label>
       <div class="alm-dropdown-wrap">
         <select id="filterStrand" class="alm-dropdown">
           <option value="">All Strands</option>
@@ -100,7 +100,7 @@
       </div>
     </div>
     <div class="alm-filter-group">
-      <label class="alm-filter-label"><i class="fa fa-calendar"></i> Filter by Year</label>
+      <label class="alm-filter-label" for="filterYear"><i class="fa fa-calendar"></i> Filter by Year</label>
       <div class="alm-dropdown-wrap">
         <select id="filterYear" class="alm-dropdown">
           <option value="">All Years</option>
@@ -112,7 +112,7 @@
       </div>
     </div>
     <div class="alm-filter-group" style="flex:2">
-      <label class="alm-filter-label"><i class="fa fa-magnifying-glass"></i> Search by Name</label>
+      <label class="alm-filter-label" for="nameSearch"><i class="fa fa-magnifying-glass"></i> Search by Name</label>
       <div class="alm-search-wrap">
         <i class="fa fa-magnifying-glass alm-search-icon"></i>
         <input type="text" id="nameSearch" class="alm-dropdown alm-search-input" placeholder="Enter name…"/>
@@ -256,24 +256,24 @@
         <div class="alm-modal-fields">
           <div class="alm-modal-row">
             <div class="alm-modal-field">
-              <label class="alm-modal-label">First Name <span class="alm-req">*</span></label>
-              <input type="text" name="first_name" id="fFirstName" class="alm-modal-input" placeholder="Juan" required/>
+              <label class="alm-modal-label" for="fFirstName">First Name <span class="alm-req">*</span></label>
+              <input type="text" name="first_name" id="fFirstName" class="alm-modal-input" placeholder="Juan" autocomplete="given-name" required/>
             </div>
             <div class="alm-modal-field">
-              <label class="alm-modal-label">Last Name <span class="alm-req">*</span></label>
-              <input type="text" name="last_name" id="fLastName" class="alm-modal-input" placeholder="dela Cruz" required/>
+              <label class="alm-modal-label" for="fLastName">Last Name <span class="alm-req">*</span></label>
+              <input type="text" name="last_name" id="fLastName" class="alm-modal-input" placeholder="dela Cruz" autocomplete="family-name" required/>
             </div>
           </div>
           <div class="alm-modal-field" style="width:100%">
-            <label class="alm-modal-label">Email Address <span class="alm-req">*</span></label>
+            <label class="alm-modal-label" for="fEmail">Email Address <span class="alm-req">*</span></label>
             <div class="alm-modal-input-icon-wrap">
               <i class="fa fa-envelope alm-modal-input-icon"></i>
-              <input type="email" name="email" id="fEmail" class="alm-modal-input alm-modal-input-with-icon" placeholder="juan@email.com" required/>
+              <input type="email" name="email" id="fEmail" class="alm-modal-input alm-modal-input-with-icon" placeholder="juan@email.com" autocomplete="email" required/>
             </div>
           </div>
           <div class="alm-modal-row">
             <div class="alm-modal-field">
-              <label class="alm-modal-label">Strand <span class="alm-req">*</span></label>
+              <label class="alm-modal-label" for="fStrand">Strand <span class="alm-req">*</span></label>
               <div style="position:relative">
                 <select name="strand" id="fStrand" class="alm-modal-input alm-modal-select">
                   <option value="STEM">STEM</option>
@@ -286,10 +286,10 @@
               </div>
             </div>
             <div class="alm-modal-field">
-              <label class="alm-modal-label">Year Graduated <span class="alm-req">*</span></label>
+              <label class="alm-modal-label" for="fYear">Year Graduated <span class="alm-req">*</span></label>
               <div class="alm-modal-input-icon-wrap">
                 <i class="fa fa-calendar alm-modal-input-icon"></i>
-                <input type="number" name="year_graduated" id="fYear" class="alm-modal-input alm-modal-input-with-icon" placeholder="2023" min="1990" max="2099" required/>
+                <input type="number" name="year_graduated" id="fYear" class="alm-modal-input alm-modal-input-with-icon" placeholder="2023" min="1990" max="2099" autocomplete="off" required/>
               </div>
             </div>
           </div>
