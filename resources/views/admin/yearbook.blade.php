@@ -5,6 +5,7 @@
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('css/admin/yearbook.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/admin/yearbook-preview-modal.css') }}">
   <meta name="ai-chat-url"               content="{{ route('admin.ai.chat') }}">
   <meta name="yb-preview-url"            content="{{ route('yearbook.preview') }}">
   <meta name="yb-generate-url"           content="{{ route('yearbook.generate') }}">
@@ -548,34 +549,6 @@
 </div>
 
 {{-- ============ BUILD PREVIEW MODAL ============ --}}
-<style>
-  #previewModal { z-index: 999999 !important; }
-  #previewModal .ybw-modal {
-    display: flex;
-    flex-direction: column;
-    height: 90vh;
-    max-height: 90vh;
-  }
-  #previewModal .ybw-modal-hd {
-    flex: 0 0 auto;
-    position: relative;
-    z-index: 2;
-    background: var(--surface);
-  }
-  #previewModal .ybw-modal-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
-    position: relative;
-  }
-  #previewModal .ybw-preview-frame {
-    height: 100%;
-    min-height: 0;
-  }
-  #previewModal .ybw-modal-ft {
-    flex: 0 0 auto;
-  }
-</style>
 <div class="ybw-modal-backdrop" id="previewModal" style="display:none;">
   <div class="ybw-modal">
     <div class="ybw-modal-hd">

@@ -1,0 +1,30 @@
+/* ===== Build & Preview modal (Step 4) =====
+   Split into its own file because yearbook.css came through empty (0 bytes)
+   in this project snapshot — merge these rules into yearbook.css once that
+   file is confirmed intact, then remove this link tag and file. */
+#previewModal { z-index: 999999 !important; }
+#previewModal .ybw-modal {
+  display: flex;
+  flex-direction: column;
+  height: 90vh;
+  max-height: 90vh;
+}
+#previewModal .ybw-modal-hd {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+  background: var(--surface);
+}
+#previewModal .ybw-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+#previewModal .ybw-preview-frame {
+  height: 100%;
+  min-height: 0;
+}
+#previewModal .ybw-modal-ft {
+  flex: 0 0 auto;
+}

@@ -342,9 +342,6 @@
   </div>
 </div>
 
-<style>
-@keyframes almIn { from{opacity:0;transform:scale(.93) translateY(20px)} to{opacity:1;transform:none} }
-</style>
 @endpush
 
 @push('scripts')
