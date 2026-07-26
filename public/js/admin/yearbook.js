@@ -34,6 +34,8 @@ if (!window.__YBW_INIT__) {
   window.__YBW_STATE__.savedMeta = {};
 }
 
+(function () {
+
 const META         = window.__META;
 const CSRF         = window.__CSRF;
 const AI_URL       = window.__AI_URL;
@@ -2463,3 +2465,5 @@ window.saveVerses = async function () {
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa fa-floppy-disk"></i> Save Verses'; }
   }
 };
+
+})();
