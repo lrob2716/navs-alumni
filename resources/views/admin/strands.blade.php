@@ -139,8 +139,7 @@
     </div>
     <form method="POST" id="strandForm"
           action="{{ route('strands.store') }}"
-          data-store-url="{{ route('strands.store') }}"
-          data-turbo="false">
+          data-store-url="{{ route('strands.store') }}">
       @csrf
       <input type="hidden" name="_method" id="formMethod" value="POST">
       <input type="hidden" name="strand_id" id="strandId">

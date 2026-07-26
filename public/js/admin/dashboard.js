@@ -1,11 +1,8 @@
 document.addEventListener('DOMContentLoaded', initAdminPage);
-
-window._adminPageInited = window._adminPageInited ?? false;
+document.addEventListener('turbo:load',       initAdminPage);
+document.addEventListener('turbo:render',     initAdminPage);
 
 function initAdminPage() {
-  if (window._adminPageInited) { window._adminPageInited = false; return; }
-  window._adminPageInited = true;
-
   var themeIcon = document.getElementById('themeIcon');
   var isDarkNow = document.documentElement.classList.contains('dark');
   if (themeIcon) themeIcon.className = isDarkNow ? 'fa fa-sun' : 'fa fa-moon';
