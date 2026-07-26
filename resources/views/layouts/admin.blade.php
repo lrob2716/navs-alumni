@@ -114,12 +114,7 @@
         <span class="bc-current">@yield('page-title', 'Dashboard')</span>
       </nav>
     </div>
-    <div class="topbar-center">
-      <div class="search-bar">
-        <i class="fa fa-magnifying-glass"></i>
-        <input type="text" placeholder="Search alumni, records, files…"/>
-      </div>
-    </div>
+    <div class="topbar-center"></div>
     <div class="topbar-right">
 
       <button type="button" id="themeToggle" class="icon-btn"
