@@ -1,6 +1,5 @@
 'use strict';
 
-// ── Add button — bound at top level, not inside initAnnouncements ─────────────
 document.addEventListener('click', function (e) {
   if (e.target.closest('#openAddModal')) {
     const annForm    = document.getElementById('annForm');
@@ -16,7 +15,6 @@ document.addEventListener('click', function (e) {
   }
 });
 
-// ── Show/hide overlay — top level so openEditModal can call it ────────────────
 function showAnnOverlay() {
   const overlay = document.getElementById('modalOverlay');
   if (!overlay) return;
@@ -114,7 +112,6 @@ function initAnnouncements() {
     });
   }
 
-  // ── Filter buttons ───────────────────────────────────────────────────────
   const filterBtns = document.querySelectorAll('.pr-filter-btn');
   const rows       = document.querySelectorAll('#annTable tbody tr[data-status]');
   const tableCount = document.getElementById('tableCount');
@@ -139,7 +136,6 @@ function initAnnouncements() {
     });
   });
 
-  // ── Row entrance animation ────────────────────────────────────────────────
   rows.forEach((tr, i) => {
     tr.style.opacity   = '0';
     tr.style.transform = 'translateX(-8px)';
@@ -150,7 +146,6 @@ function initAnnouncements() {
     }, 150 + i * 60);
   });
 
-  // ── Auto-dismiss flash messages ───────────────────────────────────────────
   document.querySelectorAll('.ann-flash').forEach(el => {
     setTimeout(() => {
       el.style.transition = 'opacity .5s ease';
@@ -159,7 +154,6 @@ function initAnnouncements() {
     }, 3500);
   });
 
-  // ── Stat counters ─────────────────────────────────────────────────────────
   document.querySelectorAll('.stat-num[data-target]').forEach(el => {
     const target = parseInt(el.dataset.target, 10) || 0;
     el.textContent = '0';

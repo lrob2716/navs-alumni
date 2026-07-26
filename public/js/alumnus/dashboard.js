@@ -1,7 +1,5 @@
 'use strict';
 
-// ── Tab switching ────────────────────────────────────────────────────────────
-
 const TAB_TITLES = {
   announcements: 'Announcements',
   yearbooks:     'My Yearbooks',
@@ -48,8 +46,6 @@ function closeSidebar() {
   document.getElementById('alSbOverlay')?.classList.remove('active');
 }
 
-// ── Profile photo preview ────────────────────────────────────────────────────
-
 document.getElementById('alPhotoInput')?.addEventListener('change', function () {
   const file = this.files[0];
   if (!file) return;
@@ -63,222 +59,248 @@ document.getElementById('alPhotoInput')?.addEventListener('change', function () 
   reader.readAsDataURL(file);
 });
 
-// ── Chat widget ──────────────────────────────────────────────────────────────
+window.alRemovePhoto = function () {
+  const flag = document.getElementById('alRemovePhotoFlag');
+  if (flag) flag.value = '1';
+  document.querySelectorAll('#alAvatarPreview, #headerAvatar, #heroAvatar, #sbAvatar').forEach(el => {
+    el.innerHTML = '<i class="fa fa-user"></i>';
+  });
+  document.getElementById('alPhotoRemove')?.style.setProperty('display', 'none');
+};
 
-const ROUTES   = window.__ROUTES__  || {};
-const AL_CSRF  = window.__CSRF__    || '';
+const ROUTES = window.__ROUTES__ || {};
 
-// Support both id="alChatFab" (dashboard.blade.php) and id="alChatBtn" (older markup)
-const chatFab      = document.getElementById('alChatFab') || document.getElementById('alChatBtn');
-const chatPanel    = document.getElementById('alChatPanel');
-const chatClose    = document.getElementById('alChatClose');
-const chatMessages = document.getElementById('alChatMessages');
-const chatInput    = document.getElementById('alChatInput');
-const chatSendBtn  = document.getElementById('alChatSend');
-const chatClosed   = document.getElementById('alChatClosed');
-const chatInputArea= document.getElementById('alChatInputArea');
-const ybReqBtn     = document.getElementById('alYbReqBtn');
-const chatBadge    = document.getElementById('alChatBadge');
-
-let chatOpen  = false;
-let pollTimer = null;
-let lastMsgId = 0;
-
-function openChat() {
-  chatOpen = true;
-  chatPanel?.classList.add('open');
-  chatFab?.classList.add('active');
-  loadMessages();
-  startPolling();
-  clearUnreadBadge();
+function getCsrf() {
+  return document.querySelector('meta[name="csrf-token"]')?.content
+      || window.__CSRF__
+      || '';
 }
 
-function closeChat() {
-  chatOpen = false;
-  chatPanel?.classList.remove('open');
-  chatFab?.classList.remove('active');
-  stopPolling();
+// ─── Notification dropdown ──────────────────────────────────────────────────
+const notifBtn  = document.getElementById('alNotifBtn');
+const notifDrop = document.getElementById('alNotifDropdown');
+if (notifBtn && notifDrop) {
+  notifBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    notifDrop.classList.toggle('open');
+  });
+  notifDrop.addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', () => notifDrop.classList.remove('open'));
 }
 
-chatFab?.addEventListener('click', e => {
-  e.stopPropagation();
-  chatOpen ? closeChat() : openChat();
-});
-chatClose?.addEventListener('click', e => { e.stopPropagation(); closeChat(); });
+// ─── Yearbook View / Browse Graduates ───────────────────────────────────────
+window.openPdfPreview = function (viewUrl, downloadUrl) {
+  const overlay = document.getElementById('alPdfModalOverlay');
+  const frame   = document.getElementById('alPdfFrame');
+  const dlLink  = document.getElementById('alPdfDownloadLink');
+  if (!overlay || !frame) return;
+  frame.src = viewUrl;
+  if (dlLink) dlLink.href = downloadUrl;
+  overlay.classList.add('open');
+};
 
-// Stop clicks inside the panel from bubbling to the document
-chatPanel?.addEventListener('click', e => e.stopPropagation());
+window.closePdfPreview = function () {
+  const overlay = document.getElementById('alPdfModalOverlay');
+  const frame   = document.getElementById('alPdfFrame');
+  if (overlay) overlay.classList.remove('open');
+  if (frame) frame.src = 'about:blank'; // stop the PDF loading in the background
+};
 
-// Close when clicking outside the panel
-document.addEventListener('click', () => {
-  if (chatOpen) closeChat();
-});
+window.openYearbookModal = function (year) {
+  const overlay = document.getElementById('ybModalOverlay');
+  const content = document.getElementById('ybModalContent');
+  if (!overlay || !content) return;
 
-// ── Send message ─────────────────────────────────────────────────────────────
-
-function sendMessage() {
-  const body = chatInput?.value?.trim();
-  if (!body) return;
-  chatInput.value = '';
-  chatInput.style.height = 'auto';
-
-  fetch(ROUTES.chatSend, {
-    method:  'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': AL_CSRF },
-    body:    JSON.stringify({ body }),
-  })
-    .then(r => r.json())
-    .then(data => {
-      if (data.error) { appendChatError(data.error); return; }
-      if (data.user_message) {
-        appendMsg(data.user_message);
-        lastMsgId = Math.max(lastMsgId, data.user_message.id || 0);
-      }
-      if (data.ai_message) {
-        appendMsg(data.ai_message);
-        lastMsgId = Math.max(lastMsgId, data.ai_message.id || 0);
-      }
-      if (data.yearbook_requested) {
-        showToast('Yearbook request submitted to admin.', 'success');
-      }
-      scrollBottom();
-    })
-    .catch(() => appendChatError('Message failed. Please try again.'));
-}
-
-chatSendBtn?.addEventListener('click', sendMessage);
-chatInput?.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-});
-chatInput?.addEventListener('input', function () {
-  this.style.height = 'auto';
-  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
-});
-
-// ── Ask a Question button ─────────────────────────────────────────────────────
-
-document.getElementById('alAskBtn')?.addEventListener('click', () => {
-  chatInput?.focus();
-});
-
-// ── Request Yearbook (shared logic) ──────────────────────────────────────────
-
-function requestYearbook() {
-  const batchYear = window.__BATCH_YEAR__;
-  if (!batchYear) {
-    showToast('Please update your profile with your batch year first.', 'error');
+  const data = (window.__YEARBOOKS__ || {})[year];
+  if (!data) {
+    content.innerHTML = `<div class="al-modal-body"><p>No graduate records found for Batch ${year}.</p></div>`;
+    overlay.classList.add('open');
     return;
   }
 
-  // Always open the chat first
-  if (!chatOpen) openChat();
+  let html = `
+    <div class="al-modal-cover">
+      <div class="al-modal-cover-year">${data.year}</div>
+      <div class="al-modal-cover-title">Graduates Directory</div>
+      <div class="al-modal-cover-sub">Browse your batch, grouped by strand</div>
+    </div>
+    <div class="al-modal-body">`;
 
-  fetch(ROUTES.ybRequest, {
-    method:  'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': AL_CSRF },
-    body:    JSON.stringify({ batch_year: batchYear }),
-  })
-    .then(r => r.json())
-    .then(data => {
-      if (data.already_exists) {
-        // Show the chat with existing messages
-        const toastType = data.status === 'approved' ? 'success' : 'info';
-        showToast(data.message, toastType);
-      } else {
-        // New request submitted
-        showToast('Yearbook request submitted to admin.', 'success');
-        if (data.ai_reply) {
-          appendMsg({ body: data.ai_reply, sender_role: 'admin', time: nowTime() });
-          scrollBottom();
-        }
-      }
-    })
-    .catch(() => showToast('Failed to submit. Please try again.', 'error'));
-}
+  const strands = data.strands || {};
+  Object.keys(strands).forEach(strand => {
+    const members = strands[strand] || [];
+    html += `
+      <div class="al-strand-section">
+        <div class="al-strand-heading"><h3>${strand} (${members.length})</h3></div>
+        <hr class="al-strand-divider">
+        <div class="al-graduates-grid">`;
+    members.forEach(m => {
+      html += `
+          <div class="al-grad-card">
+            ${m.photo
+              ? `<img src="${m.photo}" alt="${m.name}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;margin:0 auto 8px;display:block;">`
+              : `<div style="width:52px;height:52px;border-radius:50%;background:var(--primary-lt);color:var(--primary);display:grid;place-items:center;font-weight:800;margin:0 auto 8px;">${m.initials || '?'}</div>`
+            }
+            <div style="font-size:12.5px;font-weight:600;color:var(--text);">${m.name}</div>
+          </div>`;
+    });
+    html += `</div></div>`;
+  });
 
-// ── Request Yearbook button (inside chat panel) ───────────────────────────────
-
-ybReqBtn?.addEventListener('click', requestYearbook);
-
-// ── Expose for "request your yearbook" link in blade ─────────────────────────
-
-window.requestYearbookAndOpen = function (e) {
-  if (e) e.stopPropagation();
-  requestYearbook();
+  html += `</div>`;
+  content.innerHTML = html;
+  overlay.classList.add('open');
 };
 
-// ── Load messages ─────────────────────────────────────────────────────────────
+document.getElementById('ybModalClose')?.addEventListener('click', () => {
+  document.getElementById('ybModalOverlay')?.classList.remove('open');
+});
+document.getElementById('ybModalOverlay')?.addEventListener('click', function (e) {
+  if (e.target === this) this.classList.remove('open');
+});
 
-function loadMessages() {
-  fetch(ROUTES.chatGet)
-    .then(r => r.json())
-    .then(data => {
-      if (data.error) return;
-      const msgs = data.messages || [];
-      chatMessages.innerHTML = '';
+// ─── Chat widget ─────────────────────────────────────────────────────────────
+const chatFab        = document.getElementById('alChatFab');
+const chatPanel       = document.getElementById('alChatPanel');
+const chatClose       = document.getElementById('alChatClose');
+const chatMessages    = document.getElementById('alChatMessages');
+const chatInput       = document.getElementById('alChatInput');
+const chatSend        = document.getElementById('alChatSend');
+const chatClosedNote  = document.getElementById('alChatClosed');
+const chatInputArea   = document.getElementById('alChatInputArea');
+const chatBadge       = document.getElementById('alChatBadge');
+const ybReqBtn        = document.getElementById('alYbReqBtn');
+const askBtn          = document.getElementById('alAskBtn');
 
-      if (msgs.length === 0) {
-        chatMessages.innerHTML = `<div class="al-chat-empty">
-          <i class="fa fa-headset"></i>
-          <p>No messages yet.<br>Use the buttons above to get started!</p>
-        </div>`;
-      } else {
-        msgs.forEach(m => appendMsg(m, false));
-        lastMsgId = msgs[msgs.length - 1]?.id || 0;
-      }
+let lastMessageId = 0;
+let pollTimer     = null;
 
-      const closed = data.status === 'closed';
-      if (chatClosed)   chatClosed.style.display    = closed ? 'flex' : 'none';
-      if (chatInputArea) chatInputArea.style.display = closed ? 'none' : 'flex';
-      if (ybReqBtn)     ybReqBtn.style.display       = closed ? 'none' : 'flex';
-
-      scrollBottom();
-    });
+function openChat() {
+  chatPanel?.classList.add('open');
+  loadChatHistory();
+  startPolling();
+  if (chatBadge) { chatBadge.style.display = 'none'; chatBadge.textContent = '0'; }
 }
 
-// ── Polling ───────────────────────────────────────────────────────────────────
+function closeChat() {
+  chatPanel?.classList.remove('open');
+  stopPolling();
+}
+
+chatFab?.addEventListener('click', () => {
+  if (chatPanel?.classList.contains('open')) closeChat();
+  else openChat();
+});
+chatClose?.addEventListener('click', closeChat);
+
+async function loadChatHistory() {
+  try {
+    const res  = await fetch(ROUTES.chatGet, { headers: { 'Accept': 'application/json' } });
+    const data = await res.json();
+    const messages = data.messages || [];
+    if (messages.length) {
+      chatMessages.querySelector('.al-chat-empty')?.remove();
+      chatMessages.innerHTML = '';
+      messages.forEach(m => { appendMsg(m, false); lastMessageId = Math.max(lastMessageId, m.id); });
+      scrollBottom();
+    }
+    setChatClosedState(data.status === 'closed');
+  } catch (e) { /* silent — chat is a convenience, not critical path */ }
+}
+
+function setChatClosedState(isClosed) {
+  if (chatClosedNote)  chatClosedNote.style.display  = isClosed ? 'block' : 'none';
+  if (chatInputArea)   chatInputArea.style.display   = isClosed ? 'none'  : 'flex';
+}
 
 function startPolling() {
   stopPolling();
-  pollTimer = setInterval(() => {
-    fetch(ROUTES.chatPoll + '?after=' + lastMsgId)
-      .then(r => r.json())
-      .then(msgs => {
-        if (!Array.isArray(msgs)) return;
-        const newMsgs = msgs.filter(m => m.id > lastMsgId);
-        if (newMsgs.length > 0) {
-          newMsgs.forEach(m => appendMsg(m));
-          lastMsgId = newMsgs[newMsgs.length - 1]?.id || lastMsgId;
-          scrollBottom();
-        }
-      });
-  }, 4500);
+  pollTimer = setInterval(async () => {
+    try {
+      const res  = await fetch(`${ROUTES.chatPoll}?after=${lastMessageId}`, { headers: { 'Accept': 'application/json' } });
+      const msgs = await res.json();
+      msgs.forEach(m => { appendMsg(m); lastMessageId = Math.max(lastMessageId, m.id); });
+      if (msgs.length) scrollBottom();
+    } catch (e) { /* silent */ }
+  }, 4000);
 }
 
 function stopPolling() {
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
 }
 
-// ── Unread badge (when chat is closed) ───────────────────────────────────────
-
-function clearUnreadBadge() {
-  if (chatBadge) chatBadge.style.display = 'none';
+async function sendChatMessage(body) {
+  if (!body.trim()) return;
+  try {
+    const res  = await fetch(ROUTES.chatSend, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': getCsrf(), 'Accept': 'application/json' },
+      body: JSON.stringify({ body }),
+    });
+    const data = await res.json();
+    if (data.error) { appendChatError(data.error); return; }
+    appendMsg(data.user_message);
+    lastMessageId = Math.max(lastMessageId, data.user_message.id);
+    if (data.ai_message) {
+      appendMsg(data.ai_message);
+      lastMessageId = Math.max(lastMessageId, data.ai_message.id);
+    }
+    scrollBottom();
+  } catch (e) {
+    appendChatError('Failed to send message. Please try again.');
+  }
 }
 
+chatSend?.addEventListener('click', () => {
+  const body = chatInput.value;
+  chatInput.value = '';
+  sendChatMessage(body);
+});
+chatInput?.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    const body = chatInput.value;
+    chatInput.value = '';
+    sendChatMessage(body);
+  }
+});
+
+askBtn?.addEventListener('click', () => chatInput?.focus());
+
+window.requestYearbookAndOpen = function (event) {
+  event?.preventDefault();
+  openChat();
+  requestYearbook();
+};
+
+ybReqBtn?.addEventListener('click', requestYearbook);
+
+async function requestYearbook() {
+  try {
+    const res  = await fetch(ROUTES.ybRequest, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': getCsrf(), 'Accept': 'application/json' },
+      body: JSON.stringify({ batch_year: window.__BATCH_YEAR__ }),
+    });
+    const data = await res.json();
+    showToast(data.message || 'Request submitted.', 'success');
+    loadChatHistory();
+  } catch (e) {
+    showToast('Failed to submit request. Please try again.', 'error');
+  }
+}
+
+// Periodically check for unread admin/AI replies even while the chat panel is closed.
 setInterval(() => {
-  if (chatOpen) return;
-  fetch(ROUTES.chatUnread)
-    .then(r => r.json())
-    .then(d => {
-      const count = d.count || 0;
-      if (chatBadge) {
-        chatBadge.textContent  = count > 9 ? '9+' : count;
-        chatBadge.style.display = count > 0 ? 'flex' : 'none';
-      }
+  fetch(ROUTES.chatUnread, { headers: { 'Accept': 'application/json' } })
+    .then(res => res.json())
+    .then(data => {
+      const count = data.count || 0;
+      if (!chatBadge) return;
+      chatBadge.textContent = count > 9 ? '9+' : count;
+      chatBadge.style.display = count > 0 ? 'flex' : 'none';
     }).catch(() => {});
 }, 8000);
-
-// ── Append message bubble ─────────────────────────────────────────────────────
 
 function appendMsg(msg, animate = true) {
   chatMessages.querySelector('.al-chat-empty')?.remove();
@@ -317,8 +339,6 @@ function appendChatError(msg) {
 function scrollBottom() {
   if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
 }
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function escHtml(s) {
   return String(s)

@@ -10,14 +10,11 @@ class RoleMiddleware
 {
     public function handle(Request $request, Closure $next, string $role): mixed
     {
-        // Not logged in
         if (!Auth::check()) {
             return redirect()->route('login');
         }
 
         $user = Auth::user();
-
-        // Account not yet active
         if ($user->status === 'pending') {
             Auth::logout();
             $request->session()->invalidate();
@@ -34,9 +31,7 @@ class RoleMiddleware
                 ->withErrors(['email' => 'Your account registration was rejected. Please contact the admin.']);
         }
 
-        // Wrong role
         if ($user->role !== $role) {
-            // Redirect to the correct dashboard instead of 403
             if ($user->role === 'admin') {
                 return redirect()->route('dashboard');
             }

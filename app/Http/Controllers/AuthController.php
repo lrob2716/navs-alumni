@@ -11,7 +11,6 @@ use App\Models\AlumnusProfile;
 
 class AuthController extends Controller
 {
-    /* ── Login ─────────────────────────────────────── */
 
     public function showLogin()
     {
@@ -40,14 +39,12 @@ class AuthController extends Controller
         ])->onlyInput('email');
     }
 
-    /* ── Admin Dashboard ────────────────────────────── */
 
     public function dashboard()
     {
         return view('admin.dashboard');
     }
 
-    /* ── Register (Alumnus) ─────────────────────────── */
 
     public function showRegister()
     {
@@ -67,7 +64,6 @@ class AuthController extends Controller
 
         $fullName = trim($data['first_name'] . ' ' . $data['last_name']);
 
-        // 1. Create User — immediately active
         $user = User::create([
             'name'     => $fullName,
             'email'    => $data['email'],
@@ -76,7 +72,6 @@ class AuthController extends Controller
             'status'   => 'active',
         ]);
 
-        // 2. Create Alumni record
         $alumni = Alumni::create([
             'name'           => $fullName,
             'email'          => $data['email'],
@@ -85,7 +80,6 @@ class AuthController extends Controller
             'user_id'        => $user->id,
         ]);
 
-        // 3. Pre-fill AlumnusProfile with first/last name so My Profile is ready
         AlumnusProfile::create([
             'alumni_id'      => $alumni->id,
             'first_name'     => $data['first_name'],
@@ -95,15 +89,12 @@ class AuthController extends Controller
             'year_graduated' => $data['year_graduated'],
         ]);
 
-        // 4. Log in immediately
         Auth::login($user);
         $request->session()->regenerate();
 
         return redirect(route('alumnus.dashboard'))
             ->with('success', 'Welcome to NAVS Alumni Portal, ' . $data['first_name'] . '!');
     }
-
-    /* ── Logout ─────────────────────────────────────── */
 
     public function logout(Request $request)
     {

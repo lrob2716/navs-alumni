@@ -13,7 +13,6 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        // Admin account
         User::updateOrCreate(
             ['email' => 'admin@gmail.com'],
             [

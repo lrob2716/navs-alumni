@@ -13,10 +13,19 @@ class Alumni extends Model
         'name',
         'email',
         'strand',
+        'section',
         'year_graduated',
         'achievements',
         'photo',
         'motto',
+        'birthdate',
+        'address',
+        'parent_guardian',
+        'ambition',
+    ];
+
+    protected $casts = [
+        'birthdate' => 'date',
     ];
 
     public function user()

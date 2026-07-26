@@ -6,7 +6,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>NAVS Alumni – My Dashboard</title>
   <link rel="stylesheet" href="{{ asset('css/alumnus/dashboard.css') }}">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
 </head>
 <body>
 
@@ -124,7 +124,6 @@
           </div>
         </div>
       </div>
-      {{-- Removed Yearbooks stat — alumni should not see yearbook count --}}
       <div class="al-hero-stats">
         <div class="al-hero-stat">
           <span class="al-hero-stat-val">{{ $alumni->year_graduated ?? '—' }}</span>
@@ -151,7 +150,7 @@
       <div class="al-flash al-flash-error"><i class="fa fa-circle-exclamation"></i> {{ session('error') }}</div>
     @endif
 
-    {{-- ── Announcements ── --}}
+    {{-- Announcements --}}
     <div class="al-tab-pane active" id="pane-announcements">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-bullhorn"></i> Latest Announcements</div>
@@ -192,11 +191,20 @@
       </div>
     </div>
 
-    {{-- ── My Yearbooks ── --}}
+    {{-- My Yearbooks --}}
     <div class="al-tab-pane" id="pane-yearbooks">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-book-open"></i> My Yearbooks</div>
       </div>
+      @if(($yearbookRequestStatus ?? null) === 'pending')
+        <div class="al-yb-status-banner al-yb-status-pending">
+          <i class="fa fa-clock"></i> Your yearbook request is pending admin review. You'll be notified here and via chat once it's ready.
+        </div>
+      @elseif(($yearbookRequestStatus ?? null) === 'approved' && $yearbookCount > 0)
+        <div class="al-yb-status-banner al-yb-status-ready">
+          <i class="fa fa-circle-check"></i> Your requested yearbook is ready — view or download it below.
+        </div>
+      @endif
       <div class="al-yb-grid">
         @forelse($yearbooks as $yb)
         <div class="al-yb-card">
@@ -210,8 +218,8 @@
           </div>
           <div class="al-yb-card-body">
             <div class="al-yb-actions">
-              <button class="al-yb-btn al-yb-btn-view"
-                onclick="openYearbookModal({{ $yb['id'] }},{{ $yb['batch_year'] }})">
+              <button type="button" class="al-yb-btn al-yb-btn-view"
+                      onclick="openPdfPreview('{{ route('alumnus.yearbook.view', $yb['id']) }}', '{{ route('alumnus.yearbook.download', $yb['id']) }}')">
                 <i class="fa fa-eye"></i> View
               </button>
               <a href="{{ route('alumnus.yearbook.download', $yb['id']) }}"
@@ -219,6 +227,9 @@
                 <i class="fa fa-download"></i> Download
               </a>
             </div>
+            <button type="button" class="al-yb-btn-graduates" onclick="openYearbookModal({{ $yb['batch_year'] }})">
+              <i class="fa fa-users"></i> Browse Graduates
+            </button>
           </div>
         </div>
         @empty
@@ -234,7 +245,7 @@
       </div>
     </div>
 
-    {{-- ── My Profile ── --}}
+    {{-- My Profile --}}
     <div class="al-tab-pane" id="pane-profile">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-circle-user"></i> My Profile</div>
@@ -253,7 +264,6 @@
 
       <div class="al-profile-grid">
 
-        {{-- Completion card --}}
         <div>
           <div class="al-completion-card">
             <div class="al-completion-top">
@@ -300,7 +310,6 @@
           </div>
         </div>
 
-        {{-- Profile form --}}
         <div class="al-form-panels">
           <form method="POST" action="{{ route('alumnus.profile.update') }}"
                 id="profileForm" enctype="multipart/form-data">
@@ -309,7 +318,6 @@
                    accept="image/jpeg,image/png,image/webp" style="display:none"/>
             <input type="hidden" name="remove_photo" id="alRemovePhotoFlag" value="0"/>
 
-            {{-- Personal Information --}}
             <div class="al-form-card">
               <div class="al-form-card-hd">
                 <div class="al-form-card-hd-icon"><i class="fa fa-user"></i></div>
@@ -349,7 +357,6 @@
               </div>
             </div>
 
-            {{-- Education Details --}}
             <div class="al-form-card">
               <div class="al-form-card-hd">
                 <div class="al-form-card-hd-icon"><i class="fa fa-graduation-cap"></i></div>
@@ -359,6 +366,10 @@
                 </div>
               </div>
               <div class="al-form-card-body">
+                {{-- Strand & year are admin-controlled; submit them so the profile saves --}}
+                <input type="hidden" name="strand" value="{{ $alumni->strand }}"/>
+                <input type="hidden" name="year_graduated" value="{{ $alumni->year_graduated }}"/>
+
                 <div class="al-form-grid-3">
                   <div class="al-fg">
                     <label class="al-label">Strand</label>
@@ -376,10 +387,29 @@
                            style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                   </div>
                 </div>
+
+                <div class="al-form-grid-3" style="margin-top:14px;">
+                  <div class="al-fg">
+                    <label class="al-label">Section</label>
+                    <select name="section" class="al-input">
+                      <option value="">— Select section —</option>
+                      @foreach(($sectionsByStrand[$alumni->strand] ?? []) as $sec)
+                        <option value="{{ $sec }}" {{ ($mySection ?? '') === $sec ? 'selected' : '' }}>{{ $sec }}</option>
+                      @endforeach
+                      @if(($mySection ?? '') && !in_array($mySection, $sectionsByStrand[$alumni->strand] ?? []))
+                        <option value="{{ $mySection }}" selected>{{ $mySection }}</option>
+                      @endif
+                    </select>
+                  </div>
+                </div>
+                @if(empty($sectionsByStrand[$alumni->strand] ?? []))
+                  <p class="al-form-card-sub" style="margin-top:8px;">
+                    No sections have been set up for {{ $alumni->strand ?? 'your strand' }} yet. Please check back later.
+                  </p>
+                @endif
               </div>
             </div>
 
-            {{-- Contact Information --}}
             <div class="al-form-card">
               <div class="al-form-card-hd">
                 <div class="al-form-card-hd-icon"><i class="fa fa-address-book"></i></div>
@@ -414,7 +444,6 @@
               </div>
             </div>
 
-            {{-- Career Information --}}
             <div class="al-form-card">
               <div class="al-form-card-hd">
                 <div class="al-form-card-hd-icon"><i class="fa fa-briefcase"></i></div>
@@ -456,7 +485,7 @@
       </div>
     </div>
 
-    {{-- ── Security ── --}}
+    {{-- Security --}}
     <div class="al-tab-pane" id="pane-security">
       <div class="al-section-hd">
         <div class="al-section-title"><i class="fa fa-shield-halved"></i> Account Security</div>
@@ -495,23 +524,37 @@
   </main>
 </div>
 
-{{-- Yearbook preview modal --}}
 <div class="al-modal-overlay" id="ybModalOverlay">
   <div class="al-modal" id="ybModal">
     <button class="al-modal-close" id="ybModalClose" aria-label="Close">
       <i class="fa fa-xmark"></i>
     </button>
-    <div id="ybModalContent"></div>
+    <div class="al-modal-scroll">
+      <div id="ybModalContent"></div>
+    </div>
   </div>
 </div>
 
-{{-- Chat FAB --}}
+<div class="al-pdf-modal-overlay" id="alPdfModalOverlay" onclick="if(event.target===this) closePdfPreview()">
+  <div class="al-pdf-modal">
+    <div class="al-pdf-modal-hd">
+      <div class="al-pdf-modal-title"><i class="fa fa-file-pdf"></i> Yearbook Preview</div>
+      <button class="al-modal-close" onclick="closePdfPreview()" aria-label="Close"><i class="fa fa-xmark"></i></button>
+    </div>
+    <iframe id="alPdfFrame" class="al-pdf-frame" src="about:blank"></iframe>
+    <div class="al-pdf-modal-ft">
+      <a id="alPdfDownloadLink" href="#" class="al-yb-btn al-yb-btn-dl" target="_blank">
+        <i class="fa fa-download"></i> Download
+      </a>
+    </div>
+  </div>
+</div>
+
 <button class="al-chat-fab" id="alChatFab" aria-label="Support Chat">
   <i class="fa fa-comments"></i>
   <span class="al-chat-fab-badge" id="alChatBadge" style="display:none">0</span>
 </button>
 
-{{-- Chat Panel --}}
 <div class="al-chat-panel" id="alChatPanel">
   <div class="al-chat-panel-hd">
     <div>

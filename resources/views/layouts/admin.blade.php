@@ -6,15 +6,13 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>NAVS Alumni – @yield('title', 'Admin Portal')</title>
 
-  {{-- Dark mode: MUST be first script, inline, synchronous.
-       Targets <html> so Turbo body-swaps never reset it. --}}
   <script>
-    (function () {
-      if (localStorage.getItem('navs_theme') === 'dark') {
+    (function(){
+      if(localStorage.getItem('navs_theme')==='dark'){
         document.documentElement.classList.add('dark');
-      } else {
+      }else{
         document.documentElement.classList.remove('dark');
-        localStorage.setItem('navs_theme', 'light');
+        localStorage.setItem('navs_theme','light');
       }
     })();
   </script>
@@ -22,8 +20,8 @@
   <link rel="stylesheet" href="{{ asset('css/admin/dashboard.css') }}">
   <link rel="stylesheet" href="{{ asset('css/admin/modal-fix.css') }}">
   @stack('styles')
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
-  <script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8/dist/turbo.es2017-umd.js" defer></script>
+  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
+  <script src="{{ asset('js/turbo.js') }}" defer></script>
 </head>
 <body data-date="{{ now()->format('F d, Y') }}">
 
@@ -133,8 +131,6 @@
     </div>
     <div class="topbar-right">
 
-      {{-- Dark Mode Toggle — targets documentElement (<html>), NOT body
-           so Turbo page swaps never reset the class --}}
       <button type="button" id="themeToggle" class="icon-btn"
               title="Toggle dark mode"
               style="position:relative;z-index:9999;cursor:pointer;pointer-events:all;"
@@ -149,7 +145,6 @@
         <i class="fa fa-moon" id="themeIcon"></i>
       </button>
 
-      {{-- Notification Bell --}}
       <div style="position:relative;z-index:9999;">
         <button type="button" id="notifBtn" class="icon-btn"
                 title="Notifications"
@@ -190,7 +185,6 @@
         </div>
       </div>
 
-      {{-- User Pill --}}
       <div style="position:relative;z-index:9999;">
         <button type="button" id="userPill" class="user-pill"
                 style="cursor:pointer;pointer-events:all;"
@@ -233,7 +227,7 @@
 
 </div>
 
-{{-- Admin AI Panel (unchanged) --}}
+{{-- Admin AI Panel --}}
 <div id="adminAiPanel" style="
   position:fixed; bottom:90px; right:28px;
   width:380px; height:520px;
@@ -258,17 +252,31 @@
     <button onclick="toggleAdminAI()" style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:13px;cursor:pointer;display:grid;place-items:center;"><i class="fa fa-xmark"></i></button>
   </div>
   <div id="aiQuickActions" style="padding:10px 12px;background:#f9fafb;border-bottom:1px solid rgba(0,0,0,0.06);display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
-    <button onclick="aiQuickSend('How many alumni are registered?')" style="padding:5px 10px;border-radius:20px;font-size:11px;font-weight:600;background:#fff;border:1.5px solid rgba(155,28,28,0.20);color:#9b1c1c;cursor:pointer;font-family:inherit;">📊 Alumni Stats</button>
-    <button onclick="aiQuickSend('Show me pending requests')" style="padding:5px 10px;border-radius:20px;font-size:11px;font-weight:600;background:#fff;border:1.5px solid rgba(155,28,28,0.20);color:#9b1c1c;cursor:pointer;font-family:inherit;">⏳ Pending</button>
-    <button onclick="aiQuickSend('Help me write an announcement')" style="padding:5px 10px;border-radius:20px;font-size:11px;font-weight:600;background:#fff;border:1.5px solid rgba(155,28,28,0.20);color:#9b1c1c;cursor:pointer;font-family:inherit;">📢 Draft Post</button>
-    <button onclick="aiQuickSend('Help me create yearbook content for batch 2024')" style="padding:5px 10px;border-radius:20px;font-size:11px;font-weight:600;background:#fff;border:1.5px solid rgba(155,28,28,0.20);color:#9b1c1c;cursor:pointer;font-family:inherit;">📚 Yearbook</button>
+    <button onclick="aiQuickSend('How many alumni are registered?')"
+      style="padding:5px 11px;border-radius:20px;border:1.5px solid rgba(0,0,0,0.10);background:#fff;font-size:11.5px;cursor:pointer;font-family:inherit;color:#374151;transition:all .18s;"
+      onmouseover="this.style.borderColor='#9b1c1c';this.style.color='#9b1c1c';"
+      onmouseout="this.style.borderColor='rgba(0,0,0,0.10)';this.style.color='#374151';">
+      Alumni stats
+    </button>
+    <button onclick="aiQuickSend('Draft an announcement for alumni homecoming')"
+      style="padding:5px 11px;border-radius:20px;border:1.5px solid rgba(0,0,0,0.10);background:#fff;font-size:11.5px;cursor:pointer;font-family:inherit;color:#374151;transition:all .18s;"
+      onmouseover="this.style.borderColor='#9b1c1c';this.style.color='#9b1c1c';"
+      onmouseout="this.style.borderColor='rgba(0,0,0,0.10)';this.style.color='#374151';">
+      Draft announcement
+    </button>
+    <button onclick="aiQuickSend('Help me write a yearbook foreword')"
+      style="padding:5px 11px;border-radius:20px;border:1.5px solid rgba(0,0,0,0.10);background:#fff;font-size:11.5px;cursor:pointer;font-family:inherit;color:#374151;transition:all .18s;"
+      onmouseover="this.style.borderColor='#9b1c1c';this.style.color='#9b1c1c';"
+      onmouseout="this.style.borderColor='rgba(0,0,0,0.10)';this.style.color='#374151';">
+      Yearbook content
+    </button>
   </div>
-  <div id="adminAiMessages" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;">
+  <div id="adminAiMessages" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;">
     <div style="display:flex;gap:10px;align-items:flex-start;">
       <div style="width:30px;height:30px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,#9b1c1c,#c41e1e);display:grid;place-items:center;font-size:13px;color:#fff;"><i class="fa fa-robot"></i></div>
-      <div style="background:#f3f4f6;border-radius:16px;border-bottom-left-radius:4px;padding:10px 14px;font-size:13px;line-height:1.6;color:#111827;max-width:80%;">
-        👋 Hello Admin! I'm your NAVS AI Assistant. I can help you with:<br><br>
-        • 📊 Alumni statistics &amp; reports<br>• 📢 Drafting announcements<br>• 📚 Yearbook content<br>• ✉️ Composing messages<br><br>What can I help you with today?
+      <div style="background:#f3f4f6;border-radius:16px;border-bottom-left-radius:4px;padding:10px 14px;font-size:13px;line-height:1.6;color:#111827;max-width:78%;">
+        I'm your NAVS AI Assistant. I can help you with:<br><br>
+        • Alumni statistics &amp; reports<br>• Drafting announcements<br>• Yearbook content<br>• Composing messages<br><br>What can I help you with today?
       </div>
     </div>
   </div>
@@ -321,7 +329,7 @@ window.appendAiMessage = function(text, role) {
   const wrap = document.createElement('div');
   wrap.style.cssText = `display:flex;gap:10px;align-items:flex-start;${!isAI ? 'flex-direction:row-reverse;' : ''}`;
   const avatar = document.createElement('div');
-  avatar.style.cssText = `width:30px;height:30px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:700;background:${isAI ? 'linear-gradient(135deg,#9b1c1c,#c41e1e)' : 'linear-gradient(135deg,#374151,#1f2937)'};`;
+  avatar.style.cssText = `width:30px;height:30px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-size:13px;color:#fff;background:${isAI ? 'linear-gradient(135deg,#9b1c1c,#c41e1e)' : 'linear-gradient(135deg,#374151,#1f2937)'};`;
   avatar.innerHTML = isAI ? '<i class="fa fa-robot"></i>' : 'A';
   const bubble = document.createElement('div');
   bubble.style.cssText = `padding:10px 14px;border-radius:16px;font-size:13px;line-height:1.6;max-width:78%;white-space:pre-wrap;word-break:break-word;${isAI ? 'background:#f3f4f6;color:#111827;border-bottom-left-radius:4px;' : 'background:#9b1c1c;color:#fff;border-bottom-right-radius:4px;'}`;
@@ -373,11 +381,11 @@ window.sendAdminAI = async function() {
       window.adminAiHistory.push({ role: 'assistant', content: reply });
       if (window.adminAiHistory.length > 20) window.adminAiHistory = window.adminAiHistory.slice(-20);
     } else {
-      window.appendAiMessage('⚠️ Something went wrong. Please try again.', 'assistant');
+      window.appendAiMessage('Something went wrong. Please try again.', 'assistant');
     }
   } catch(e) {
     document.getElementById('aiTyping')?.remove();
-    window.appendAiMessage('⚠️ Network error. Please check your connection.', 'assistant');
+    window.appendAiMessage('Network error. Please check your connection.', 'assistant');
   } finally {
     if (btn) btn.disabled = false;
     input?.focus();
@@ -386,15 +394,6 @@ window.sendAdminAI = async function() {
 </script>
 
 <script src="{{ asset('js/admin/dashboard.js') }}"></script>
-
-{{-- Close dropdowns on outside click --}}
-<script>
-  document.addEventListener('click', function() {
-    document.querySelectorAll('.topbar-dropdown.open').forEach(function(d) {
-      d.classList.remove('open');
-    });
-  });
-</script>
 
 @stack('modals')
 @stack('scripts')

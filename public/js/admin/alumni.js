@@ -1,13 +1,10 @@
-/* ── Alumni Records JS ── */
-
 (function () {
 
-  /* ── Modal helpers ── */
   function showOverlay(id) {
     const el = document.getElementById(id);
     if (!el) return;
     el.style.display = 'flex';
-    el.offsetHeight; // reflow
+    el.offsetHeight; 
     el.style.opacity = '1';
     document.body.style.overflow = 'hidden';
   }
@@ -22,7 +19,6 @@
   window.almCloseModal = function () { hideOverlay('modalOverlay'); };
   window.almCloseView  = function () { hideOverlay('viewOverlay'); };
 
-  // Keep old names working too
   window.closeModal = function (e) {
     if (!e || e.target === document.getElementById('modalOverlay')) hideOverlay('modalOverlay');
   };
@@ -30,19 +26,16 @@
     if (!e || e.target === document.getElementById('viewOverlay')) hideOverlay('viewOverlay');
   };
 
-  // Backdrop click
   ['modalOverlay', 'viewOverlay'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener('click', e => { if (e.target === el) hideOverlay(id); });
   });
 
-  // ESC key
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { hideOverlay('modalOverlay'); hideOverlay('viewOverlay'); }
   });
 
-  /* ── Add / Edit Modal ── */
   const alumniForm = document.getElementById('alumniForm');
   const formMethod = document.getElementById('formMethod');
 
@@ -71,7 +64,6 @@
 
   window.openEditModal = function (id, name, strand, year, email, photoUrl) {
     if (!alumniForm) return;
-    // Split full name into first/last
     const parts = name.trim().split(' ');
     const firstName = parts[0] || '';
     const lastName  = parts.slice(1).join(' ') || '';
@@ -99,7 +91,6 @@
     showOverlay('modalOverlay');
   };
 
-  /* ── Photo preview on file pick ── */
   document.getElementById('photoFileInput')?.addEventListener('change', function () {
     const file = this.files[0];
     if (!file) return;
@@ -118,7 +109,6 @@
     document.getElementById('removePhotoFlag').value = '1';
   };
 
-  /* ── View Modal ── */
   window.openViewModal = function (id, name, strand, year, email, photoUrl) {
     const vAvatar = document.getElementById('vAvatar');
     if (!vAvatar) return;
@@ -141,7 +131,6 @@
     showOverlay('viewOverlay');
   };
 
-  /* ── Filters ── */
   const rows       = Array.from(document.querySelectorAll('#alumniBody tr'));
   const emptyState = document.getElementById('emptyState');
   const tableCount = document.getElementById('tableCount');
@@ -165,8 +154,6 @@
   document.getElementById('filterStrand')?.addEventListener('change', applyFilters);
   document.getElementById('filterYear')?.addEventListener('change', applyFilters);
   document.getElementById('nameSearch')?.addEventListener('input', applyFilters);
-
-  /* ── Export CSV ── */
   document.getElementById('exportBtn')?.addEventListener('click', () => {
     const headers = ['Name', 'Strand', 'Year Graduated', 'Email'];
     const csv = [headers.join(',')];
@@ -186,7 +173,6 @@
     a.click();
   });
 
-  /* ── Row entrance animation ── */
   rows.forEach((tr, i) => {
     tr.style.opacity   = '0';
     tr.style.transform = 'translateX(-8px)';
@@ -197,7 +183,6 @@
     }, 150 + i * 60);
   });
 
-  /* ── Auto-dismiss flash messages ── */
   document.querySelectorAll('.alm-flash').forEach(el => {
     setTimeout(() => {
       el.style.transition = 'opacity .5s ease';
@@ -206,7 +191,6 @@
     }, 3500);
   });
 
-  /* ── Stat number counters ── */
   document.querySelectorAll('.stat-num[data-target]').forEach(el => {
     const target = parseInt(el.dataset.target) || 0;
     if (target === 0) { el.textContent = '0'; return; }

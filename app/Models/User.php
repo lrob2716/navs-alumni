@@ -14,8 +14,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'role',     // 'admin' | 'alumnus'
-        'status',   // 'active' | 'pending'
+        'role',     
+        'status',   
     ];
 
     protected $hidden = [
@@ -31,14 +31,10 @@ class User extends Authenticatable
         ];
     }
 
-    /* ── Relationships ── */
-
     public function alumni()
     {
         return $this->hasOne(Alumni::class);
     }
-
-    /* ── Helpers ── */
 
     public function isAdmin(): bool
     {

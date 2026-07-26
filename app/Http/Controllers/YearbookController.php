@@ -28,7 +28,6 @@ class YearbookController extends Controller
         $latestBatch    = Yearbook::max('batch_year');
         $totalDownloads = Yearbook::sum('downloads');
 
-        // Batch years from alumni records (for the shared selector & bulk photo upload)
         $availableBatches = Alumni::whereNotNull('year_graduated')
             ->distinct()
             ->orderByDesc('year_graduated')
@@ -73,7 +72,10 @@ class YearbookController extends Controller
     {
         $yb = Yearbook::findOrFail($id);
         $yb->increment('downloads');
-        return Storage::disk('public')->download($yb->file_path, $yb->file_name);
+
+        $path = Storage::disk('public')->path($yb->file_path);
+
+        return response()->download($path, $yb->file_name);
     }
 
     public function destroy($id)
@@ -81,7 +83,29 @@ class YearbookController extends Controller
         $yb = Yearbook::findOrFail($id);
         Storage::disk('public')->delete($yb->file_path);
         $yb->delete();
+
         return redirect()->route('yearbook.index')
                          ->with('success', $yb->title . ' deleted successfully.');
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $data = $request->validate([
+            'ids'   => 'required|array|min:1',
+            'ids.*' => 'integer',
+        ]);
+
+        $count = 0;
+        foreach (Yearbook::whereIn('id', $data['ids'])->get() as $yb) {
+            Storage::disk('public')->delete($yb->file_path);
+            $yb->delete();
+            $count++;
+        }
+
+        return response()->json([
+            'success' => true,
+            'deleted' => $count,
+            'message' => $count . ' yearbook' . ($count === 1 ? '' : 's') . ' deleted.',
+        ]);
     }
 }

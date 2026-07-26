@@ -9,7 +9,6 @@ class StrandSeeder extends Seeder
 {
     public function run(): void
     {
-        // Skip if strands already exist
         if (DB::table('strands')->count() > 0) return;
 
         $now = now();

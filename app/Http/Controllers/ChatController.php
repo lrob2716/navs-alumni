@@ -13,13 +13,14 @@ use App\Models\AdminAiMessage;
 
 class ChatController extends Controller
 {
-    // ═══════════════════════════════════════════════════════════
-    //  ADMIN — conversation list
-    // ═══════════════════════════════════════════════════════════
-
     public function adminIndex()
     {
         $conversations = Conversation::with(['alumni', 'latestMessage'])
+            ->withCount([
+                'messages as unread_count' => fn($q) => $q
+                    ->where('sender_role', 'alumnus')
+                    ->where('is_read', false),
+            ])
             ->orderByDesc('last_message_at')
             ->get()
             ->map(fn($c) => [
@@ -30,20 +31,13 @@ class ChatController extends Controller
                 'status'       => $c->status,
                 'last_message' => $c->latestMessage?->body ?? 'No messages yet',
                 'last_time'    => $c->last_message_at?->diffForHumans() ?? '—',
-                'unread'       => $c->messages()
-                                    ->where('sender_role', 'alumnus')
-                                    ->where('is_read', false)
-                                    ->count(),
+                'unread'       => $c->unread_count ?? 0,
             ]);
 
         $totalUnread = $conversations->sum('unread');
 
         return view('admin.chat', compact('conversations', 'totalUnread'));
     }
-
-    // ═══════════════════════════════════════════════════════════
-    //  ADMIN — show single conversation
-    // ═══════════════════════════════════════════════════════════
 
     public function adminShow($id)
     {
@@ -61,15 +55,10 @@ class ChatController extends Controller
         return view('admin.chat-show', compact('conversation', 'messages', 'alumni', 'yearbooks'));
     }
 
-    // ═══════════════════════════════════════════════════════════
-    //  ADMIN — send message (text, attachment, or yearbook)
-    // ═══════════════════════════════════════════════════════════
-
     public function adminSend(Request $request, $id)
     {
         $conversation = Conversation::findOrFail($id);
 
-        // ── File attachment ──────────────────────────────────────────────────
         if ($request->hasFile('attachment')) {
             $request->validate([
                 'body'       => 'nullable|string|max:5000',
@@ -101,7 +90,6 @@ class ChatController extends Controller
             ]);
         }
 
-        // ── Regular text / yearbook ──────────────────────────────────────────
         $request->validate(['body' => 'required|string|max:5000']);
 
         $yearbookId          = $request->input('yearbook_id');
@@ -135,10 +123,6 @@ class ChatController extends Controller
         ]);
     }
 
-    // ═══════════════════════════════════════════════════════════
-    //  ADMIN — poll for new messages
-    // ═══════════════════════════════════════════════════════════
-
     public function adminPoll(Request $request, $id)
     {
         $conversation = Conversation::findOrFail($id);
@@ -161,10 +145,6 @@ class ChatController extends Controller
         return response()->json($messages);
     }
 
-    // ═══════════════════════════════════════════════════════════
-    //  ADMIN — toggle conversation open/closed
-    // ═══════════════════════════════════════════════════════════
-
     public function adminToggleStatus($id)
     {
         $conversation = Conversation::findOrFail($id);
@@ -174,84 +154,17 @@ class ChatController extends Controller
         return back()->with('success', 'Conversation status updated.');
     }
 
-    // ═══════════════════════════════════════════════════════════
-    //  ADMIN — AI chat
-    // ═══════════════════════════════════════════════════════════
-
     public function adminAiChat(Request $request)
     {
         $request->validate(['message' => 'required|string|max:2000']);
 
-        $apiKey = config('services.groq.key');
-
+        $apiKey       = config('services.groq.key');
         $totalAlumni  = \App\Models\Alumni::count();
         $pendingCount = Schema::hasTable('yearbook_requests')
             ? \App\Models\YearbookRequest::where('status', 'pending')->count()
             : 0;
 
-        $strandBreakdown = \App\Models\Alumni::selectRaw('strand, count(*) as total')
-            ->groupBy('strand')->get()
-            ->map(fn($r) => "{$r->strand}: {$r->total}")->implode(', ');
-
-        $yearBreakdown = \App\Models\Alumni::selectRaw('year_graduated, count(*) as total')
-            ->groupBy('year_graduated')->orderByDesc('year_graduated')->take(5)->get()
-            ->map(fn($r) => "Batch {$r->year_graduated}: {$r->total}")->implode(', ');
-
-        $recentAlumni = \App\Models\Alumni::latest()->take(5)->get()
-            ->map(fn($a) => "{$a->name} ({$a->strand}, {$a->year_graduated})")->implode('; ');
-
-        $strandList   = \App\Models\Alumni::distinct()->pluck('strand')->filter()->implode(', ');
-        $totalStrands = \App\Models\Alumni::distinct('strand')->count('strand');
-
-        $approvedCount = Schema::hasTable('yearbook_requests')
-            ? \App\Models\YearbookRequest::where('status', 'approved')->count() : 0;
-        $rejectedCount = Schema::hasTable('yearbook_requests')
-            ? \App\Models\YearbookRequest::where('status', 'rejected')->count() : 0;
-
-        $totalYearbooks = Schema::hasTable('yearbooks') ? \App\Models\Yearbook::count() : 0;
-        $yearbookList   = Schema::hasTable('yearbooks')
-            ? \App\Models\Yearbook::orderByDesc('batch_year')->take(5)->get()
-                ->map(fn($y) => "Batch {$y->batch_year}: {$y->title}")->implode('; ')
-            : 'None';
-
-        $totalAnnouncements     = \App\Models\Announcement::count();
-        $publishedAnnouncements = \App\Models\Announcement::where('status', 'published')->count();
-        $recentAnnouncements    = \App\Models\Announcement::where('status', 'published')->latest()->take(3)->get()
-            ->map(fn($a) => "[{$a->category}] {$a->title}")->implode('; ');
-
-        $openConversations   = Conversation::where('status', 'open')->count();
-        $closedConversations = Conversation::where('status', 'closed')->count();
-        $totalMessages       = Message::count();
-
-        $systemPrompt = "You are NAVS AI Assistant — the intelligent admin assistant for the Northern Antique Vocational School (NAVS) Alumni Portal.
-
-You have full knowledge of the system's pages, features, and live data.
-
-=== SYSTEM OVERVIEW ===
-The NAVS Alumni Portal is a Laravel-based web app with two roles:
-1. ADMIN — manages all data, approves requests, sends announcements, uploads yearbooks, chats with alumni
-2. ALUMNUS — views their profile, downloads yearbooks, requests yearbooks, reads announcements, chats with support
-
-=== LIVE SYSTEM DATA (right now) ===
-- Total Alumni: {$totalAlumni}
-- Alumni by Strand: {$strandBreakdown}
-- Recent Batches: {$yearBreakdown}
-- 5 Most Recent Alumni: {$recentAlumni}
-- Active Strands ({$totalStrands}): {$strandList}
-- Yearbook Requests — Pending: {$pendingCount}, Approved: {$approvedCount}, Rejected: {$rejectedCount}
-- Yearbook Files ({$totalYearbooks}): {$yearbookList}
-- Announcements — Total: {$totalAnnouncements}, Published: {$publishedAnnouncements}
-- Recent Announcements: {$recentAnnouncements}
-- Conversations — Open: {$openConversations}, Closed: {$closedConversations}, Total Messages: {$totalMessages}
-
-=== BEHAVIOR RULES ===
-- Always reference live data when answering questions about stats or records
-- When generating yearbook content, always tailor it to the specific strand and year if mentioned
-- Be professional, warm, and concise
-- Format responses with line breaks for readability — use bullet points when listing
-- If the admin asks what you can do or help, show a full capability summary with current stats
-- Never make up alumni names or data — only use what is provided above
-- Never use emojis in your responses. Use plain text only.";
+        $systemPrompt = $this->buildAdminSystemPrompt($totalAlumni, $pendingCount);
 
         AdminAiMessage::create([
             'user_id' => Auth::id(),
@@ -320,20 +233,6 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         return response()->json(['success' => true]);
     }
 
-    private function adminFallbackReply(string $message, int $totalAlumni, int $pendingCount): string
-    {
-        $m = mb_strtolower($message);
-        if (str_contains($m, 'alumni'))   return "There are currently {$totalAlumni} alumni in the system.";
-        if (str_contains($m, 'pending'))  return "There are {$pendingCount} pending yearbook requests awaiting review.";
-        if (str_contains($m, 'yearbook')) return "You can manage yearbooks from the Yearbook Files page. Generate PDFs or upload existing ones.";
-        if (str_contains($m, 'announce')) return "You can create and manage announcements from the Announcements page.";
-        return "I am your NAVS AI assistant. I can help with alumni stats, yearbook content, announcements, and more. What do you need?";
-    }
-
-    // ═══════════════════════════════════════════════════════════
-    //  ALUMNUS — get messages
-    // ═══════════════════════════════════════════════════════════
-
     public function alumnusGet()
     {
         $alumni = Auth::user()->alumni;
@@ -359,10 +258,6 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
             'status'   => $conversation->status,
         ]);
     }
-
-    // ═══════════════════════════════════════════════════════════
-    //  ALUMNUS — send message
-    // ═══════════════════════════════════════════════════════════
 
     public function alumnus_send(Request $request)
     {
@@ -438,10 +333,6 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         ]);
     }
 
-    // ═══════════════════════════════════════════════════════════
-    //  ALUMNUS — request yearbook via button
-    // ═══════════════════════════════════════════════════════════
-
     public function alumnusRequestYearbook(Request $request)
     {
         $alumni = Auth::user()->alumni;
@@ -504,10 +395,6 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         ]);
     }
 
-    // ═══════════════════════════════════════════════════════════
-    //  ALUMNUS — poll for new messages
-    // ═══════════════════════════════════════════════════════════
-
     public function alumnus_poll(Request $request)
     {
         $alumni = Auth::user()->alumni;
@@ -531,10 +418,6 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         return response()->json($messages);
     }
 
-    // ═══════════════════════════════════════════════════════════
-    //  ALUMNUS — unread count
-    // ═══════════════════════════════════════════════════════════
-
     public function alumnusUnread()
     {
         $alumni = Auth::user()->alumni;
@@ -551,9 +434,72 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         return response()->json(['count' => $count]);
     }
 
-    // ═══════════════════════════════════════════════════════════
-    //  PRIVATE HELPERS
-    // ═══════════════════════════════════════════════════════════
+    private function buildAdminSystemPrompt(int $totalAlumni, int $pendingCount): string
+    {
+        $strandBreakdown = \App\Models\Alumni::selectRaw('strand, count(*) as total')
+            ->groupBy('strand')->get()
+            ->map(fn($r) => "{$r->strand}: {$r->total}")->implode(', ');
+
+        $yearBreakdown = \App\Models\Alumni::selectRaw('year_graduated, count(*) as total')
+            ->groupBy('year_graduated')->orderByDesc('year_graduated')->take(5)->get()
+            ->map(fn($r) => "Batch {$r->year_graduated}: {$r->total}")->implode(', ');
+
+        $recentAlumni = \App\Models\Alumni::latest()->take(5)->get()
+            ->map(fn($a) => "{$a->name} ({$a->strand}, {$a->year_graduated})")->implode('; ');
+
+        $strandList   = \App\Models\Alumni::distinct()->pluck('strand')->filter()->implode(', ');
+        $totalStrands = \App\Models\Alumni::distinct('strand')->count('strand');
+
+        $approvedCount = Schema::hasTable('yearbook_requests')
+            ? \App\Models\YearbookRequest::where('status', 'approved')->count() : 0;
+        $rejectedCount = Schema::hasTable('yearbook_requests')
+            ? \App\Models\YearbookRequest::where('status', 'rejected')->count() : 0;
+
+        $totalYearbooks = Schema::hasTable('yearbooks') ? \App\Models\Yearbook::count() : 0;
+        $yearbookList   = Schema::hasTable('yearbooks')
+            ? \App\Models\Yearbook::orderByDesc('batch_year')->take(5)->get()
+                ->map(fn($y) => "Batch {$y->batch_year}: {$y->title}")->implode('; ')
+            : 'None';
+
+        $totalAnnouncements     = \App\Models\Announcement::count();
+        $publishedAnnouncements = \App\Models\Announcement::where('status', 'published')->count();
+        $recentAnnouncements    = \App\Models\Announcement::where('status', 'published')->latest()->take(3)->get()
+            ->map(fn($a) => "[{$a->category}] {$a->title}")->implode('; ');
+
+        $openConversations   = Conversation::where('status', 'open')->count();
+        $closedConversations = Conversation::where('status', 'closed')->count();
+        $totalMessages       = Message::count();
+
+        return "You are NAVS AI Assistant — the intelligent admin assistant for the Northern Antique Vocational School (NAVS) Alumni Portal.
+
+You have full knowledge of the system's pages, features, and live data.
+
+=== SYSTEM OVERVIEW ===
+The NAVS Alumni Portal is a Laravel-based web app with two roles:
+1. ADMIN — manages all data, approves requests, sends announcements, uploads yearbooks, chats with alumni
+2. ALUMNUS — views their profile, downloads yearbooks, requests yearbooks, reads announcements, chats with support
+
+=== LIVE SYSTEM DATA (right now) ===
+- Total Alumni: {$totalAlumni}
+- Alumni by Strand: {$strandBreakdown}
+- Recent Batches: {$yearBreakdown}
+- 5 Most Recent Alumni: {$recentAlumni}
+- Active Strands ({$totalStrands}): {$strandList}
+- Yearbook Requests — Pending: {$pendingCount}, Approved: {$approvedCount}, Rejected: {$rejectedCount}
+- Yearbook Files ({$totalYearbooks}): {$yearbookList}
+- Announcements — Total: {$totalAnnouncements}, Published: {$publishedAnnouncements}
+- Recent Announcements: {$recentAnnouncements}
+- Conversations — Open: {$openConversations}, Closed: {$closedConversations}, Total Messages: {$totalMessages}
+
+=== BEHAVIOR RULES ===
+- Always reference live data when answering questions about stats or records
+- When generating yearbook content, always tailor it to the specific strand and year if mentioned
+- Be professional, warm, and concise
+- Format responses with line breaks for readability — use bullet points when listing
+- If the admin asks what you can do or help, show a full capability summary with current stats
+- Never make up alumni names or data — only use what is provided above
+- Never use emojis in your responses. Use plain text only.";
+    }
 
     private function detectYearbookRequest(string $message): bool
     {
@@ -574,7 +520,7 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         return false;
     }
 
-    private function getAIReply(string $userMessage, $alumni, $conversation, bool $yearbookDetected = false): string
+    private function getAIReply(string $userMessage, $alumni, Conversation $conversation, bool $yearbookDetected = false): string
     {
         $apiKey = config('services.groq.key');
         if (!$apiKey) return $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
@@ -663,6 +609,16 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         }
 
         return $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
+    }
+
+    private function adminFallbackReply(string $message, int $totalAlumni, int $pendingCount): string
+    {
+        $m = mb_strtolower($message);
+        if (str_contains($m, 'alumni'))   return "There are currently {$totalAlumni} alumni in the system.";
+        if (str_contains($m, 'pending'))  return "There are {$pendingCount} pending yearbook requests awaiting review.";
+        if (str_contains($m, 'yearbook')) return "You can manage yearbooks from the Yearbook Files page. Generate PDFs or upload existing ones.";
+        if (str_contains($m, 'announce')) return "You can create and manage announcements from the Announcements page.";
+        return "I am your NAVS AI assistant. I can help with alumni stats, yearbook content, announcements, and more. What do you need?";
     }
 
     private function fallbackReply(string $message, $alumni, bool $yearbookDetected = false): string

@@ -7,30 +7,27 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
 use App\Models\Announcement;
 use App\Models\Yearbook;
+use App\Models\YearbookRequest;
 use App\Models\Alumni;
 use App\Models\AlumnusProfile;
+use App\Models\Section;
 
 class AlumnusDashboardController extends Controller
 {
-    /* ══════════════════════════════════════
-       Ensure alumni record exists for user
-    ══════════════════════════════════════ */
     private function ensureAlumni()
     {
         $user   = Auth::user();
         $alumni = $user->alumni;
 
         if (!$alumni) {
-            // Try to find existing alumni by email first
             $alumni = Alumni::where('email', $user->email)->first();
 
             if ($alumni) {
-                // Link existing alumni record to this user
                 $alumni->update(['user_id' => $user->id]);
             } else {
-                // Create a new alumni record
                 $alumni = Alumni::create([
                     'user_id'        => $user->id,
                     'name'           => $user->name,
@@ -44,9 +41,6 @@ class AlumnusDashboardController extends Controller
         return $alumni;
     }
 
-    /* ══════════════════════════════════════
-       INDEX
-    ══════════════════════════════════════ */
     public function index()
     {
         $alumni  = $this->ensureAlumni();
@@ -76,6 +70,15 @@ class AlumnusDashboardController extends Controller
         $yearbookCount = count($yearbooks);
         $yearbookJson  = $this->buildYearbookJson($yearbooks);
 
+        // Status of this alumnus's own yearbook request for their batch, if any —
+        // used by the UI to show a "Requested" / "Ready to view" badge.
+        $yearbookRequestStatus = null;
+        if (Schema::hasTable('yearbook_requests') && $alumni->year_graduated) {
+            $yearbookRequestStatus = YearbookRequest::where('alumni_id', $alumni->id)
+                ->where('batch_year', $alumni->year_graduated)
+                ->latest()->value('status');
+        }
+
         $checks = [
             'Basic Information'   => $profile && $profile->first_name && $profile->last_name,
             'Education Details'   => $alumni->strand && $alumni->year_graduated,
@@ -83,15 +86,20 @@ class AlumnusDashboardController extends Controller
             'Career Information'  => $profile && $profile->employment_status,
         ];
 
+        // Sections the alumnus can choose from (grouped by strand), plus their own.
+        $sectionsByStrand = [];
+        foreach (Section::orderBy('name')->get() as $s) {
+            $sectionsByStrand[$s->strand][] = $s->name;
+        }
+        $mySection = $alumni->section ?? '';
+
         return view('alumnus.dashboard', compact(
             'alumni', 'profile', 'announcements',
-            'yearbooks', 'yearbookCount', 'yearbookJson', 'checks'
+            'yearbooks', 'yearbookCount', 'yearbookJson', 'checks',
+            'sectionsByStrand', 'mySection', 'yearbookRequestStatus'
         ));
     }
 
-    /* ══════════════════════════════════════
-       UPDATE PROFILE
-    ══════════════════════════════════════ */
     public function updateProfile(Request $request)
     {
         $alumni = $this->ensureAlumni();
@@ -102,6 +110,7 @@ class AlumnusDashboardController extends Controller
             'date_of_birth'     => 'nullable|date',
             'gender'            => 'nullable|in:Male,Female,Prefer not to say',
             'strand'            => 'required|in:STEM,ABM,HUMSS,GAS,TVL',
+            'section'           => 'nullable|string|max:80',
             'year_graduated'    => 'required|digits:4|integer|min:1990|max:2099',
             'student_id'        => 'nullable|string|max:50',
             'email'             => 'required|email|max:255',
@@ -115,17 +124,16 @@ class AlumnusDashboardController extends Controller
             'remove_photo'      => 'nullable|in:0,1',
         ]);
 
-        // Update alumni core record
         $alumni->update([
             'name'           => trim($data['first_name'] . ' ' . $data['last_name']),
             'email'          => $data['email'],
             'strand'         => $data['strand'],
+            'section'        => $data['section'] ?? null,
             'year_graduated' => $data['year_graduated'],
         ]);
 
         $existing = AlumnusProfile::where('alumni_id', $alumni->id)->first();
 
-        // Remove photo
         if ($request->input('remove_photo') == '1') {
             if ($existing?->photo) Storage::disk('public')->delete($existing->photo);
             if ($alumni->photo)    Storage::disk('public')->delete($alumni->photo);
@@ -133,7 +141,6 @@ class AlumnusDashboardController extends Controller
             $alumni->update(['photo' => null]);
         }
 
-        // New photo upload
         if ($request->hasFile('photo')) {
             if ($existing?->photo) Storage::disk('public')->delete($existing->photo);
             if ($alumni->photo)    Storage::disk('public')->delete($alumni->photo);
@@ -150,9 +157,6 @@ class AlumnusDashboardController extends Controller
         return back()->with('success', 'Profile updated successfully.');
     }
 
-    /* ══════════════════════════════════════
-       UPDATE PASSWORD
-    ══════════════════════════════════════ */
     public function updatePassword(Request $request)
     {
         $request->validate([
@@ -169,9 +173,6 @@ class AlumnusDashboardController extends Controller
         return back()->with('success', 'Password updated successfully.');
     }
 
-    /* ══════════════════════════════════════
-       DOWNLOAD YEARBOOK
-    ══════════════════════════════════════ */
     public function downloadYearbook($id)
     {
         $yb     = Yearbook::findOrFail($id);
@@ -182,12 +183,31 @@ class AlumnusDashboardController extends Controller
         }
 
         $yb->increment('downloads');
-        return Storage::disk('public')->download($yb->file_path, $yb->file_name);
+
+        $path = Storage::disk('public')->path($yb->file_path);
+
+        return response()->download($path, $yb->file_name);
     }
 
-    /* ══════════════════════════════════════
-       PRIVATE — build yearbook JSON
-    ══════════════════════════════════════ */
+    // Same batch-ownership check as downloadYearbook(), but serves the PDF
+    // inline (no forced download) so it can be shown in the in-app preview modal.
+    public function viewYearbook($id)
+    {
+        $yb     = Yearbook::findOrFail($id);
+        $alumni = $this->ensureAlumni();
+
+        if ($yb->batch_year != $alumni->year_graduated) {
+            abort(403, 'You can only view yearbooks for your own batch.');
+        }
+
+        $path = Storage::disk('public')->path($yb->file_path);
+
+        return response()->file($path, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $yb->file_name . '"',
+        ]);
+    }
+
     private function buildYearbookJson(array $yearbooks): string
     {
         $json = [];

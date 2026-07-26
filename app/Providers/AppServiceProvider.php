@@ -20,7 +20,6 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('admin.*', function ($view) {
             try {
-                // pendingCount now = pending yearbook requests
                 $view->with('pendingCount',
                     YearbookRequest::where('status', 'pending')->count()
                 );

@@ -8,26 +8,29 @@ use Illuminate\Support\Facades\DB;
 
 class StrandController extends Controller
 {
-    /**
-     * Show all strands — graduates counted live from the alumni table.
-     */
     public function index()
     {
-        // Count alumni per strand directly from the alumni table
         $graduateCounts = DB::table('alumni')
             ->select('strand', DB::raw('count(*) as total'))
             ->groupBy('strand')
-            ->pluck('total', 'strand'); // e.g. ['STEM' => 3, 'ABM' => 1]
+            ->pluck('total', 'strand');
 
-        $strands = Strand::orderBy('code')->get()->map(function ($s) use ($graduateCounts) {
-            $liveCount = $graduateCounts->get($s->code, 0); // live count from alumni table
+        $alumniByStrand = DB::table('alumni')
+            ->select('strand', 'name')
+            ->orderBy('name')
+            ->get()
+            ->groupBy('strand')
+            ->map(fn($group) => $group->pluck('name')->toArray());
+
+        $strands = Strand::orderBy('code')->get()->map(function ($s) use ($graduateCounts, $alumniByStrand) {
             return [
                 'id'        => $s->id,
                 'code'      => $s->code,
                 'name'      => $s->name,
-                'graduates' => $liveCount,
+                'graduates' => $graduateCounts->get($s->code, 0),
                 'icon'      => $s->icon,
                 'color'     => strtolower($s->code),
+                'alumni'    => $alumniByStrand->get($s->code, []),
             ];
         })->toArray();
 
@@ -45,9 +48,6 @@ class StrandController extends Controller
         ));
     }
 
-    /**
-     * Store a new strand.
-     */
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -57,7 +57,7 @@ class StrandController extends Controller
         ]);
 
         $data['icon']      = $data['icon'] ?? 'fa-graduation-cap';
-        $data['graduates'] = 0; // always 0 on create — live count from alumni table
+        $data['graduates'] = 0;
 
         Strand::create($data);
 
@@ -65,9 +65,6 @@ class StrandController extends Controller
                          ->with('success', 'Strand added successfully.');
     }
 
-    /**
-     * Update an existing strand.
-     */
     public function update(Request $request, $id)
     {
         $strand = Strand::findOrFail($id);
@@ -86,13 +83,9 @@ class StrandController extends Controller
                          ->with('success', 'Strand updated successfully.');
     }
 
-    /**
-     * Delete a strand.
-     */
     public function destroy($id)
     {
-        $strand = Strand::findOrFail($id);
-        $strand->delete();
+        Strand::findOrFail($id)->delete();
 
         return redirect()->route('strands.index')
                          ->with('success', 'Strand deleted successfully.');

@@ -14,10 +14,9 @@
       <h1 class="page-title">Academic Strands Overview</h1>
       <p class="page-subtitle">Manage and monitor all academic strands and their alumni.</p>
     </div>
-      <button class="alm-btn-add" id="openAddModal" type="button"
-              onclick="strandOpenAdd()">
-        <i class="fa fa-plus"></i> Add Strand
-      </button>
+    <button class="alm-btn-add" id="openAddModal" type="button" onclick="strandOpenAdd()">
+      <i class="fa fa-plus"></i> Add Strand
+    </button>
   </div>
 
   <div class="stats-grid" style="margin-bottom:32px;">
@@ -104,106 +103,160 @@
         </div>
       </div>
       <button class="strand-view-btn"
-        onclick="openViewModal('{{ $s['code'] }}','{{ addslashes($s['name']) }}','{{ $s['graduates'] }}','{{ $s['color'] }}','{{ $s['icon'] }}')">
+        data-code="{{ $s['code'] }}"
+        data-name="{{ addslashes($s['name']) }}"
+        data-graduates="{{ $s['graduates'] }}"
+        data-color="{{ $s['color'] }}"
+        data-icon="{{ $s['icon'] }}"
+        data-alumni='{{ json_encode($s['alumni']) }}'
+        onclick="openViewModal(
+          this.dataset.code,
+          this.dataset.name,
+          this.dataset.graduates,
+          this.dataset.color,
+          this.dataset.icon,
+          JSON.parse(this.dataset.alumni)
+        )">
         <i class="fa fa-eye"></i> View Details
       </button>
     </div>
     @endforeach
   </div>
 
-  <div class="pr-modal-overlay" id="modalOverlay" onclick="closeModal(event)">
-    <div class="pr-modal" style="max-width:480px">
-      <div class="pr-modal-header">
-        <h3 class="pr-modal-title" id="modalTitle">
-          <i class="fa fa-graduation-cap"></i> Add Strand
-        </h3>
-        <button class="pr-modal-close" onclick="closeModal(null)">
-          <i class="fa fa-xmark"></i>
-        </button>
-      </div>
-      <form method="POST" id="strandForm"
-            action="{{ route('strands.store') }}"
-            data-store-url="{{ route('strands.store') }}">
-        @csrf
-        <input type="hidden" name="_method" id="formMethod" value="POST">
-        <input type="hidden" name="strand_id" id="strandId">
-        <div class="pr-modal-body" style="align-items:stretch;padding:24px;gap:0">
-          <div class="alm-form-row" style="margin-bottom:16px">
-            <div class="ann-form-group">
-              <label class="ann-form-label">
-                <span class="lbl-dot" style="background:var(--primary)"></span> Strand Code
-              </label>
-              <input type="text" name="code" id="fCode" class="ann-form-input"
-                placeholder="e.g. STEM" maxlength="10" required/>
-            </div>
-            <div class="ann-form-group">
-              <label class="ann-form-label">
-                <span class="lbl-dot" style="background:var(--gold)"></span> Total Graduates
-              </label>
-              <input type="number" name="graduates" id="fGraduates" class="ann-form-input"
-                placeholder="e.g. 342" min="0" required/>
-            </div>
-          </div>
-          <div class="ann-form-group" style="margin-bottom:0">
-            <label class="ann-form-label">
-              <span class="lbl-dot" style="background:#7c3aed"></span> Full Name / Description
-            </label>
-            <input type="text" name="name" id="fName" class="ann-form-input"
-              placeholder="e.g. Science, Technology, Engineering, Mathematics" required/>
-          </div>
-          <input type="hidden" name="icon" id="fIcon" value="fa-graduation-cap"/>
-        </div>
-        <div class="pr-modal-footer">
-          <button type="button" class="pr-btn pr-btn-view"
-            style="color:var(--text)" onclick="closeModal(null)">
-            <i class="fa fa-xmark"></i> Cancel
-          </button>
-          <button type="submit" class="alm-btn alm-btn-save">
-            <i class="fa fa-floppy-disk"></i>
-            <span id="saveBtnText">Save Strand</span>
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
+@endsection
 
-  <div class="pr-modal-overlay" id="viewOverlay" onclick="closeView(event)">
-    <div class="pr-modal" style="max-width:440px">
-      <div class="pr-modal-header">
-        <h3 class="pr-modal-title"><i class="fa fa-graduation-cap"></i> Strand Details</h3>
-        <button class="pr-modal-close" onclick="closeView(null)">
-          <i class="fa fa-xmark"></i>
-        </button>
-      </div>
-      <div class="pr-modal-body" style="padding:28px 24px">
-        <div class="strand-view-icon" id="vIcon"><i class="fa fa-flask"></i></div>
-        <div class="pr-modal-grid" style="margin-top:20px">
-          <div class="pr-modal-field">
-            <span class="pr-modal-label">Strand Code</span>
-            <span class="pr-modal-value" id="vCode">—</span>
+@push('modals')
+
+<div id="modalOverlay" style="display:none;" onclick="window.closeModal(event)">
+  <div class="pr-modal" style="max-width:480px">
+    <div class="pr-modal-header">
+      <h3 class="pr-modal-title" id="modalTitle">
+        <i class="fa fa-graduation-cap"></i> Add Strand
+      </h3>
+      <button class="pr-modal-close" type="button" onclick="window.closeModal(null)">
+        <i class="fa fa-xmark"></i>
+      </button>
+    </div>
+    <form method="POST" id="strandForm"
+          action="{{ route('strands.store') }}"
+          data-store-url="{{ route('strands.store') }}"
+          data-turbo="false">
+      @csrf
+      <input type="hidden" name="_method" id="formMethod" value="POST">
+      <input type="hidden" name="strand_id" id="strandId">
+      <div style="padding:24px;display:flex;flex-direction:column;gap:16px;">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
+              <span style="width:5px;height:5px;border-radius:50%;background:var(--primary);display:inline-block;"></span>
+              Strand Code
+            </label>
+            <input type="text" name="code" id="fCode" placeholder="e.g. STEM" maxlength="10" required
+              style="height:44px;width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:0 14px;color:var(--text);font-size:13.5px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;"
+              onfocus="this.style.borderColor='rgba(155,28,28,.40)';this.style.boxShadow='0 0 0 3px rgba(155,28,28,.07)'"
+              onblur="this.style.borderColor='';this.style.boxShadow=''"/>
           </div>
-          <div class="pr-modal-field">
-            <span class="pr-modal-label">Total Graduates</span>
-            <span class="pr-modal-value" id="vGrads">—</span>
-          </div>
-          <div class="pr-modal-field" style="grid-column:1/-1">
-            <span class="pr-modal-label">Full Name</span>
-            <span class="pr-modal-value" id="vName">—</span>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
+              <span style="width:5px;height:5px;border-radius:50%;background:var(--gold);display:inline-block;"></span>
+              Total Graduates
+            </label>
+            <input type="number" name="graduates" id="fGraduates" placeholder="e.g. 342" min="0" required
+              style="height:44px;width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:0 14px;color:var(--text);font-size:13.5px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;"
+              onfocus="this.style.borderColor='rgba(155,28,28,.40)';this.style.boxShadow='0 0 0 3px rgba(155,28,28,.07)'"
+              onblur="this.style.borderColor='';this.style.boxShadow=''"/>
           </div>
         </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
+            <span style="width:5px;height:5px;border-radius:50%;background:#7c3aed;display:inline-block;"></span>
+            Full Name / Description
+          </label>
+          <input type="text" name="name" id="fName"
+            placeholder="e.g. Science, Technology, Engineering, Mathematics" required
+            style="height:44px;width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:0 14px;color:var(--text);font-size:13.5px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;"
+            onfocus="this.style.borderColor='rgba(155,28,28,.40)';this.style.boxShadow='0 0 0 3px rgba(155,28,28,.07)'"
+            onblur="this.style.borderColor='';this.style.boxShadow=''"/>
+        </div>
+
+        <input type="hidden" name="icon" id="fIcon" value="fa-graduation-cap"/>
       </div>
       <div class="pr-modal-footer">
-        <button class="pr-btn pr-btn-view" style="color:var(--text)" onclick="closeView(null)">
-          <i class="fa fa-xmark"></i> Close
+        <button type="button" class="pr-btn pr-btn-view"
+          style="color:var(--text)" onclick="window.closeModal(null)">
+          <i class="fa fa-xmark"></i> Cancel
         </button>
-        <a href="{{ route('alumni.index') }}" class="alm-btn alm-btn-view" style="text-decoration:none">
-          <i class="fa fa-users"></i> View Alumni
-        </a>
+        <button type="submit" class="alm-btn alm-btn-save">
+          <i class="fa fa-floppy-disk"></i>
+          <span id="saveBtnText">Save Strand</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="viewOverlay" style="display:none;" onclick="window.closeView(event)">
+  <div class="pr-modal" style="max-width:460px;overflow:hidden;">
+
+    <div id="vBanner" style="background:linear-gradient(135deg,#9b1c1c,#c8960c);padding:24px 24px 20px;position:relative;overflow:hidden;">
+      <div style="position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 16px,rgba(255,255,255,.03) 16px,rgba(255,255,255,.03) 17px);pointer-events:none;"></div>
+
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px;">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div id="vIcon" style="width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.30);color:#fff;font-size:24px;display:grid;place-items:center;flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,.20);">
+            <i class="fa fa-flask"></i>
+          </div>
+          <div>
+            <div id="vCode" style="font-size:26px;font-weight:900;color:#fff;letter-spacing:-.02em;line-height:1;">—</div>
+            <div id="vName" style="font-size:12px;color:rgba(255,255,255,.75);font-weight:500;margin-top:3px;line-height:1.4;max-width:240px;">—</div>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeView(null)"
+          style="width:30px;height:30px;flex-shrink:0;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:13px;cursor:pointer;display:grid;place-items:center;transition:background .18s;position:relative;z-index:2;"
+          onmouseover="this.style.background='rgba(255,255,255,.28)'" onmouseout="this.style.background='rgba(255,255,255,.15)'">
+          <i class="fa fa-xmark"></i>
+        </button>
+      </div>
+
+      <div style="display:flex;gap:12px;">
+        <div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.20);border-radius:12px;padding:10px 16px;flex:1;text-align:center;">
+          <div id="vGrads" style="font-size:22px;font-weight:800;color:#fff;line-height:1;">—</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.65);font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-top:2px;">Graduates</div>
+        </div>
+        <div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.20);border-radius:12px;padding:10px 16px;flex:1;text-align:center;">
+          <div id="vAlumniCount" style="font-size:22px;font-weight:800;color:#fff;line-height:1;">0</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.65);font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-top:2px;">Registered</div>
+        </div>
       </div>
     </div>
-  </div>
 
-@endsection
+    <div style="padding:20px 24px;">
+      <div style="font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:6px;">
+        <i class="fa fa-users" style="color:var(--primary);"></i> Alumni in this Strand
+      </div>
+      <div id="vAlumniList" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;">
+        <div style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0;">
+          <i class="fa fa-users" style="font-size:24px;display:block;margin-bottom:8px;opacity:.3;"></i>
+          No alumni registered yet.
+        </div>
+      </div>
+    </div>
+
+    <div class="pr-modal-footer">
+      <button type="button" class="pr-btn pr-btn-view" style="color:var(--text)" onclick="window.closeView(null)">
+        <i class="fa fa-xmark"></i> Close
+      </button>
+      <a href="{{ route('alumni.index') }}" class="alm-btn alm-btn-view" style="text-decoration:none;">
+        <i class="fa fa-users"></i> View Alumni
+      </a>
+    </div>
+
+  </div>
+</div>
+
+@endpush
 
 @push('scripts')
   <script src="{{ asset('js/admin/strands.js') }}"></script>

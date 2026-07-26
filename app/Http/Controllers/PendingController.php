@@ -8,9 +8,6 @@ use App\Models\Alumni;
 
 class PendingController extends Controller
 {
-    /**
-     * Show all yearbook requests (pending page for admin).
-     */
     public function index()
     {
         $requests = YearbookRequest::with('alumni')

@@ -43,6 +43,10 @@
               onclick="settingsSwitchTab('security')">
         <i class="fa fa-shield-halved"></i> Security
       </button>
+      <button type="button" class="set-tab" data-tab="sections"
+              onclick="settingsSwitchTab('sections')">
+        <i class="fa fa-layer-group"></i> Sections
+      </button>
     </div>
 
     <div class="set-section active" id="tab-general">
@@ -174,6 +178,51 @@
       </div>
     </div>
 
+    <div class="set-section" id="tab-sections"
+         data-sections-url="{{ route('sections.index') }}"
+         data-store-url="{{ route('sections.store') }}"
+         data-destroy-url="{{ route('sections.destroy', '__ID__') }}">
+      <div class="panel" style="--delay:.10s">
+        <div class="panel-header">
+          <h2 class="panel-title"><i class="fa fa-layer-group"></i> Sections</h2>
+        </div>
+        <div class="set-body">
+          <p class="set-desc">
+            Add the class sections for each strand (e.g. <strong>Biotic</strong> under ABM). Alumni pick their
+            section in their profile, and these names appear as choices in the Yearbook Builder. Changes here
+            save instantly &mdash; the &ldquo;Save Changes&rdquo; button below is not needed for sections.
+          </p>
+
+          <div class="set-row" style="align-items:flex-end;">
+            <div class="set-group">
+              <label class="set-label">Strand</label>
+              <select class="set-input" id="secStrand" onchange="sectionsLoad()">
+                <option value="STEM">STEM</option>
+                <option value="ABM">ABM</option>
+                <option value="HUMSS">HUMSS</option>
+                <option value="GAS">GAS</option>
+                <option value="TVL">TVL</option>
+              </select>
+            </div>
+            <div class="set-group">
+              <label class="set-label">New Section Name</label>
+              <input type="text" class="set-input" id="secName" placeholder="e.g. Biotic"
+                     onkeydown="if(event.key==='Enter'){event.preventDefault();sectionsAdd();}">
+            </div>
+            <div class="set-group" style="flex:0 0 auto;">
+              <button type="button" class="set-btn set-btn-save" onclick="sectionsAdd()">
+                <i class="fa fa-plus"></i> Add Section
+              </button>
+            </div>
+          </div>
+
+          <div id="secList" style="margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;">
+            <span style="color:var(--muted);font-size:13px;">Loading&hellip;</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="set-footer">
       <button type="button" class="set-btn set-btn-cancel" onclick="window.location.reload()">
         <i class="fa fa-xmark"></i> Cancel
@@ -188,4 +237,103 @@
 
 @push('scripts')
   <script src="{{ asset('js/admin/settings.js') }}"></script>
+@endpush
+@push('scripts')
+<script>
+(function () {
+  'use strict';
+  function secEl(){ return document.getElementById('tab-sections'); }
+  function csrf(){ return document.querySelector('meta[name="csrf-token"]')?.content || ''; }
+
+  window.sectionsLoad = async function () {
+    const root = secEl(); if (!root) return;
+    const strand = document.getElementById('secStrand')?.value || '';
+    const list   = document.getElementById('secList');
+    if (list) list.innerHTML = '<span style="color:var(--muted);font-size:13px;">Loading&hellip;</span>';
+    try {
+      const url = root.dataset.sectionsUrl + '?strand=' + encodeURIComponent(strand);
+      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      const data = await res.json();
+      renderSections(data.sections || []);
+    } catch (e) {
+      if (list) list.innerHTML = '<span style="color:#9b1c1c;font-size:13px;">Failed to load sections.</span>';
+    }
+  };
+
+  function renderSections(sections) {
+    const list = document.getElementById('secList'); if (!list) return;
+    if (!sections.length) {
+      list.innerHTML = '<span style="color:var(--muted);font-size:13px;">No sections yet for this strand. Add one above.</span>';
+      return;
+    }
+    list.innerHTML = sections.map(s =>
+      `<span style="display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;
+        background:var(--surface2);border:1px solid var(--border);font-size:13px;font-weight:600;color:var(--text);">
+        <i class="fa fa-layer-group" style="color:var(--muted);"></i> ${escapeHtml(s.name)}
+        <button type="button" title="Delete section" onclick="sectionsDelete(${s.id}, this)"
+          style="border:0;background:none;cursor:pointer;color:#9b1c1c;font-size:13px;line-height:1;padding:0;">
+          <i class="fa fa-xmark"></i>
+        </button>
+      </span>`).join('');
+  }
+
+  window.sectionsAdd = async function () {
+    const root = secEl(); if (!root) return;
+    const strand = document.getElementById('secStrand')?.value || '';
+    const nameEl = document.getElementById('secName');
+    const name   = (nameEl?.value || '').trim();
+    if (!name) { nameEl?.focus(); return; }
+    try {
+      const res = await fetch(root.dataset.storeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
+        body: JSON.stringify({ strand, name }),
+      });
+      const data = await res.json();
+      if (data.success) { if (nameEl) nameEl.value = ''; sectionsLoad(); }
+    } catch (e) { /* ignore */ }
+  };
+
+  window.sectionsDelete = async function (id, btn) {
+    const root = secEl(); if (!root) return;
+    if (!confirm('Delete this section?')) return;
+    try {
+      const url = root.dataset.destroyUrl.replace('__ID__', id);
+      const res = await fetch(url, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
+      });
+      const data = await res.json();
+      if (data.success) sectionsLoad();
+    } catch (e) { /* ignore */ }
+  };
+
+  function escapeHtml(str){ const d=document.createElement('div'); d.textContent=str==null?'':String(str); return d.innerHTML; }
+
+  // Tab switching for the Settings page (General / Notifications / Security / Sections)
+  window.settingsSwitchTab = function (name) {
+    document.querySelectorAll('.set-tab').forEach(function (t) {
+      t.classList.toggle('active', t.dataset.tab === name);
+    });
+    document.querySelectorAll('.set-section').forEach(function (s) {
+      s.classList.toggle('active', s.id === 'tab-' + name);
+    });
+    if (name === 'sections') sectionsLoad();
+  };
+
+  // Show/hide password fields on the Security tab
+  window.togglePass = function (inputId, iconId) {
+    const input = document.getElementById(inputId);
+    const icon  = document.getElementById(iconId);
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    if (icon) { icon.classList.toggle('fa-eye', !show); icon.classList.toggle('fa-eye-slash', show); }
+  };
+
+  function initSections(){ if (secEl()) sectionsLoad(); }
+  document.addEventListener('DOMContentLoaded', initSections);
+  document.addEventListener('turbo:load', initSections);
+})();
+</script>
 @endpush
