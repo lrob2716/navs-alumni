@@ -4,8 +4,12 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
 use App\Models\Yearbook;
 use App\Models\Alumni;
+use App\Models\YearbookRequest;
+use App\Models\Conversation;
+use App\Models\Message;
 
 class YearbookController extends Controller
 {
@@ -56,7 +60,7 @@ class YearbookController extends Controller
         $fileName = 'yearbook_' . $year . '_' . time() . '.pdf';
         $path     = $file->storeAs('yearbooks', $fileName, 'public');
 
-        Yearbook::create([
+        $yearbook = Yearbook::create([
             'title'      => 'Yearbook ' . $year,
             'batch_year' => $year,
             'file_path'  => $path,
@@ -64,8 +68,82 @@ class YearbookController extends Controller
             'file_size'  => $file->getSize(),
         ]);
 
-        return redirect()->route('yearbook.index')
-                         ->with('success', 'Yearbook ' . $year . ' uploaded successfully.');
+        $notified = $this->notifyBatchAlumni($year, $yearbook);
+        $totalNotified = $notified['requesters'] + $notified['others'];
+
+        $successMsg = 'Yearbook ' . $year . ' uploaded successfully.';
+        if ($totalNotified > 0) {
+            $successMsg .= " {$totalNotified} alumnus" . ($totalNotified === 1 ? '' : 'es')
+                . " " . ($totalNotified === 1 ? 'was' : 'were') . " automatically notified.";
+        }
+
+        return redirect()->route('yearbook.index')->with('success', $successMsg);
+    }
+
+    // ─── Auto-notify the whole batch when a yearbook is published ─────────────
+    // Same behavior as YearbookGeneratorController::notifyBatchAlumni() — kept
+    // here too since this manual-upload path is a separate publish route that
+    // should notify alumni exactly the same way the AI Builder's publish does.
+    private function notifyBatchAlumni(int $batchYear, Yearbook $yearbook): array
+    {
+        $downloadUrl = route('alumnus.yearbook.download', $yearbook->id);
+        $requesterIds = [];
+        $notifiedRequesters = 0;
+
+        if (Schema::hasTable('yearbook_requests')) {
+            $requests = YearbookRequest::where('batch_year', $batchYear)
+                ->where('status', 'pending')
+                ->get();
+
+            foreach ($requests as $req) {
+                $req->update(['status' => 'approved']);
+                $this->sendAlumnusMessage(
+                    $req->alumni_id,
+                    "Good news! Your requested Yearbook for Batch {$batchYear} has just been published. "
+                    . "You can download it now from the My Yearbooks tab, or here: {$downloadUrl}"
+                );
+                $notifiedRequesters++;
+            }
+
+            $requesterIds = YearbookRequest::where('batch_year', $batchYear)->pluck('alumni_id')->toArray();
+        }
+
+        $others = Alumni::where('year_graduated', $batchYear)
+            ->whereNotIn('id', $requesterIds)
+            ->get();
+
+        $notifiedOthers = 0;
+        foreach ($others as $alumnus) {
+            $this->sendAlumnusMessage(
+                $alumnus->id,
+                "Your Batch {$batchYear} yearbook is now ready! You can view or download it from the My Yearbooks tab, or here: {$downloadUrl}"
+            );
+            $notifiedOthers++;
+        }
+
+        return ['requesters' => $notifiedRequesters, 'others' => $notifiedOthers];
+    }
+
+    private function sendAlumnusMessage(int $alumniId, string $body): void
+    {
+        $conversation = Conversation::firstOrCreate(
+            ['alumni_id' => $alumniId],
+            ['status' => 'open', 'last_message_at' => now()]
+        );
+
+        if ($conversation->status === 'closed') {
+            $conversation->update(['status' => 'open']);
+        }
+
+        Message::create([
+            'conversation_id' => $conversation->id,
+            'sender_id'       => 1,
+            'sender_role'     => 'admin',
+            'body'            => $body,
+            'is_read'         => false,
+        ]);
+
+        $conversation->update(['last_message_at' => now()]);
     }
 
     public function download($id)

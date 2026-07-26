@@ -813,12 +813,13 @@ class YearbookGeneratorController extends Controller
                 'file_size'  => strlen($pdfContent),
             ]);
 
-            $notifiedCount = $this->notifyPendingYearbookRequests($batchYear, $yearbook);
+            $notified = $this->notifyBatchAlumni($batchYear, $yearbook);
+            $totalNotified = $notified['requesters'] + $notified['others'];
 
             $message = "Yearbook for Batch {$batchYear} published! Alumni can now download it.";
-            if ($notifiedCount > 0) {
-                $message .= " {$notifiedCount} alumnus" . ($notifiedCount === 1 ? '' : 'es')
-                    . " who requested it " . ($notifiedCount === 1 ? 'was' : 'were') . " automatically notified.";
+            if ($totalNotified > 0) {
+                $message .= " {$totalNotified} alumnus" . ($totalNotified === 1 ? '' : 'es')
+                    . " " . ($totalNotified === 1 ? 'was' : 'were') . " automatically notified.";
             }
 
             return response()->json([
@@ -827,7 +828,7 @@ class YearbookGeneratorController extends Controller
                 'yearbook_id'    => $yearbook->id,
                 'download_url'   => route('yearbook.download', $yearbook->id),
                 'title'          => $yearbook->title,
-                'notified_count' => $notifiedCount,
+                'notified_count' => $totalNotified,
             ]);
         } catch (\Exception $e) {
             Log::error('Yearbook generate error: ' . $e->getMessage());
@@ -835,48 +836,76 @@ class YearbookGeneratorController extends Controller
         }
     }
 
-    // ─── Auto-notify alumni who requested this batch's yearbook ───────────────
+    // ─── Auto-notify the whole batch when a yearbook is published ─────────────
     // Runs right after a yearbook is published. Any 'pending' YearbookRequest
-    // for this batch_year gets marked 'approved', and the requesting alumnus
-    // gets an automated chat message (same pattern as the AI chat replies)
-    // telling them their yearbook is ready, with a direct download link.
-    private function notifyPendingYearbookRequests(int $batchYear, Yearbook $yearbook): int
+    // for this batch_year gets marked 'approved' and that alumnus gets a
+    // targeted message. Every OTHER alumnus in the same batch_year (who never
+    // submitted a request) also gets notified, since the yearbook is a single
+    // batch-wide document — everyone in the batch can already download it the
+    // moment it exists, so everyone should be told it exists, not just the
+    // subset who happened to ask first.
+    private function notifyBatchAlumni(int $batchYear, Yearbook $yearbook): array
     {
-        if (!Schema::hasTable('yearbook_requests')) return 0;
-
-        $requests = YearbookRequest::where('batch_year', $batchYear)
-            ->where('status', 'pending')
-            ->get();
-
-        if ($requests->isEmpty()) return 0;
-
         $downloadUrl = route('alumnus.yearbook.download', $yearbook->id);
+        $requesterIds = [];
+        $notifiedRequesters = 0;
 
-        foreach ($requests as $req) {
-            $req->update(['status' => 'approved']);
+        if (Schema::hasTable('yearbook_requests')) {
+            $requests = YearbookRequest::where('batch_year', $batchYear)
+                ->where('status', 'pending')
+                ->get();
 
-            $conversation = Conversation::firstOrCreate(
-                ['alumni_id' => $req->alumni_id],
-                ['status' => 'open', 'last_message_at' => now()]
-            );
-
-            if ($conversation->status === 'closed') {
-                $conversation->update(['status' => 'open']);
+            foreach ($requests as $req) {
+                $req->update(['status' => 'approved']);
+                $this->sendAlumnusMessage(
+                    $req->alumni_id,
+                    "Good news! Your requested Yearbook for Batch {$batchYear} has just been published. "
+                    . "You can download it now from the My Yearbooks tab, or here: {$downloadUrl}"
+                );
+                $notifiedRequesters++;
             }
 
-            Message::create([
-                'conversation_id' => $conversation->id,
-                'sender_id'       => 1,
-                'sender_role'     => 'admin',
-                'body'            => "Good news! Your requested Yearbook for Batch {$batchYear} has just been published. "
-                    . "You can download it now from the My Yearbooks tab, or here: {$downloadUrl}",
-                'is_read'         => false,
-            ]);
-
-            $conversation->update(['last_message_at' => now()]);
+            $requesterIds = YearbookRequest::where('batch_year', $batchYear)->pluck('alumni_id')->toArray();
         }
 
-        return $requests->count();
+        $others = Alumni::where('year_graduated', $batchYear)
+            ->whereNotIn('id', $requesterIds)
+            ->get();
+
+        $notifiedOthers = 0;
+        foreach ($others as $alumnus) {
+            $this->sendAlumnusMessage(
+                $alumnus->id,
+                "Your Batch {$batchYear} yearbook is now ready! You can view or download it from the My Yearbooks tab, or here: {$downloadUrl}"
+            );
+            $notifiedOthers++;
+        }
+
+        return ['requesters' => $notifiedRequesters, 'others' => $notifiedOthers];
+    }
+
+    // Sends a system message to a specific alumnus, creating their conversation
+    // if they don't have one yet, and reopening it if it was closed.
+    private function sendAlumnusMessage(int $alumniId, string $body): void
+    {
+        $conversation = Conversation::firstOrCreate(
+            ['alumni_id' => $alumniId],
+            ['status' => 'open', 'last_message_at' => now()]
+        );
+
+        if ($conversation->status === 'closed') {
+            $conversation->update(['status' => 'open']);
+        }
+
+        Message::create([
+            'conversation_id' => $conversation->id,
+            'sender_id'       => 1,
+            'sender_role'     => 'admin',
+            'body'            => $body,
+            'is_read'         => false,
+        ]);
+
+        $conversation->update(['last_message_at' => now()]);
     }
 
     // ─── Private helpers ──────────────────────────────────────────────────────
@@ -949,6 +978,13 @@ class YearbookGeneratorController extends Controller
             "Graduates:\n{$graduates}\n\n" .
             "Return ONLY a JSON object (no markdown, no extra text):\n" .
             "{\n" .
+            "  \"foreword\": \"2-3 paragraph foreword\",\n" .
+            "  \"batch_summary\": \"summary of the batch\",\n" .
+            "  \"batch_theme\": \"short inspiring motto\",\n" .
+            "  \"class_will\": \"fun collective class will\",\n" .
+            "  \"farewell\": \"short farewell message\",\n" .
+            "  \"dedication\": \"dedication paragraph\",\n" .
+            "  \"closing_message\": \"closing message\",\n" .
             "  \"faculty_list\": \"Format EXACTLY like this, with real department section headers in ALL CAPS followed by a blank line then one placeholder name per line as '[Name]  —  Subject/Role'. Cover these departments in this order: RELATED SUBJECTS DEPARTMENT, VOCATIONAL SUBJECTS DEPARTMENT, HEALTH SERVICES, FACILITATIVE STAFF, LIBRARY SERVICES, SPECIAL SERVICES. Do NOT include any note, disclaimer, or explanation about names being placeholders or not provided — just output the formatted list as-is, ready for the admin to fill in real names.\",\n" .
             "  \"secretary_message\": \"exactly 3 paragraphs, max 2 sentences each, under 120 words total, congratulatory message from the DepEd Secretary\",\n" .
             "  \"principal_message\": \"exactly 3 paragraphs, max 2 sentences each, under 120 words total, congratulatory message from the School Principal\",\n" .
@@ -988,6 +1024,13 @@ class YearbookGeneratorController extends Controller
     private function fallbackContent(string $year, string $strand, int $total): array
     {
         return [
+            'foreword'          => "Welcome to the NAVS Batch {$year} Yearbook. This yearbook is a testament to the hard work and dedication of our {$total} graduates from the {$strand} strand. We are proud of their accomplishments and wish them the best in all their future endeavors.",
+            'batch_summary'     => "The Batch {$year} graduates of the {$strand} strand have shown exceptional commitment to their studies and personal growth throughout their time at NAVS.",
+            'batch_theme'       => "Excellence Today, Leaders Tomorrow",
+            'class_will'        => "We, the graduates of Batch {$year}, do hereby leave our spirit of excellence, camaraderie, and dedication to the students who follow in our footsteps.",
+            'farewell'          => "As we close this chapter, we carry with us the lessons learned, friendships made, and memories cherished at NAVS. Onward and upward, Class of {$year}!",
+            'dedication'        => "This yearbook is dedicated to the faculty, staff, parents, and friends who supported the Batch {$year} graduates throughout their journey at NAVS.",
+            'closing_message'   => "Congratulations, Batch {$year}! May your future be as bright as the promise you carry within you.",
             'faculty_list'      => "RELATED SUBJECTS DEPARTMENT\n\n[Name]  —  Principal III\n[Name]  —  Head Teacher\n[Name]  —  Administrative Officer\n[Name]  —  MT-I\n[Name]  —  MT-I\n[Name]  —  T-III\n\nVOCATIONAL SUBJECTS DEPARTMENT\n\n[Name]  —  MT-I\n[Name]  —  MT-I\n[Name]  —  T-III\n[Name]  —  T-III\n[Name]  —  T-II\n[Name]  —  T-II\n\nHEALTH SERVICES\n\n[Name]  —  Dentist I\n[Name]  —  Nurse I\n\nFACILITATIVE STAFF\n\n[Name]  —  Admin Officer II\n[Name]  —  Admin Aide III\n[Name]  —  Admin Aide III\n[Name]  —  Bookkeeper\n\nLIBRARY SERVICES\n\n[Name]  —  Special Librarian II\n\nSPECIAL SERVICES\n\n[Name]  —  Utility Worker II\n[Name]  —  Security Guard II",
             'secretary_message' => "Congratulations to the graduates of Batch {$year}! Your achievement is a testament to your hard work, dedication, and perseverance.\n\nAs you step forward, carry with you the values and lessons learned at NAVS. The Department of Education is proud of each and every one of you.\n\nMay you continue to grow, serve, and make a difference in your communities and our nation.",
             'principal_message' => "To the Class of {$year}, congratulations on reaching this significant milestone! Your journey at NAVS has shaped you into the individuals you are today.\n\nWe are proud of your achievements and the character you have shown throughout your years here. Remember that NAVS will always be your home.\n\nGo forth with confidence, and may you always strive for excellence in everything you do.",
