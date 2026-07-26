@@ -262,11 +262,14 @@
       <div class="ybw-tab-group">
         <div class="ybw-tab-group-label"><i class="fa fa-wand-magic-sparkles"></i> AI-Written Messages</div>
         <div class="ybw-section-tabs">
-          <button class="ybw-tab active" data-type="secretary_message" onclick="selectSection(this)"><i class="fa fa-landmark"></i> Secretary's Message</button>
+          <button class="ybw-tab active" data-type="foreword"          onclick="selectSection(this)"><i class="fa fa-book-open"></i> Foreword</button>
+          <button class="ybw-tab"        data-type="dedication"        onclick="selectSection(this)"><i class="fa fa-heart-circle-check"></i> Dedication</button>
+          <button class="ybw-tab"        data-type="secretary_message" onclick="selectSection(this)"><i class="fa fa-landmark"></i> Secretary's Message</button>
           <button class="ybw-tab"        data-type="principal_message" onclick="selectSection(this)"><i class="fa fa-user-tie"></i> Principal's Message</button>
           <button class="ybw-tab"        data-type="mayor_message"     onclick="selectSection(this)"><i class="fa fa-building-columns"></i> Mayor's Message</button>
           <button class="ybw-tab"        data-type="adviser_message"   onclick="selectSection(this)"><i class="fa fa-person-chalkboard"></i> Class Adviser's Message</button>
           <button class="ybw-tab"        data-type="cover_story"       onclick="selectSection(this)"><i class="fa fa-scroll"></i> Cover Story</button>
+          <button class="ybw-tab"        data-type="class_will"        onclick="selectSection(this)"><i class="fa fa-scroll"></i> Class Will</button>
           <button class="ybw-tab"        data-type="faculty_list"      onclick="selectSection(this)"><i class="fa fa-chalkboard-user"></i> Faculty List</button>
         </div>
       </div>
@@ -292,8 +295,8 @@
     <div class="ybw-content-area">
       <div class="ybw-content-toolbar">
         <div>
-          <div class="ybw-content-section-title" id="contentSectionTitle">Secretary's Message</div>
-          <div class="ybw-content-section-sub" id="contentSectionSub">Congratulatory message from the DepEd Secretary</div>
+          <div class="ybw-content-section-title" id="contentSectionTitle">Foreword</div>
+          <div class="ybw-content-section-sub" id="contentSectionSub">Opening message for the yearbook</div>
         </div>
         <div style="display:flex;gap:8px;">
           <button class="ybw-btn ybw-btn-outline ybw-btn-sm" id="regenBtn" onclick="generateSection(true)">

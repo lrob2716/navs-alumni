@@ -11,24 +11,30 @@ if (!window.__YBW_INIT__) {
   window.__BULK_URL       = () => window.__META('yb-bulk-photos-url') || '/yearbook/bulk-photos';
   window.__BATCH_URL      = () => window.__META('yb-alumni-batch-url')|| '/yearbook/alumni-for-batch';
   window.__MOTTO_URL      = () => window.__META('yb-save-motto-url')  || '/yearbook/save-motto';
-  window.__YBW_STATE__    = { currentStep:1, gradCount:0, bulkPhotos:{}, savedContent:{}, selectedType:'secretary_message' };
+  window.__YBW_STATE__    = { currentStep:1, gradCount:0, bulkPhotos:{}, savedContent:{}, selectedType:'foreword' };
   window.__TYPE_LABELS__  = {
+    foreword:          'Foreword',
+    dedication:        'Dedication',
     secretary_message: "Secretary's Message",
     principal_message: "Principal's Message",
     mayor_message:     "Mayor's Message",
     adviser_message:   "Class Adviser's Message",
     faculty_list:      'Faculty & Staff List',
     cover_story:       'Cover Story',
+    class_will:        'Class Will',
     staff:             'Staff Page',
     verses:            'Verses',
   };
   window.__TYPE_SUBS__ = {
+    foreword:          'Opening message for the yearbook',
+    dedication:        'Who this yearbook is dedicated to',
     secretary_message: "Congratulatory message from the DepEd Secretary",
     principal_message: "Congratulatory message from the School Principal",
     mayor_message:     "Congratulatory message from the Municipal Mayor",
     adviser_message:   "Congratulatory message from the Class Adviser",
     faculty_list:      'List of faculty and staff, grouped by department',
     cover_story:       "Reflective opening story for the yearbook",
+    class_will:        'A fun, collective class will/legacy message',
   };
   window.__MESSAGE_TYPES__ = ['secretary_message', 'principal_message', 'mayor_message', 'adviser_message'];
   window.__YBW_STATE__.savedMeta = {};
@@ -973,6 +979,12 @@ window.generateSection = async function (regen = false) {
     prompt = `Write a congratulatory message from the Class Adviser to the NAVS Batch ${year} graduates${strand !== 'All Strands' ? ' of the ' + strand + ' strand' : ''}.\nTone: ${toneMap[tone]||tone}\nRequirements:\n- Exactly 3 paragraphs\n- Each paragraph is 2 sentences maximum\n- Total must be under 120 words\n- Personal and warm\n- No name or signature\n- No placeholder text`;
   } else if (selectedType === 'cover_story') {
     prompt = `Write a "Cover Story" reflection for the NAVS Batch ${year} yearbook${strand !== 'All Strands' ? ' (' + strand + ' strand)' : ''}.\nTone: ${toneMap[tone]||tone}\nRequirements:\n- 1 to 2 short paragraphs, under 130 words total\n- Reflective theme about education, perseverance, and graduation\n- Speaks to the graduates' journey and their Alma Mater\n- No title heading, no name, no placeholder text\n- Complete paragraphs`;
+  } else if (selectedType === 'foreword') {
+    prompt = `Write the "Foreword" opening page for the NAVS Batch ${year} yearbook${strand !== 'All Strands' ? ' (' + strand + ' strand)' : ''}.\nTone: ${toneMap[tone]||tone}\nRequirements:\n- 2 to 3 paragraphs, under 180 words total\n- Introduces the yearbook and welcomes the reader\n- Reflects on the graduates' time at NAVS\n- No title heading, no name or signature, no placeholder text\n- Complete paragraphs`;
+  } else if (selectedType === 'dedication') {
+    prompt = `Write a short "Dedication" page for the NAVS Batch ${year} yearbook${strand !== 'All Strands' ? ' (' + strand + ' strand)' : ''}.\nTone: ${toneMap[tone]||tone}\nRequirements:\n- 1 short paragraph, under 80 words\n- Dedicates the yearbook to the faculty, staff, parents, and friends who supported the graduates\n- Heartfelt and sincere\n- No title heading, no name or signature, no placeholder text`;
+  } else if (selectedType === 'class_will') {
+    prompt = `Write a fun, collective "Class Will" for the NAVS Batch ${year} graduates${strand !== 'All Strands' ? ' of the ' + strand + ' strand' : ''}, in the classic yearbook "last will and testament" style.\nTone: ${toneMap[tone]||tone}\nRequirements:\n- 2 to 3 paragraphs, under 160 words total\n- Playful and lighthearted, written as "We, the graduating class of ${year}, being of sound mind..."\n- Leaves behind traits like camaraderie, school spirit, and lessons learned to future students\n- No title heading, no name or signature, no placeholder text\n- Complete paragraphs`;
   } else {
     prompt = `Generate a ${label} for the NAVS Yearbook.\nBatch Year: ${year}\nStrand: ${strand}\nTone: ${toneMap[tone]||tone}\nRequirements:\n- Specific to NAVS\n- Appropriate length for printed yearbook\n- No placeholder text\n- Complete paragraphs`;
   }

@@ -949,13 +949,6 @@ class YearbookGeneratorController extends Controller
             "Graduates:\n{$graduates}\n\n" .
             "Return ONLY a JSON object (no markdown, no extra text):\n" .
             "{\n" .
-            "  \"foreword\": \"2-3 paragraph foreword\",\n" .
-            "  \"batch_summary\": \"summary of the batch\",\n" .
-            "  \"batch_theme\": \"short inspiring motto\",\n" .
-            "  \"class_will\": \"fun collective class will\",\n" .
-            "  \"farewell\": \"short farewell message\",\n" .
-            "  \"dedication\": \"dedication paragraph\",\n" .
-            "  \"closing_message\": \"closing message\",\n" .
             "  \"faculty_list\": \"Format EXACTLY like this, with real department section headers in ALL CAPS followed by a blank line then one placeholder name per line as '[Name]  —  Subject/Role'. Cover these departments in this order: RELATED SUBJECTS DEPARTMENT, VOCATIONAL SUBJECTS DEPARTMENT, HEALTH SERVICES, FACILITATIVE STAFF, LIBRARY SERVICES, SPECIAL SERVICES. Do NOT include any note, disclaimer, or explanation about names being placeholders or not provided — just output the formatted list as-is, ready for the admin to fill in real names.\",\n" .
             "  \"secretary_message\": \"exactly 3 paragraphs, max 2 sentences each, under 120 words total, congratulatory message from the DepEd Secretary\",\n" .
             "  \"principal_message\": \"exactly 3 paragraphs, max 2 sentences each, under 120 words total, congratulatory message from the School Principal\",\n" .
@@ -995,13 +988,6 @@ class YearbookGeneratorController extends Controller
     private function fallbackContent(string $year, string $strand, int $total): array
     {
         return [
-            'foreword'          => "Welcome to the NAVS Batch {$year} Yearbook. This yearbook is a testament to the hard work and dedication of our {$total} graduates from the {$strand} strand. We are proud of their accomplishments and wish them the best in all their future endeavors.",
-            'batch_summary'     => "The Batch {$year} graduates of the {$strand} strand have shown exceptional commitment to their studies and personal growth throughout their time at NAVS.",
-            'batch_theme'       => "Excellence Today, Leaders Tomorrow",
-            'class_will'        => "We, the graduates of Batch {$year}, do hereby leave our spirit of excellence, camaraderie, and dedication to the students who follow in our footsteps.",
-            'farewell'          => "As we close this chapter, we carry with us the lessons learned, friendships made, and memories cherished at NAVS. Onward and upward, Class of {$year}!",
-            'dedication'        => "This yearbook is dedicated to the faculty, staff, parents, and friends who supported the Batch {$year} graduates throughout their journey at NAVS.",
-            'closing_message'   => "Congratulations, Batch {$year}! May your future be as bright as the promise you carry within you.",
             'faculty_list'      => "RELATED SUBJECTS DEPARTMENT\n\n[Name]  —  Principal III\n[Name]  —  Head Teacher\n[Name]  —  Administrative Officer\n[Name]  —  MT-I\n[Name]  —  MT-I\n[Name]  —  T-III\n\nVOCATIONAL SUBJECTS DEPARTMENT\n\n[Name]  —  MT-I\n[Name]  —  MT-I\n[Name]  —  T-III\n[Name]  —  T-III\n[Name]  —  T-II\n[Name]  —  T-II\n\nHEALTH SERVICES\n\n[Name]  —  Dentist I\n[Name]  —  Nurse I\n\nFACILITATIVE STAFF\n\n[Name]  —  Admin Officer II\n[Name]  —  Admin Aide III\n[Name]  —  Admin Aide III\n[Name]  —  Bookkeeper\n\nLIBRARY SERVICES\n\n[Name]  —  Special Librarian II\n\nSPECIAL SERVICES\n\n[Name]  —  Utility Worker II\n[Name]  —  Security Guard II",
             'secretary_message' => "Congratulations to the graduates of Batch {$year}! Your achievement is a testament to your hard work, dedication, and perseverance.\n\nAs you step forward, carry with you the values and lessons learned at NAVS. The Department of Education is proud of each and every one of you.\n\nMay you continue to grow, serve, and make a difference in your communities and our nation.",
             'principal_message' => "To the Class of {$year}, congratulations on reaching this significant milestone! Your journey at NAVS has shaped you into the individuals you are today.\n\nWe are proud of your achievements and the character you have shown throughout your years here. Remember that NAVS will always be your home.\n\nGo forth with confidence, and may you always strive for excellence in everything you do.",

@@ -140,6 +140,28 @@
   </div>
 </div>
 
+{{-- Foreword (optional — only renders if generated/written in Step 3) --}}
+@php $forewordText = trim($aiContent['foreword'] ?? ''); @endphp
+@if($forewordText !== '')
+<div class="page foreword-page {{ $pageClass }}">
+  <table class="foreword-frame"><tr><td class="foreword-frame-cell">
+    <div class="foreword-title">Foreword</div>
+    <div class="foreword-text">{{ $forewordText }}</div>
+  </td></tr></table>
+</div>
+@endif
+
+{{-- Dedication (optional — only renders if generated/written in Step 3) --}}
+@php $dedicationText = trim($aiContent['dedication'] ?? ''); @endphp
+@if($dedicationText !== '')
+<div class="page dedication-page {{ $pageClass }}">
+  <table class="dedication-frame"><tr><td class="dedication-frame-cell">
+    <div class="dedication-title">Dedication</div>
+    <div class="dedication-text">{{ $dedicationText }}</div>
+  </td></tr></table>
+</div>
+@endif
+
 {{-- Vision / Mission / Core Values --}}
 <div class="page vm-page {{ $pageClass }}">
   @if($vmBgImage)
@@ -892,6 +914,17 @@
       </td>
     </tr>
   </table>
+  </td></tr></table>
+</div>
+@endif
+
+{{-- Class Will (optional — only renders if generated/written in Step 3) --}}
+@php $classWillText = trim($aiContent['class_will'] ?? ''); @endphp
+@if($classWillText !== '')
+<div class="page classwill-page {{ $pageClass }}">
+  <table class="classwill-frame"><tr><td class="classwill-frame-cell">
+    <div class="classwill-title">Class Will</div>
+    <div class="classwill-text">{{ $classWillText }}</div>
   </td></tr></table>
 </div>
 @endif
