@@ -22,6 +22,14 @@ if (!window.__YBW_INIT__) {
     staff:             'Staff Page',
     verses:            'Verses',
   };
+  window.__TYPE_SUBS__ = {
+    secretary_message: "Congratulatory message from the DepEd Secretary",
+    principal_message: "Congratulatory message from the School Principal",
+    mayor_message:     "Congratulatory message from the Municipal Mayor",
+    adviser_message:   "Congratulatory message from the Class Adviser",
+    faculty_list:      'List of faculty and staff, grouped by department',
+    cover_story:       "Reflective opening story for the yearbook",
+  };
   window.__MESSAGE_TYPES__ = ['secretary_message', 'principal_message', 'mayor_message', 'adviser_message'];
   window.__YBW_STATE__.savedMeta = {};
 }
@@ -62,6 +70,7 @@ const VERSES_SAVE_URL = () => window.__META('yb-verses-save-url') || '/yearbook/
 // Master sections grouped by strand, e.g. { ABM: ['Biotic','Abiotic'], ... }
 window.__YBW_MASTER_SECTIONS__ = window.__YBW_MASTER_SECTIONS__ || {};
 const TYPE_LABELS    = window.__TYPE_LABELS__;
+const TYPE_SUBS      = window.__TYPE_SUBS__;
 const MESSAGE_TYPES  = window.__MESSAGE_TYPES__;
 
 let currentStep    = window.__YBW_STATE__.currentStep;
@@ -595,8 +604,10 @@ window.selectSection = function (btn) {
     if (status)   status.textContent = '';
   }
 
-  const label = document.getElementById('contentEditorLabel');
-  if (label) label.textContent = TYPE_LABELS[selectedType] || selectedType;
+  const titleEl = document.getElementById('contentSectionTitle');
+  const subEl   = document.getElementById('contentSectionSub');
+  if (titleEl) titleEl.textContent = TYPE_LABELS[selectedType] || selectedType;
+  if (subEl)   subEl.textContent   = TYPE_SUBS[selectedType] || 'Edit this section\u2019s text before building the PDF';
 };
 
 // ─── Commencement visual builder ──────────────────────────────────────────────

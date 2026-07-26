@@ -6,6 +6,7 @@
 @push('styles')
   <link rel="stylesheet" href="{{ asset('css/admin/yearbook.css') }}">
   <link rel="stylesheet" href="{{ asset('css/admin/yearbook-preview-modal.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/admin/yearbook-tab-groups.css') }}">
   <meta name="ai-chat-url"               content="{{ route('admin.ai.chat') }}">
   <meta name="yb-preview-url"            content="{{ route('yearbook.preview') }}">
   <meta name="yb-generate-url"           content="{{ route('yearbook.generate') }}">
@@ -240,8 +241,8 @@
       <i class="fa fa-wand-magic-sparkles"></i>
     </div>
     <div>
-      <div class="ybw-panel-title">Step 3 — AI Yearbook Content</div>
-      <div class="ybw-panel-sub">Generate and edit each section of the yearbook before building the PDF</div>
+      <div class="ybw-panel-title">Step 3 — Content &amp; Pages</div>
+      <div class="ybw-panel-sub">Write AI messages, fill in the programme, and build custom pages before assembling the PDF</div>
     </div>
     <button class="ybw-btn ybw-btn-outline ybw-btn-sm" onclick="goToStep(2)">
       <i class="fa fa-arrow-left"></i> Back
@@ -257,27 +258,42 @@
       </div>
     </div>
 
-    <div class="ybw-section-tabs" id="sectionTabs">
-      <button class="ybw-tab active" data-type="secretary_message" onclick="selectSection(this)"><i class="fa fa-landmark"></i> Secretary's Message</button>
-      <button class="ybw-tab"        data-type="principal_message" onclick="selectSection(this)"><i class="fa fa-user-tie"></i> Principal's Message</button>
-      <button class="ybw-tab"        data-type="mayor_message"     onclick="selectSection(this)"><i class="fa fa-building-columns"></i> Mayor's Message</button>
-      <button class="ybw-tab"        data-type="adviser_message"   onclick="selectSection(this)"><i class="fa fa-person-chalkboard"></i> Class Adviser's Message</button>
-      <button class="ybw-tab"        data-type="commencement"      onclick="selectSection(this)"><i class="fa fa-graduation-cap"></i> Commencement</button>
-      <button class="ybw-tab"        data-type="honors"            onclick="selectSection(this)"><i class="fa fa-award"></i> Honor Students</button>
-      <button class="ybw-tab"        data-type="advisers"          onclick="selectSection(this)"><i class="fa fa-layer-group"></i> Sections</button>
-      <button class="ybw-tab"        data-type="words_heart"       onclick="selectSection(this)"><i class="fa fa-heart"></i> Words From The Heart</button>
-      <button class="ybw-tab"        data-type="cover_story"       onclick="selectSection(this)"><i class="fa fa-scroll"></i> Cover Story</button>
-      <button class="ybw-tab"        data-type="staff"             onclick="selectSection(this)"><i class="fa fa-users"></i> Staff</button>
-      <button class="ybw-tab"        data-type="verses"            onclick="selectSection(this)"><i class="fa fa-music"></i> Verses</button>
-      <button class="ybw-tab"        data-type="faculty_list"      onclick="selectSection(this)"><i class="fa fa-chalkboard-user"></i> Faculty List</button>
+    <div id="sectionTabs">
+      <div class="ybw-tab-group">
+        <div class="ybw-tab-group-label"><i class="fa fa-wand-magic-sparkles"></i> AI-Written Messages</div>
+        <div class="ybw-section-tabs">
+          <button class="ybw-tab active" data-type="secretary_message" onclick="selectSection(this)"><i class="fa fa-landmark"></i> Secretary's Message</button>
+          <button class="ybw-tab"        data-type="principal_message" onclick="selectSection(this)"><i class="fa fa-user-tie"></i> Principal's Message</button>
+          <button class="ybw-tab"        data-type="mayor_message"     onclick="selectSection(this)"><i class="fa fa-building-columns"></i> Mayor's Message</button>
+          <button class="ybw-tab"        data-type="adviser_message"   onclick="selectSection(this)"><i class="fa fa-person-chalkboard"></i> Class Adviser's Message</button>
+          <button class="ybw-tab"        data-type="cover_story"       onclick="selectSection(this)"><i class="fa fa-scroll"></i> Cover Story</button>
+          <button class="ybw-tab"        data-type="faculty_list"      onclick="selectSection(this)"><i class="fa fa-chalkboard-user"></i> Faculty List</button>
+        </div>
+      </div>
+      <div class="ybw-tab-group">
+        <div class="ybw-tab-group-label"><i class="fa fa-graduation-cap"></i> Programme &amp; Honors</div>
+        <div class="ybw-section-tabs">
+          <button class="ybw-tab" data-type="commencement" onclick="selectSection(this)"><i class="fa fa-graduation-cap"></i> Commencement</button>
+          <button class="ybw-tab" data-type="honors"       onclick="selectSection(this)"><i class="fa fa-award"></i> Honor Students</button>
+          <button class="ybw-tab" data-type="advisers"     onclick="selectSection(this)"><i class="fa fa-layer-group"></i> Sections &amp; Advisers</button>
+        </div>
+      </div>
+      <div class="ybw-tab-group">
+        <div class="ybw-tab-group-label"><i class="fa fa-images"></i> Custom Pages &amp; Photos</div>
+        <div class="ybw-section-tabs">
+          <button class="ybw-tab" data-type="words_heart" onclick="selectSection(this)"><i class="fa fa-heart"></i> Words From The Heart</button>
+          <button class="ybw-tab" data-type="staff"       onclick="selectSection(this)"><i class="fa fa-users"></i> Staff</button>
+          <button class="ybw-tab" data-type="verses"      onclick="selectSection(this)"><i class="fa fa-music"></i> Verses</button>
+        </div>
+      </div>
     </div>
 
     {{-- AI content editor (hidden when Commencement tab is active) --}}
     <div class="ybw-content-area">
       <div class="ybw-content-toolbar">
         <div>
-          <div class="ybw-content-section-title" id="contentSectionTitle">Foreword</div>
-          <div class="ybw-content-section-sub" id="contentSectionSub">Opening message for the yearbook</div>
+          <div class="ybw-content-section-title" id="contentSectionTitle">Secretary's Message</div>
+          <div class="ybw-content-section-sub" id="contentSectionSub">Congratulatory message from the DepEd Secretary</div>
         </div>
         <div style="display:flex;gap:8px;">
           <button class="ybw-btn ybw-btn-outline ybw-btn-sm" id="regenBtn" onclick="generateSection(true)">
