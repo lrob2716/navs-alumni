@@ -1189,12 +1189,14 @@ function hideBuildOverlay() {
 
 // ─── Generate & publish ───────────────────────────────────────────────────────
 // NOTE: by the time this runs, the PDF has already been assembled once for the
-// Preview modal — so this only re-fetches the AI content payload and saves it
-// to the library. No full-screen "Building Yearbook…" animation is needed here;
-// a small inline progress bar is enough to show the save is in progress.
+// Preview modal. We reuse the exact AI content that build used (cached in
+// window.__YBW_LAST_BUILD__) so the published PDF matches what was reviewed
+// word-for-word, instead of asking the AI to write it again from scratch.
+// A small inline progress bar is enough to show the save is in progress.
 window.generateAndSave = async function () {
-  const year   = getSelectedYear();
-  const strand = getSelectedStrand();
+  const year      = getSelectedYear();
+  const strand    = getSelectedStrand();
+  const paperSize = getSelectedPaperSize();
   if (!year) { showYbToast('Please select a batch year first.', 'error'); return; }
 
   const btn      = document.querySelector('[onclick="generateAndSave()"]');
@@ -1210,20 +1212,36 @@ window.generateAndSave = async function () {
   if (progFill)   progFill.style.width = '35%';
 
   try {
-    const payload = { batch_year: year, strand, paper_size: getSelectedPaperSize() };
-    if (Object.keys(savedContent).length) payload.ai_overrides = savedContent;
+    const cached = window.__YBW_LAST_BUILD__;
+    const cacheMatches = cached
+      && cached.batch_year === year
+      && (cached.strand || '') === (strand || '')
+      && cached.paper_size === paperSize;
 
-    const previewRes  = await fetch(PREVIEW_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF() }, body: JSON.stringify(payload) });
-    const previewData = await previewRes.json();
+    let aiContent;
 
-    if (previewData.error) {
-      if (progress) progress.style.display = 'none';
-      showYbToast(previewData.error, 'error');
-      return;
+    if (cacheMatches) {
+      // Fast path: reuse exactly what the admin just previewed. No extra AI call.
+      aiContent = cached.ai_content;
+      if (progFill) progFill.style.width = '70%';
+    } else {
+      // Fallback (e.g. cache missing/stale): resolve content the old way.
+      const payload = { batch_year: year, strand, paper_size: paperSize };
+      if (Object.keys(savedContent).length) payload.ai_overrides = savedContent;
+
+      const previewRes  = await fetch(PREVIEW_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF() }, body: JSON.stringify(payload) });
+      const previewData = await previewRes.json().catch(() => ({}));
+
+      if (!previewRes.ok || previewData.error) {
+        if (progress) progress.style.display = 'none';
+        showYbToast(previewData.error || 'Failed to prepare yearbook content.', 'error');
+        return;
+      }
+      aiContent = previewData.ai_content || {};
+      if (progFill) progFill.style.width = '70%';
     }
-    if (progFill) progFill.style.width = '70%';
 
-    const savePayload = { batch_year: year, strand: strand || '', ai_content: previewData.ai_content || {}, paper_size: getSelectedPaperSize() };
+    const savePayload = { batch_year: year, strand: strand || '', ai_content: aiContent, paper_size: paperSize };
     const saveRes  = await fetch(GENERATE_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF() }, body: JSON.stringify(savePayload) });
     const saveData = await saveRes.json();
     if (progFill) progFill.style.width = '100%';
@@ -1235,6 +1253,7 @@ window.generateAndSave = async function () {
       showYbToast('Yearbook published. Alumni can now download it.', 'success');
       addYearbookToLibrary({ ...saveData, batch_year: year });
       if (resultEl) { resultEl.style.marginTop = '12px'; resultEl.innerHTML = buildSuccessResult(saveData.download_url, saveData.message); }
+      window.__YBW_LAST_BUILD__ = null;
       closePreviewModal();
     }, 500);
   } catch (err) {
@@ -1350,9 +1369,17 @@ function updatePreviewBuildProgress(pct, activeStage) {
   });
 }
 
+// Cache of the exact AI content used for the most recent Build & Preview, so
+// that Publish (generateAndSave) reuses it instead of re-rolling the AI call.
+// Without this, the LLM (temperature 0.8) can return different wording on a
+// second call, so what gets published could read differently from what was
+// just reviewed in the preview.
+window.__YBW_LAST_BUILD__ = null;
+
 window.buildPreview = async function () {
-  const year   = getSelectedYear();
-  const strand = getSelectedStrand();
+  const year       = getSelectedYear();
+  const strand     = getSelectedStrand();
+  const paperSize  = getSelectedPaperSize();
   if (!year) { showYbToast('Please select a batch year first.', 'error'); return; }
 
   const modal       = document.getElementById('previewModal');
@@ -1374,6 +1401,10 @@ window.buildPreview = async function () {
   if (readyHint)     readyHint.style.display = 'none';
   if (buildingHint)  buildingHint.style.display = 'inline';
 
+  // Invalidate any previous build cache up front — if anything below fails,
+  // Publish must not reuse stale content from an earlier batch/strand.
+  window.__YBW_LAST_BUILD__ = null;
+
   renderPreviewBuildAnimation(year, strand);
   updatePreviewBuildProgress(0, 0);
 
@@ -1389,9 +1420,28 @@ window.buildPreview = async function () {
   }, 350);
 
   try {
-    const payload = { batch_year: year, strand, paper_size: getSelectedPaperSize() };
-    if (Object.keys(savedContent).length) payload.ai_overrides = savedContent;
-    const res = await fetch(PRINT_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF() }, body: JSON.stringify(payload) });
+    // Step 1: resolve the AI content ONCE (respecting any manual overrides the
+    // admin saved), so we know exactly what text is going into this build.
+    const previewPayload = { batch_year: year, strand, paper_size: paperSize };
+    if (Object.keys(savedContent).length) previewPayload.ai_overrides = savedContent;
+
+    const previewRes  = await fetch(PREVIEW_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF() }, body: JSON.stringify(previewPayload) });
+    const previewData = await previewRes.json().catch(() => ({}));
+
+    if (!previewRes.ok || previewData.error) {
+      clearInterval(ticker);
+      showYbToast(previewData.error || 'Failed to build preview.', 'error');
+      if (modal) modal.style.display = 'none';
+      return;
+    }
+
+    const resolvedAiContent = previewData.ai_content || {};
+
+    // Step 2: render the actual PDF, forcing it to use that exact same content
+    // (passed back in as overrides) rather than letting the server generate
+    // fresh AI text a second time.
+    const printPayload = { batch_year: year, strand, paper_size: paperSize, ai_overrides: resolvedAiContent };
+    const res = await fetch(PRINT_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF() }, body: JSON.stringify(printPayload) });
     clearInterval(ticker);
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
@@ -1403,6 +1453,15 @@ window.buildPreview = async function () {
     const blob = await res.blob();
     if (window.__YBW_PREVIEW_BLOB_URL__) URL.revokeObjectURL(window.__YBW_PREVIEW_BLOB_URL__);
     window.__YBW_PREVIEW_BLOB_URL__ = URL.createObjectURL(blob);
+
+    // Cache exactly what this build used so Publish can reuse it verbatim.
+    window.__YBW_LAST_BUILD__ = {
+      batch_year: year,
+      strand:     strand || '',
+      paper_size: paperSize,
+      ai_content: resolvedAiContent,
+    };
+
     if (frame) {
       frame.onload = () => {
         const loading = document.getElementById('previewLoading');

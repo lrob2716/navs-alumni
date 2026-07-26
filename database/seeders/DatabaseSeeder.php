@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(
             ['email' => 'admin@gmail.com'],
             [
-                'name'     => 'Admin User',
+                'name'     => 'Admin',
                 'password' => Hash::make('password'),
                 'role'     => 'admin',
                 'status'   => 'active',
