@@ -152,6 +152,9 @@ window.closeModal = function (e) {
   if (el) el.style.cssText = 'display:none;';
 };
 
-document.addEventListener('DOMContentLoaded', _strandInit);
-document.addEventListener('turbo:load',       _strandInit);
-document.addEventListener('turbo:render',     _strandInit);
+if (!window.__STRANDS_LOAD_BOUND__) {
+  window.__STRANDS_LOAD_BOUND__ = true;
+  document.addEventListener('DOMContentLoaded', _strandInit);
+  document.addEventListener('turbo:load',       _strandInit);
+  document.addEventListener('turbo:render',     _strandInit);
+}

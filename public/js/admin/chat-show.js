@@ -171,6 +171,7 @@ async function poll() {
   }
 }
 
-setInterval(poll, 3000);
+if (window.__CHAT_SHOW_POLL_INTERVAL__) clearInterval(window.__CHAT_SHOW_POLL_INTERVAL__);
+window.__CHAT_SHOW_POLL_INTERVAL__ = setInterval(poll, 3000);
 
 })();

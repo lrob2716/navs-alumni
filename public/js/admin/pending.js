@@ -1,4 +1,4 @@
-document.addEventListener('turbo:load', function () {
+function initPending() {
 
   const filterBtns = document.querySelectorAll('.pr-filter-btn');
   const rows = document.querySelectorAll('#pendingBody tr');
@@ -48,43 +48,6 @@ document.addEventListener('turbo:load', function () {
     if (this.value.trim()) applySearch(this.value.trim().toLowerCase());
   });
 
-  const overlay = document.getElementById('modalOverlay');
-
-  function openModal(id, name, email, date, status) {
-    document.getElementById('mId').textContent = '#' + id;
-    document.getElementById('mName').textContent = name;
-    document.getElementById('mEmail').textContent = email;
-    document.getElementById('mDate').textContent = date;
-    document.getElementById('mAvatar').textContent = name.charAt(0).toUpperCase();
-
-    const statusMap = {
-      pending: ['badge-pending', 'Pending'],
-      approved: ['badge-success', 'Approved'],
-      rejected: ['badge-rejected', 'Rejected'],
-    };
-    const [cls, label] = statusMap[status] || ['badge-pending', 'Pending'];
-    document.getElementById('mStatus').innerHTML =
-      `<span class="badge ${cls}">${label}</span>`;
-
-    const footer = document.getElementById('mFooter');
-    footer.innerHTML = status === 'pending'
-      ? `<button class="pr-btn pr-btn-reject" onclick="closeModal(null)"><i class="fa fa-xmark"></i> Close</button>
-         <button class="pr-btn pr-btn-approve" onclick="closeModal(null)"><i class="fa fa-check"></i> Approve</button>`
-      : `<button class="pr-btn pr-btn-view" style="color:var(--text);border-color:var(--border)" onclick="closeModal(null)">
-           <i class="fa fa-xmark"></i> Close
-         </button>`;
-
-    overlay.classList.add('open');
-  }
-
-  function closeModal(e) {
-    if (e === null || e.target === overlay) overlay.classList.remove('open');
-  }
-
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') overlay.classList.remove('open');
-  });
-
   document.querySelectorAll('#pendingBody tr').forEach((tr, i) => {
     tr.style.opacity = '0';
     tr.style.transform = 'translateX(-8px)';
@@ -95,4 +58,9 @@ document.addEventListener('turbo:load', function () {
     }, 380 + i * 80);
   });
 
-});
+}
+
+if (!window.__PENDING_LOAD_BOUND__) {
+  window.__PENDING_LOAD_BOUND__ = true;
+  document.addEventListener('turbo:load', initPending);
+}

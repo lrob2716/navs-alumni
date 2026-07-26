@@ -1,6 +1,9 @@
-document.addEventListener('DOMContentLoaded', initAdminPage);
-document.addEventListener('turbo:load',       initAdminPage);
-document.addEventListener('turbo:render',     initAdminPage);
+if (!window.__DASHBOARD_LISTENERS_BOUND__) {
+  window.__DASHBOARD_LISTENERS_BOUND__ = true;
+  document.addEventListener('DOMContentLoaded', initAdminPage);
+  document.addEventListener('turbo:load',       initAdminPage);
+  document.addEventListener('turbo:render',     initAdminPage);
+}
 
 function initAdminPage() {
   var themeIcon = document.getElementById('themeIcon');

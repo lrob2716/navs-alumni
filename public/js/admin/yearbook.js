@@ -1581,7 +1581,7 @@ window.onFileSelected = function (input) {
   if (fname)   fname.textContent = file.name;
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+function initYearbookMisc() {
   const zone = document.getElementById('uploadZone');
   if (zone) {
     zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag-over'); });
@@ -1594,7 +1594,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   document.getElementById('libraryModal')?.addEventListener('click', function (e) { if (e.target === this) closeLibrary(); });
   document.getElementById('previewModal')?.addEventListener('click', function (e) { if (e.target === this) closePreviewModal(); });
-});
+}
+
+if (!window.__YEARBOOK_MISC_LOAD_BOUND__) {
+  window.__YEARBOOK_MISC_LOAD_BOUND__ = true;
+  document.addEventListener('DOMContentLoaded', initYearbookMisc);
+  document.addEventListener('turbo:load',       initYearbookMisc);
+}
 
 async function loadHonorsPanel() {
   const year      = getSelectedYear();

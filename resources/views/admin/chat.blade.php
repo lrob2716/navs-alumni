@@ -60,7 +60,3 @@
 </div>
 
 @endsection
-
-@push('scripts')
-<script src="{{ asset('js/admin/chat.js') }}"></script>
-@endpush

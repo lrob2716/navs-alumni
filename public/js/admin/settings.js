@@ -91,6 +91,9 @@
   };
 
   function initSections(){ if (secEl()) sectionsLoad(); }
-  document.addEventListener('DOMContentLoaded', initSections);
-  document.addEventListener('turbo:load', initSections);
+  if (!window.__SETTINGS_LOAD_BOUND__) {
+    window.__SETTINGS_LOAD_BOUND__ = true;
+    document.addEventListener('DOMContentLoaded', initSections);
+    document.addEventListener('turbo:load', initSections);
+  }
 })();

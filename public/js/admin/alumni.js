@@ -32,9 +32,12 @@
     el.addEventListener('click', e => { if (e.target === el) hideOverlay(id); });
   });
 
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { hideOverlay('modalOverlay'); hideOverlay('viewOverlay'); }
-  });
+  if (!window.__ALUMNI_ESC_BOUND__) {
+    window.__ALUMNI_ESC_BOUND__ = true;
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { hideOverlay('modalOverlay'); hideOverlay('viewOverlay'); }
+    });
+  }
 
   const alumniForm = document.getElementById('alumniForm');
   const formMethod = document.getElementById('formMethod');

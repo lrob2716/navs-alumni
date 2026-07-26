@@ -1,19 +1,22 @@
 'use strict';
 
-document.addEventListener('click', function (e) {
-  if (e.target.closest('#openAddModal')) {
-    const annForm    = document.getElementById('annForm');
-    const formMethod = document.getElementById('formMethod');
-    if (!annForm) return;
-    annForm.reset();
-    document.getElementById('annId').value              = '';
-    document.getElementById('modalTitle').innerHTML     = '<i class="fa fa-bullhorn"></i> Add Announcement';
-    document.getElementById('saveBtnText').textContent  = 'Save Announcement';
-    formMethod.value  = 'POST';
-    annForm.action    = annForm.dataset.storeUrl || annForm.action;
-    showAnnOverlay();
-  }
-});
+if (!window.__ANNOUNCEMENTS_CLICK_BOUND__) {
+  window.__ANNOUNCEMENTS_CLICK_BOUND__ = true;
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('#openAddModal')) {
+      const annForm    = document.getElementById('annForm');
+      const formMethod = document.getElementById('formMethod');
+      if (!annForm) return;
+      annForm.reset();
+      document.getElementById('annId').value              = '';
+      document.getElementById('modalTitle').innerHTML     = '<i class="fa fa-bullhorn"></i> Add Announcement';
+      document.getElementById('saveBtnText').textContent  = 'Save Announcement';
+      formMethod.value  = 'POST';
+      annForm.action    = annForm.dataset.storeUrl || annForm.action;
+      showAnnOverlay();
+    }
+  });
+}
 
 function showAnnOverlay() {
   const overlay = document.getElementById('modalOverlay');
@@ -92,9 +95,12 @@ window.openEditModal = function (id, title, category, status, content) {
   showAnnOverlay();
 };
 
-document.addEventListener('DOMContentLoaded', initAnnouncements);
-document.addEventListener('turbo:load',       initAnnouncements);
-document.addEventListener('turbo:render',     initAnnouncements);
+if (!window.__ANNOUNCEMENTS_LOAD_BOUND__) {
+  window.__ANNOUNCEMENTS_LOAD_BOUND__ = true;
+  document.addEventListener('DOMContentLoaded', initAnnouncements);
+  document.addEventListener('turbo:load',       initAnnouncements);
+  document.addEventListener('turbo:render',     initAnnouncements);
+}
 
 function initAnnouncements() {
 

@@ -1,4 +1,4 @@
-document.addEventListener('turbo:load', function () {
+function initChatList() {
 
   let lastMsgId = 0;
   const messagesEl = document.getElementById('chatMessages');
@@ -74,6 +74,12 @@ document.addEventListener('turbo:load', function () {
     this.style.height = Math.min(this.scrollHeight, 120) + 'px';
   });
 
-  setInterval(poll, 3000);
+  if (window.__CHAT_POLL_INTERVAL__) clearInterval(window.__CHAT_POLL_INTERVAL__);
+  window.__CHAT_POLL_INTERVAL__ = setInterval(poll, 3000);
 
-});
+}
+
+if (!window.__CHAT_LIST_LOAD_BOUND__) {
+  window.__CHAT_LIST_LOAD_BOUND__ = true;
+  document.addEventListener('turbo:load', initChatList);
+}
