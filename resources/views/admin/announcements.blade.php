@@ -30,7 +30,7 @@
     </div>
   @endif
 
-  <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:28px;">
+  <div class="stats-grid" style="margin-bottom:28px;">
     <div class="stat-card" style="--delay:.05s;--card-top:linear-gradient(90deg,#9b1c1c,#c8960c);--card-orb:radial-gradient(circle,rgba(155,28,28,0.08),transparent 70%)">
       <div class="stat-top">
         <div class="stat-icon ic1"><i class="fa fa-bullhorn"></i></div>
