@@ -1190,4 +1190,38 @@ html.dark .panel-header {
     width: calc(100vw - 28px);
     right: 14px;
   }
+
+  .sidebar {
+    width: min(var(--sidebar-w), 85vw) !important;
+  }
+
+  .topbar {
+    padding: 0 12px !important;
+    gap: 8px !important;
+  }
+
+  .topbar-right { gap: 6px !important; }
+
+  .icon-btn {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 13px !important;
+  }
+
+  .user-pill {
+    padding: 4px 8px 4px 4px !important;
+    gap: 6px !important;
+  }
+
+  .user-role { display: none !important; }
+
+  .user-name {
+    max-width: 64px !important;
+    font-size: 12px !important;
+  }
+
+  .user-avatar {
+    width: 28px !important;
+    height: 28px !important;
+  }
 }
