@@ -116,7 +116,12 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 });
 
 Route::middleware(['auth', 'role:alumnus'])->prefix('alumnus')->name('alumnus.')->group(function () {
-    Route::get('/dashboard',              [AlumnusDashboardController::class, 'index'])           ->name('dashboard');
+    Route::get('/dashboard',     [AlumnusDashboardController::class, 'announcements'])->name('dashboard');
+    Route::get('/announcements', [AlumnusDashboardController::class, 'announcements'])->name('announcements');
+    Route::get('/yearbooks',     [AlumnusDashboardController::class, 'yearbooks'])    ->name('yearbooks');
+    Route::get('/profile',       [AlumnusDashboardController::class, 'profile'])      ->name('profile');
+    Route::get('/settings',      [AlumnusDashboardController::class, 'settings'])     ->name('settings');
+
     Route::put('/profile',                [AlumnusDashboardController::class, 'updateProfile'])   ->name('profile.update');
     Route::get('/sections',               [SectionController::class, 'forStrand'])               ->name('sections.list');
     Route::put('/password',               [AlumnusDashboardController::class, 'updatePassword'])  ->name('password.update');

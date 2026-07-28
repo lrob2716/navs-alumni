@@ -41,7 +41,7 @@ class AlumnusDashboardController extends Controller
         return $alumni;
     }
 
-    public function index()
+    public function announcements()
     {
         $alumni  = $this->ensureAlumni();
         $profile = AlumnusProfile::where('alumni_id', $alumni->id)->first();
@@ -54,6 +54,14 @@ class AlumnusDashboardController extends Controller
                 'category' => strtoupper($a->category),
                 'content'  => $a->content,
             ])->toArray();
+
+        return view('alumnus.announcements', compact('alumni', 'profile', 'announcements'));
+    }
+
+    public function yearbooks()
+    {
+        $alumni  = $this->ensureAlumni();
+        $profile = AlumnusProfile::where('alumni_id', $alumni->id)->first();
 
         $yearbooks = [];
         if ($alumni->year_graduated) {
@@ -79,6 +87,16 @@ class AlumnusDashboardController extends Controller
                 ->latest()->value('status');
         }
 
+        return view('alumnus.my-yearbooks', compact(
+            'alumni', 'profile', 'yearbooks', 'yearbookCount', 'yearbookJson', 'yearbookRequestStatus'
+        ));
+    }
+
+    public function profile()
+    {
+        $alumni  = $this->ensureAlumni();
+        $profile = AlumnusProfile::where('alumni_id', $alumni->id)->first();
+
         $checks = [
             'Basic Information'   => $profile && $profile->first_name && $profile->last_name,
             'Education Details'   => $alumni->strand && $alumni->year_graduated,
@@ -93,11 +111,17 @@ class AlumnusDashboardController extends Controller
         }
         $mySection = $alumni->section ?? '';
 
-        return view('alumnus.dashboard', compact(
-            'alumni', 'profile', 'announcements',
-            'yearbooks', 'yearbookCount', 'yearbookJson', 'checks',
-            'sectionsByStrand', 'mySection', 'yearbookRequestStatus'
+        return view('alumnus.profile', compact(
+            'alumni', 'profile', 'checks', 'sectionsByStrand', 'mySection'
         ));
+    }
+
+    public function settings()
+    {
+        $alumni  = $this->ensureAlumni();
+        $profile = AlumnusProfile::where('alumni_id', $alumni->id)->first();
+
+        return view('alumnus.settings', compact('alumni', 'profile'));
     }
 
     public function updateProfile(Request $request)
