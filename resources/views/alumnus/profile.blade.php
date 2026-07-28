@@ -143,7 +143,7 @@
               <div class="al-form-grid-2">
                 <div class="al-fg">
                   <label class="al-label" for="dob">Date of Birth</label>
-                  <input type="date" name="date_of_birth" id="dob" class="al-input" autocomplete="bday"
+                  <input type="date" name="date_of_birth" id="dob" class="al-input" autocomplete="off"
                     value="{{ old('date_of_birth', $profile?->date_of_birth ?? '') }}"/>
                 </div>
                 <div class="al-fg">
