@@ -329,25 +329,25 @@
               <div class="al-form-card-body">
                 <div class="al-form-grid-2">
                   <div class="al-fg">
-                    <label class="al-label">First Name</label>
-                    <input type="text" name="first_name" class="al-input"
+                    <label class="al-label" for="firstName">First Name</label>
+                    <input type="text" name="first_name" id="firstName" class="al-input" autocomplete="given-name"
                       value="{{ old('first_name', $profile?->first_name ?? '') }}" placeholder="First name"/>
                   </div>
                   <div class="al-fg">
-                    <label class="al-label">Last Name</label>
-                    <input type="text" name="last_name" class="al-input"
+                    <label class="al-label" for="lastName">Last Name</label>
+                    <input type="text" name="last_name" id="lastName" class="al-input" autocomplete="family-name"
                       value="{{ old('last_name', $profile?->last_name ?? '') }}" placeholder="Last name"/>
                   </div>
                 </div>
                 <div class="al-form-grid-2">
                   <div class="al-fg">
-                    <label class="al-label">Date of Birth</label>
-                    <input type="date" name="date_of_birth" class="al-input"
+                    <label class="al-label" for="dob">Date of Birth</label>
+                    <input type="date" name="date_of_birth" id="dob" class="al-input" autocomplete="bday"
                       value="{{ old('date_of_birth', $profile?->date_of_birth ?? '') }}"/>
                   </div>
                   <div class="al-fg">
-                    <label class="al-label">Gender</label>
-                    <select name="gender" class="al-input">
+                    <label class="al-label" for="gender">Gender</label>
+                    <select name="gender" id="gender" class="al-input">
                       @foreach(['Male','Female','Other'] as $g)
                         <option value="{{ $g }}" {{ ($profile?->gender ?? '') === $g ? 'selected' : '' }}>{{ $g }}</option>
                       @endforeach
@@ -372,26 +372,26 @@
 
                 <div class="al-form-grid-3">
                   <div class="al-fg">
-                    <label class="al-label">Strand</label>
-                    <input type="text" class="al-input" value="{{ $alumni->strand ?? '—' }}" readonly
+                    <label class="al-label" for="strandDisplay">Strand</label>
+                    <input type="text" id="strandDisplay" class="al-input" value="{{ $alumni->strand ?? '—' }}" readonly autocomplete="off"
                            style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                   </div>
                   <div class="al-fg">
-                    <label class="al-label">Year Graduated</label>
-                    <input type="text" class="al-input" value="{{ $alumni->year_graduated ?? '—' }}" readonly
+                    <label class="al-label" for="yearGradDisplay">Year Graduated</label>
+                    <input type="text" id="yearGradDisplay" class="al-input" value="{{ $alumni->year_graduated ?? '—' }}" readonly autocomplete="off"
                            style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                   </div>
                   <div class="al-fg">
-                    <label class="al-label">Student ID</label>
-                    <input type="text" class="al-input" value="{{ $alumni->student_id ?? '—' }}" readonly
+                    <label class="al-label" for="studentIdDisplay">Student ID</label>
+                    <input type="text" id="studentIdDisplay" class="al-input" value="{{ $alumni->student_id ?? '—' }}" readonly autocomplete="off"
                            style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                   </div>
                 </div>
 
                 <div class="al-form-grid-3" style="margin-top:14px;">
                   <div class="al-fg">
-                    <label class="al-label">Section</label>
-                    <select name="section" class="al-input">
+                    <label class="al-label" for="section">Section</label>
+                    <select name="section" id="section" class="al-input">
                       <option value="">— Select section —</option>
                       @foreach(($sectionsByStrand[$alumni->strand] ?? []) as $sec)
                         <option value="{{ $sec }}" {{ ($mySection ?? '') === $sec ? 'selected' : '' }}>{{ $sec }}</option>
@@ -420,25 +420,25 @@
               </div>
               <div class="al-form-card-body">
                 <div class="al-fg">
-                  <label class="al-label">Email Address</label>
-                  <input type="email" class="al-input" value="{{ $alumni->email ?? '—' }}" readonly
+                  <label class="al-label" for="emailDisplay">Email Address</label>
+                  <input type="email" id="emailDisplay" class="al-input" value="{{ $alumni->email ?? '—' }}" readonly autocomplete="off"
                          style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                 </div>
                 <div class="al-form-grid-2">
                   <div class="al-fg">
-                    <label class="al-label">Mobile Number</label>
-                    <input type="text" name="mobile" class="al-input"
+                    <label class="al-label" for="mobile">Mobile Number</label>
+                    <input type="text" name="mobile" id="mobile" class="al-input" autocomplete="tel"
                       value="{{ old('mobile', $profile?->mobile ?? '') }}" placeholder="09xxxxxxxxx"/>
                   </div>
                   <div class="al-fg">
-                    <label class="al-label">Secondary Mobile</label>
-                    <input type="text" name="mobile2" class="al-input"
+                    <label class="al-label" for="mobile2">Secondary Mobile</label>
+                    <input type="text" name="mobile2" id="mobile2" class="al-input" autocomplete="tel"
                       value="{{ old('mobile2', $profile?->mobile2 ?? '') }}" placeholder="Optional"/>
                   </div>
                 </div>
                 <div class="al-fg">
-                  <label class="al-label">Current Address</label>
-                  <input type="text" name="address" class="al-input"
+                  <label class="al-label" for="address">Current Address</label>
+                  <input type="text" name="address" id="address" class="al-input" autocomplete="street-address"
                     value="{{ old('address', $profile?->address ?? '') }}" placeholder="Street, Barangay, City"/>
                 </div>
               </div>
@@ -454,8 +454,8 @@
               </div>
               <div class="al-form-card-body">
                 <div class="al-fg">
-                  <label class="al-label">Employment Status</label>
-                  <select name="employment_status" class="al-input">
+                  <label class="al-label" for="employmentStatus">Employment Status</label>
+                  <select name="employment_status" id="employmentStatus" class="al-input">
                     @foreach(['Employed','Self-Employed','Unemployed','Student','Freelancer'] as $es)
                       <option value="{{ $es }}" {{ ($profile?->employment_status ?? '') === $es ? 'selected' : '' }}>{{ $es }}</option>
                     @endforeach
@@ -463,13 +463,13 @@
                 </div>
                 <div class="al-form-grid-2">
                   <div class="al-fg">
-                    <label class="al-label">Company / School</label>
-                    <input type="text" name="company" class="al-input"
+                    <label class="al-label" for="company">Company / School</label>
+                    <input type="text" name="company" id="company" class="al-input" autocomplete="organization"
                       value="{{ old('company', $profile?->company ?? '') }}" placeholder="Company name"/>
                   </div>
                   <div class="al-fg">
-                    <label class="al-label">Position / Course</label>
-                    <input type="text" name="position" class="al-input"
+                    <label class="al-label" for="position">Position / Course</label>
+                    <input type="text" name="position" id="position" class="al-input" autocomplete="off"
                       value="{{ old('position', $profile?->position ?? '') }}" placeholder="Job title or course"/>
                   </div>
                 </div>
@@ -502,16 +502,16 @@
           <form method="POST" action="{{ route('alumnus.password.update') }}">
             @csrf @method('PUT')
             <div class="al-fg">
-              <label class="al-label">Current Password</label>
-              <input type="password" name="current_password" class="al-input" placeholder="Enter current password"/>
+              <label class="al-label" for="currentPassword">Current Password</label>
+              <input type="password" name="current_password" id="currentPassword" class="al-input" autocomplete="current-password" placeholder="Enter current password"/>
             </div>
             <div class="al-fg">
-              <label class="al-label">New Password</label>
-              <input type="password" name="new_password" class="al-input" placeholder="Minimum 8 characters"/>
+              <label class="al-label" for="newPassword">New Password</label>
+              <input type="password" name="new_password" id="newPassword" class="al-input" autocomplete="new-password" placeholder="Minimum 8 characters"/>
             </div>
             <div class="al-fg">
-              <label class="al-label">Confirm New Password</label>
-              <input type="password" name="new_password_confirmation" class="al-input" placeholder="Re-enter new password"/>
+              <label class="al-label" for="newPasswordConfirm">Confirm New Password</label>
+              <input type="password" name="new_password_confirmation" id="newPasswordConfirm" class="al-input" autocomplete="new-password" placeholder="Re-enter new password"/>
             </div>
             <div class="al-form-actions">
               <button type="submit" class="al-btn-save"><i class="fa fa-lock"></i> Update Password</button>
@@ -586,7 +586,17 @@
     <i class="fa fa-lock"></i> This conversation has been closed by the admin.
   </div>
 
+  <div class="al-chat-attach-preview" id="alAttachPreview" style="display:none">
+    <i class="fa fa-paperclip"></i>
+    <span id="alAttachName"></span>
+    <button type="button" class="al-chat-attach-remove" id="alAttachRemove"><i class="fa fa-xmark"></i></button>
+  </div>
+
   <div class="al-chat-input-area" id="alChatInputArea">
+    <input type="file" id="alAttachInput" accept="image/*" style="display:none"/>
+    <button type="button" class="al-chat-attach-btn" id="alAttachBtn" title="Attach a photo" aria-label="Attach a photo">
+      <i class="fa fa-paperclip"></i>
+    </button>
     <textarea id="alChatInput" class="al-chat-textarea" rows="1"
       placeholder="Type a message here…"></textarea>
     <button class="al-chat-send-btn" id="alChatSend" aria-label="Send">

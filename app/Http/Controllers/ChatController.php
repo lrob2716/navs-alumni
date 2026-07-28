@@ -247,10 +247,12 @@ class ChatController extends Controller
             ->orderBy('created_at')
             ->get()
             ->map(fn($m) => [
-                'id'          => $m->id,
-                'body'        => $m->body,
-                'sender_role' => $m->sender_role,
-                'time'        => $m->created_at->format('h:i A'),
+                'id'              => $m->id,
+                'body'            => $m->body,
+                'sender_role'     => $m->sender_role,
+                'attachment_url'  => $m->attachment_path ? asset('storage/' . $m->attachment_path) : null,
+                'attachment_name' => $m->attachment_name,
+                'time'            => $m->created_at->format('h:i A'),
             ]);
 
         return response()->json([
@@ -261,8 +263,6 @@ class ChatController extends Controller
 
     public function alumnus_send(Request $request)
     {
-        $request->validate(['body' => 'required|string|max:5000']);
-
         $alumni = Auth::user()->alumni;
         if (!$alumni) return response()->json(['error' => 'No alumni record.'], 403);
 
@@ -274,6 +274,64 @@ class ChatController extends Controller
         if ($conversation->status === 'closed') {
             return response()->json(['error' => 'This conversation has been closed.'], 403);
         }
+
+        if ($request->hasFile('attachment')) {
+            $request->validate([
+                'body'       => 'nullable|string|max:5000',
+                'attachment' => 'file|image|max:10240',
+            ]);
+
+            $file = $request->file('attachment');
+            $path = $file->store('chat_attachments', 'public');
+            $caption = $request->input('body', '');
+
+            $userMessage = Message::create([
+                'conversation_id' => $conversation->id,
+                'sender_id'       => Auth::id(),
+                'sender_role'     => 'alumnus',
+                'body'            => $caption,
+                'attachment_path' => $path,
+                'attachment_name' => $file->getClientOriginalName(),
+                'is_read'         => false,
+            ]);
+
+            $conversation->update(['last_message_at' => now()]);
+
+            $aiPrompt = $caption !== ''
+                ? $caption . ' [Alumnus also attached a photo/file for the admin to review.]'
+                : '[Alumnus sent a photo/file attachment without a message.]';
+            $aiReply = $this->getAIReply($aiPrompt, $alumni, $conversation, false);
+
+            $aiMessage = Message::create([
+                'conversation_id' => $conversation->id,
+                'sender_id'       => 1,
+                'sender_role'     => 'admin',
+                'body'            => $aiReply,
+                'is_read'         => true,
+            ]);
+
+            $conversation->update(['last_message_at' => now()]);
+
+            return response()->json([
+                'user_message' => [
+                    'id'              => $userMessage->id,
+                    'body'            => $userMessage->body,
+                    'sender_role'     => 'alumnus',
+                    'time'            => $userMessage->created_at->format('h:i A'),
+                    'attachment_url'  => asset('storage/' . $path),
+                    'attachment_name' => $file->getClientOriginalName(),
+                ],
+                'ai_message' => [
+                    'id'          => $aiMessage->id,
+                    'body'        => $aiMessage->body,
+                    'sender_role' => 'admin',
+                    'time'        => $aiMessage->created_at->format('h:i A'),
+                ],
+                'yearbook_requested' => false,
+            ]);
+        }
+
+        $request->validate(['body' => 'required|string|max:5000']);
 
         $yearbookDetected = $this->detectYearbookRequest($request->body);
 
@@ -409,10 +467,12 @@ class ChatController extends Controller
             ->orderBy('created_at')
             ->get()
             ->map(fn($m) => [
-                'id'          => $m->id,
-                'body'        => $m->body,
-                'sender_role' => $m->sender_role,
-                'time'        => $m->created_at->format('h:i A'),
+                'id'              => $m->id,
+                'body'            => $m->body,
+                'sender_role'     => $m->sender_role,
+                'attachment_url'  => $m->attachment_path ? asset('storage/' . $m->attachment_path) : null,
+                'attachment_name' => $m->attachment_name,
+                'time'            => $m->created_at->format('h:i A'),
             ]);
 
         return response()->json($messages);

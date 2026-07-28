@@ -11,6 +11,8 @@ class Message extends Model
         'sender_id',
         'sender_role',
         'body',
+        'attachment_path',
+        'attachment_name',
         'is_read',
     ];
 
