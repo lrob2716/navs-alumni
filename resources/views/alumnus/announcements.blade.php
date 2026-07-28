@@ -94,3 +94,7 @@
   </main>
 
 @endsection
+
+@push('scripts')
+  <script src="{{ asset('js/alumnus/announcements.js') }}"></script>
+@endpush

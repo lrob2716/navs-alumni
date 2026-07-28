@@ -1,5 +1,15 @@
 'use strict';
 
-// The password-change form on this page is a plain POST with server-side
-// validation - no page-specific JS needed yet. Add show/hide-password toggles
-// or client-side confirmation-match checks here if that's wanted later.
+// Whole-page fade-in/out on navigation is handled globally by layout.js -
+// this just adds a small entrance transition for the password form card
+// itself, matching the same pattern used on the Announcements page.
+const settingsCard = document.querySelector('.al-form-card');
+if (settingsCard) {
+  settingsCard.style.opacity = '0';
+  settingsCard.style.transform = 'translateY(8px)';
+  settingsCard.style.transition = 'opacity .35s ease, transform .35s ease';
+  setTimeout(() => {
+    settingsCard.style.opacity = '1';
+    settingsCard.style.transform = 'none';
+  }, 80);
+}
