@@ -175,7 +175,11 @@ class ChatController extends Controller
         if (!$apiKey) {
             $fallback = $this->adminFallbackReply($request->message);
             AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
-            return response()->json(['reply' => $fallback, 'used_fallback' => true]);
+            return response()->json([
+                'reply' => $fallback,
+                'used_fallback' => true,
+                'debug' => ['reason' => 'GROQ_API_KEY is empty/not configured'],
+            ]);
         }
 
         $history = AdminAiMessage::where('user_id', Auth::id())
@@ -203,17 +207,31 @@ class ChatController extends Controller
                 $usedFallback = !$aiReply;
                 $reply      = $aiReply ?? $this->adminFallbackReply($request->message);
                 AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $reply]);
-                return response()->json(['reply' => $reply, 'used_fallback' => $usedFallback]);
+                return response()->json([
+                    'reply' => $reply,
+                    'used_fallback' => $usedFallback,
+                    'debug' => $usedFallback ? ['reason' => 'Groq responded 200 but choices.0.message.content was empty', 'raw' => $response->json()] : null,
+                ]);
             }
 
             Log::error('Admin AI HTTP error: ' . $response->status() . ' ' . $response->body());
+            $fallback = $this->adminFallbackReply($request->message);
+            AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
+            return response()->json([
+                'reply' => $fallback,
+                'used_fallback' => true,
+                'debug' => ['status' => $response->status(), 'body' => $response->body()],
+            ]);
         } catch (\Exception $e) {
             Log::error('Admin AI error: ' . $e->getMessage());
+            $fallback = $this->adminFallbackReply($request->message);
+            AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
+            return response()->json([
+                'reply' => $fallback,
+                'used_fallback' => true,
+                'debug' => ['exception' => $e->getMessage()],
+            ]);
         }
-
-        $fallback = $this->adminFallbackReply($request->message);
-        AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
-        return response()->json(['reply' => $fallback, 'used_fallback' => true]);
     }
 
     public function adminAiHistory()

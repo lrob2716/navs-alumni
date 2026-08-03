@@ -1019,7 +1019,8 @@ window.generateSection = async function (regen = false) {
     const text = data.reply || data.message || '';
 
     if (!text.trim() || data.used_fallback) {
-      showYbToast('Generation failed.', 'error');
+      console.error('[AI generation failed] debug info:', data.debug || 'no debug info returned');
+      showYbToast('Generation failed. Check browser console for details.', 'error');
       if (genBtn) genBtn.innerHTML = '<i class="fa fa-wand-magic-sparkles"></i> Generate with AI';
       return;
     }
