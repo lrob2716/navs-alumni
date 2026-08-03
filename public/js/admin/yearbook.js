@@ -1019,7 +1019,7 @@ window.generateSection = async function (regen = false) {
     const text = data.reply || data.message || '';
 
     if (!text.trim() || data.used_fallback) {
-      showYbToast('AI generation failed. Make sure the Groq API key is configured in Settings.', 'error');
+      showYbToast('Generation failed.', 'error');
       if (genBtn) genBtn.innerHTML = '<i class="fa fa-wand-magic-sparkles"></i> Generate with AI';
       return;
     }

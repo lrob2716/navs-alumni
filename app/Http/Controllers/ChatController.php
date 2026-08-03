@@ -189,7 +189,7 @@ class ChatController extends Controller
                 'Authorization' => 'Bearer ' . $apiKey,
                 'Content-Type'  => 'application/json',
             ])->timeout(20)->post('https://api.groq.com/openai/v1/chat/completions', [
-                'model'       => 'llama-3.3-70b-versatile',
+                'model'       => 'openai/gpt-oss-120b',
                 'max_tokens'  => 800,
                 'temperature' => 0.7,
                 'messages'    => array_merge(
@@ -651,7 +651,7 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
                 'Authorization' => 'Bearer ' . $apiKey,
                 'Content-Type'  => 'application/json',
             ])->timeout(15)->post('https://api.groq.com/openai/v1/chat/completions', [
-                'model'       => 'llama-3.3-70b-versatile',
+                'model'       => 'openai/gpt-oss-120b',
                 'max_tokens'  => 300,
                 'temperature' => 0.7,
                 'messages'    => array_merge(

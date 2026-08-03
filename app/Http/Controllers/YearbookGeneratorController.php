@@ -999,7 +999,7 @@ class YearbookGeneratorController extends Controller
                 'Authorization' => 'Bearer ' . $apiKey,
                 'Content-Type'  => 'application/json',
             ])->timeout(30)->post('https://api.groq.com/openai/v1/chat/completions', [
-                'model'       => 'llama-3.3-70b-versatile',
+                'model'       => 'openai/gpt-oss-120b',
                 'max_tokens'  => 1800,
                 'temperature' => 0.8,
                 'messages'    => [
