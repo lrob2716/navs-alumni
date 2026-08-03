@@ -297,7 +297,7 @@ function initLogin() {
 
 }
 
-if (!window.__LOGIN_LOAD_BOUND__) {
-  window.__LOGIN_LOAD_BOUND__ = true;
-  document.addEventListener('turbo:load', initLogin);
+if (!window.__LOGIN_INIT__) {
+  window.__LOGIN_INIT__ = true;
+  initLogin();
 }
