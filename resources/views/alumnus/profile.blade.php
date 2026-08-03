@@ -144,7 +144,7 @@
                 <div class="al-fg">
                   <label class="al-label" for="dob">Date of Birth</label>
                   <input type="date" name="date_of_birth" id="dob" class="al-input" autocomplete="off"
-                    value="{{ old('date_of_birth', $profile?->date_of_birth ?? '') }}"/>
+                    value="{{ old('date_of_birth', optional($alumni->birthdate)->format('Y-m-d') ?? '') }}"/>
                 </div>
                 <div class="al-fg">
                   <label class="al-label" for="gender">Gender</label>
@@ -153,6 +153,23 @@
                       <option value="{{ $g }}" {{ ($profile?->gender ?? '') === $g ? 'selected' : '' }}>{{ $g }}</option>
                     @endforeach
                   </select>
+                </div>
+              </div>
+              <div class="al-fg">
+                <label class="al-label" for="motto">Yearbook Quote</label>
+                <textarea name="motto" id="motto" class="al-input" rows="2" maxlength="200"
+                  placeholder="A quote or motto to appear next to your yearbook photo">{{ old('motto', $alumni->motto ?? '') }}</textarea>
+              </div>
+              <div class="al-form-grid-2">
+                <div class="al-fg">
+                  <label class="al-label" for="parentGuardian">Parent / Guardian</label>
+                  <input type="text" name="parent_guardian" id="parentGuardian" class="al-input" autocomplete="off"
+                    value="{{ old('parent_guardian', $alumni->parent_guardian ?? '') }}" placeholder="Parent or guardian's name"/>
+                </div>
+                <div class="al-fg">
+                  <label class="al-label" for="ambition">Ambition</label>
+                  <input type="text" name="ambition" id="ambition" class="al-input" autocomplete="off"
+                    value="{{ old('ambition', $alumni->ambition ?? '') }}" placeholder="Your dream career or goal"/>
                 </div>
               </div>
             </div>
@@ -171,7 +188,7 @@
               <input type="hidden" name="strand" value="{{ $alumni->strand }}"/>
               <input type="hidden" name="year_graduated" value="{{ $alumni->year_graduated }}"/>
 
-              <div class="al-form-grid-3">
+              <div class="al-form-grid-2">
                 <div class="al-fg">
                   <label class="al-label" for="strandDisplay">Strand</label>
                   <input type="text" id="strandDisplay" class="al-input" value="{{ $alumni->strand ?? '—' }}" readonly autocomplete="off"
@@ -180,11 +197,6 @@
                 <div class="al-fg">
                   <label class="al-label" for="yearGradDisplay">Year Graduated</label>
                   <input type="text" id="yearGradDisplay" class="al-input" value="{{ $alumni->year_graduated ?? '—' }}" readonly autocomplete="off"
-                         style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
-                </div>
-                <div class="al-fg">
-                  <label class="al-label" for="studentIdDisplay">Student ID</label>
-                  <input type="text" id="studentIdDisplay" class="al-input" value="{{ $alumni->student_id ?? '—' }}" readonly autocomplete="off"
                          style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                 </div>
               </div>
@@ -240,7 +252,7 @@
               <div class="al-fg">
                 <label class="al-label" for="address">Current Address</label>
                 <input type="text" name="address" id="address" class="al-input" autocomplete="street-address"
-                  value="{{ old('address', $profile?->address ?? '') }}" placeholder="Street, Barangay, City"/>
+                  value="{{ old('address', $alumni->address ?? $profile?->address ?? '') }}" placeholder="Street, Barangay, City"/>
               </div>
             </div>
           </div>

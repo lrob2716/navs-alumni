@@ -137,10 +137,13 @@ class AlumnusDashboardController extends Controller
             'section'           => 'nullable|string|max:80',
             'year_graduated'    => 'required|digits:4|integer|min:1990|max:2099',
             'student_id'        => 'nullable|string|max:50',
+            'motto'             => 'nullable|string|max:200',
+            'parent_guardian'   => 'nullable|string|max:255',
+            'ambition'          => 'nullable|string|max:255',
             'email'             => 'required|email|max:255',
             'mobile'            => 'nullable|string|max:30',
             'alt_number'        => 'nullable|string|max:30',
-            'address'           => 'nullable|string|max:500',
+            'address'           => 'nullable|string|max:255',
             'employment_status' => 'nullable|in:Employed,Self-employed,Unemployed,Student,Others',
             'company'           => 'nullable|string|max:255',
             'position'          => 'nullable|string|max:255',
@@ -149,11 +152,16 @@ class AlumnusDashboardController extends Controller
         ]);
 
         $alumni->update([
-            'name'           => trim($data['first_name'] . ' ' . $data['last_name']),
-            'email'          => $data['email'],
-            'strand'         => $data['strand'],
-            'section'        => $data['section'] ?? null,
-            'year_graduated' => $data['year_graduated'],
+            'name'            => trim($data['first_name'] . ' ' . $data['last_name']),
+            'email'           => $data['email'],
+            'strand'          => $data['strand'],
+            'section'         => $data['section'] ?? null,
+            'year_graduated'  => $data['year_graduated'],
+            'motto'           => $data['motto'] ?? null,
+            'birthdate'       => $data['date_of_birth'] ?? null,
+            'address'         => $data['address'] ?? null,
+            'parent_guardian' => $data['parent_guardian'] ?? null,
+            'ambition'        => $data['ambition'] ?? null,
         ]);
 
         $existing = AlumnusProfile::where('alumni_id', $alumni->id)->first();
