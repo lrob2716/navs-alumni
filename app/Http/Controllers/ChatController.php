@@ -173,7 +173,7 @@ class ChatController extends Controller
         ]);
 
         if (!$apiKey) {
-            $fallback = $this->adminFallbackReply($request->message, $totalAlumni, $pendingCount);
+            $fallback = $this->adminFallbackReply($request->message);
             AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
             return response()->json(['reply' => $fallback]);
         }
@@ -200,7 +200,7 @@ class ChatController extends Controller
 
             if ($response->successful()) {
                 $reply = $response->json('choices.0.message.content')
-                    ?? $this->adminFallbackReply($request->message, $totalAlumni, $pendingCount);
+                    ?? $this->adminFallbackReply($request->message);
                 AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $reply]);
                 return response()->json(['reply' => $reply]);
             }
@@ -208,7 +208,7 @@ class ChatController extends Controller
             Log::error('Admin AI error: ' . $e->getMessage());
         }
 
-        $fallback = $this->adminFallbackReply($request->message, $totalAlumni, $pendingCount);
+        $fallback = $this->adminFallbackReply($request->message);
         AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
         return response()->json(['reply' => $fallback]);
     }
@@ -671,14 +671,93 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         return $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
     }
 
-    private function adminFallbackReply(string $message, int $totalAlumni, int $pendingCount): string
+    private function adminFallbackReply(string $message): string
     {
         $m = mb_strtolower($message);
-        if (str_contains($m, 'alumni'))   return "There are currently {$totalAlumni} alumni in the system.";
-        if (str_contains($m, 'pending'))  return "There are {$pendingCount} pending yearbook requests awaiting review.";
-        if (str_contains($m, 'yearbook')) return "You can manage yearbooks from the Yearbook Files page. Generate PDFs or upload existing ones.";
-        if (str_contains($m, 'announce')) return "You can create and manage announcements from the Announcements page.";
-        return "I am your NAVS AI assistant. I can help with alumni stats, yearbook content, announcements, and more. What do you need?";
+
+        $wantsCount     = str_contains($m, 'how many') || str_contains($m, 'count') || str_contains($m, 'total') || str_contains($m, 'number of');
+        $mentionsReq    = str_contains($m, 'request');
+        $mentionsYB     = str_contains($m, 'yearbook') || str_contains($m, 'year book');
+        $mentionsAlum   = str_contains($m, 'alumni') || str_contains($m, 'alumnus') || str_contains($m, 'alumnae') || str_contains($m, 'graduate');
+        $mentionsPend   = str_contains($m, 'pending');
+        $mentionsApp    = str_contains($m, 'approved') || str_contains($m, 'approval');
+        $mentionsRej    = str_contains($m, 'rejected') || str_contains($m, 'denied') || str_contains($m, 'decline');
+        $mentionsAnn    = str_contains($m, 'announce');
+        $mentionsStrand = str_contains($m, 'strand');
+        $mentionsBatch  = str_contains($m, 'batch') || str_contains($m, 'graduating year') || str_contains($m, 'year graduated');
+        $mentionsMsg    = str_contains($m, 'message') || str_contains($m, 'conversation') || str_contains($m, 'chat');
+
+        $hasYBRequests = Schema::hasTable('yearbook_requests');
+        $totalYBReqs   = $hasYBRequests ? \App\Models\YearbookRequest::count() : 0;
+        $pendingCount  = $hasYBRequests ? \App\Models\YearbookRequest::where('status', 'pending')->count()  : 0;
+        $approvedCount = $hasYBRequests ? \App\Models\YearbookRequest::where('status', 'approved')->count() : 0;
+        $rejectedCount = $hasYBRequests ? \App\Models\YearbookRequest::where('status', 'rejected')->count() : 0;
+
+        if ($mentionsYB && $mentionsReq && ($wantsCount || $mentionsAlum)) {
+            return "A total of {$totalYBReqs} alumni have submitted a yearbook request — "
+                . "{$pendingCount} pending, {$approvedCount} approved, {$rejectedCount} rejected.";
+        }
+
+        if ($mentionsPend && $mentionsYB) {
+            $word = $pendingCount === 1 ? 'request is' : 'requests are';
+            return "There {$word} {$pendingCount} pending yearbook {$word} awaiting review.";
+        }
+
+        if ($mentionsApp && $mentionsYB) {
+            $word = $approvedCount === 1 ? 'request has' : 'requests have';
+            return "{$approvedCount} yearbook {$word} been approved so far.";
+        }
+
+        if ($mentionsRej && $mentionsYB) {
+            $word = $rejectedCount === 1 ? 'request has' : 'requests have';
+            return "{$rejectedCount} yearbook {$word} been rejected.";
+        }
+
+        if ($mentionsStrand && $wantsCount) {
+            $breakdown = \App\Models\Alumni::selectRaw('strand, count(*) as total')
+                ->groupBy('strand')->get()
+                ->map(fn($r) => "{$r->strand}: {$r->total}")->implode(', ');
+            return $breakdown !== '' ? "Alumni by strand — {$breakdown}." : "No strand data recorded yet.";
+        }
+
+        if ($mentionsBatch && $wantsCount) {
+            $breakdown = \App\Models\Alumni::selectRaw('year_graduated, count(*) as total')
+                ->groupBy('year_graduated')->orderByDesc('year_graduated')->take(5)->get()
+                ->map(fn($r) => "Batch {$r->year_graduated}: {$r->total}")->implode(', ');
+            return $breakdown !== '' ? "Recent batches — {$breakdown}." : "No batch data recorded yet.";
+        }
+
+        if ($mentionsAlum && $wantsCount) {
+            $total = \App\Models\Alumni::count();
+            return "There are currently {$total} alumni registered in the system.";
+        }
+
+        if ($mentionsPend) {
+            return "There are {$pendingCount} pending yearbook requests awaiting review.";
+        }
+
+        if ($mentionsYB) {
+            $totalYearbooks = Schema::hasTable('yearbooks') ? \App\Models\Yearbook::count() : 0;
+            $word = $totalYearbooks === 1 ? 'file' : 'files';
+            return "There are {$totalYearbooks} yearbook {$word} uploaded. You can manage them from the Yearbook Files page.";
+        }
+
+        if ($mentionsAnn) {
+            $total     = \App\Models\Announcement::count();
+            $published = \App\Models\Announcement::where('status', 'published')->count();
+            return "There are {$total} announcements total, {$published} of which are published.";
+        }
+
+        if ($mentionsMsg) {
+            $open   = Conversation::where('status', 'open')->count();
+            $closed = Conversation::where('status', 'closed')->count();
+            $word   = $open === 1 ? 'conversation' : 'conversations';
+            return "You have {$open} open {$word} and {$closed} closed. Check the Messages page to reply.";
+        }
+
+        $totalAlumni = \App\Models\Alumni::count();
+        return "I am your NAVS AI assistant. I can help with alumni statistics, yearbook requests, announcements, and messages. "
+            . "Right now there are {$totalAlumni} alumni and {$pendingCount} pending yearbook requests. What do you need?";
     }
 
     private function fallbackReply(string $message, $alumni, bool $yearbookDetected = false): string
