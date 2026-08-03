@@ -536,6 +536,13 @@ class ChatController extends Controller
         $rejectedCount = Schema::hasTable('yearbook_requests')
             ? \App\Models\YearbookRequest::where('status', 'rejected')->count() : 0;
 
+        $requestsByStrand = Schema::hasTable('yearbook_requests')
+            ? \App\Models\YearbookRequest::join('alumni', 'alumni.id', '=', 'yearbook_requests.alumni_id')
+                ->selectRaw('alumni.strand, count(*) as total')
+                ->groupBy('alumni.strand')->get()
+                ->map(fn($r) => "{$r->strand}: {$r->total}")->implode(', ')
+            : 'None';
+
         $totalYearbooks = Schema::hasTable('yearbooks') ? \App\Models\Yearbook::count() : 0;
         $yearbookList   = Schema::hasTable('yearbooks')
             ? \App\Models\Yearbook::orderByDesc('batch_year')->take(5)->get()
@@ -567,6 +574,7 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
 - 5 Most Recent Alumni: {$recentAlumni}
 - Active Strands ({$totalStrands}): {$strandList}
 - Yearbook Requests — Pending: {$pendingCount}, Approved: {$approvedCount}, Rejected: {$rejectedCount}
+- Yearbook Requests by Strand: {$requestsByStrand}
 - Yearbook Files ({$totalYearbooks}): {$yearbookList}
 - Announcements — Total: {$totalAnnouncements}, Published: {$publishedAnnouncements}
 - Recent Announcements: {$recentAnnouncements}
