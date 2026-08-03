@@ -578,7 +578,7 @@ window.selectSection = function (btn) {
   const isMsg    = MESSAGE_TYPES.includes(selectedType);
 
   if (savedContent[selectedType]) {
-    const bad = /navs ai assistant|i can help with alumni|what do you need/i;
+    const bad = /navs ai assistant|i can help with alumni|what do you need|alumni by strand|recent batches —|yearbook (file|files) uploaded|open conversation|announcements total/i;
     const val = savedContent[selectedType];
     if (bad.test(val)) {
       delete savedContent[selectedType];
@@ -991,7 +991,7 @@ window.generateSection = async function (regen = false) {
     const data = await res.json();
     const text = data.reply || data.message || '';
 
-    if (!text.trim() || /navs ai assistant|i can help with alumni|what do you need/i.test(text)) {
+    if (!text.trim() || data.used_fallback) {
       showYbToast('AI generation failed. Make sure the Groq API key is configured in Settings.', 'error');
       if (genBtn) genBtn.innerHTML = '<i class="fa fa-wand-magic-sparkles"></i> Generate with AI';
       return;

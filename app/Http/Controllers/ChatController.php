@@ -175,7 +175,7 @@ class ChatController extends Controller
         if (!$apiKey) {
             $fallback = $this->adminFallbackReply($request->message);
             AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
-            return response()->json(['reply' => $fallback]);
+            return response()->json(['reply' => $fallback, 'used_fallback' => true]);
         }
 
         $history = AdminAiMessage::where('user_id', Auth::id())
@@ -199,10 +199,11 @@ class ChatController extends Controller
             ]);
 
             if ($response->successful()) {
-                $reply = $response->json('choices.0.message.content')
-                    ?? $this->adminFallbackReply($request->message);
+                $aiReply    = $response->json('choices.0.message.content');
+                $usedFallback = !$aiReply;
+                $reply      = $aiReply ?? $this->adminFallbackReply($request->message);
                 AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $reply]);
-                return response()->json(['reply' => $reply]);
+                return response()->json(['reply' => $reply, 'used_fallback' => $usedFallback]);
             }
         } catch (\Exception $e) {
             Log::error('Admin AI error: ' . $e->getMessage());
@@ -210,7 +211,7 @@ class ChatController extends Controller
 
         $fallback = $this->adminFallbackReply($request->message);
         AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
-        return response()->json(['reply' => $fallback]);
+        return response()->json(['reply' => $fallback, 'used_fallback' => true]);
     }
 
     public function adminAiHistory()
