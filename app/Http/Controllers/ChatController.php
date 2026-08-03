@@ -205,6 +205,8 @@ class ChatController extends Controller
                 AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $reply]);
                 return response()->json(['reply' => $reply, 'used_fallback' => $usedFallback]);
             }
+
+            Log::error('Admin AI HTTP error: ' . $response->status() . ' ' . $response->body());
         } catch (\Exception $e) {
             Log::error('Admin AI error: ' . $e->getMessage());
         }
