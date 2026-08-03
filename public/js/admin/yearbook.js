@@ -85,18 +85,45 @@ let selectedType   = window.__YBW_STATE__.selectedType;
 // ─── Toast ────────────────────────────────────────────────────────────────────
 window.showYbToast = function (msg, type = 'info') {
   document.getElementById('ybToast')?.remove();
-  const t  = document.createElement('div');
-  t.id     = 'ybToast';
-  const bg = type === 'error' ? '#9b1c1c' : type === 'success' ? '#15803d' : '#1d4ed8';
-  const ic = type === 'error' ? 'circle-exclamation' : type === 'success' ? 'circle-check' : 'circle-info';
-  t.style.cssText = `position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
-    background:${bg};color:#fff;padding:11px 20px;border-radius:10px;font-size:13px;
-    font-weight:600;font-family:inherit;z-index:99999;display:flex;align-items:center;
-    gap:9px;box-shadow:0 6px 24px rgba(0,0,0,.22);max-width:420px;text-align:center;
-    animation:ybToastIn .25s ease;`;
-  t.innerHTML = `<i class="fa fa-${ic}"></i><span>${msg}</span>`;
-  document.head.insertAdjacentHTML('beforeend',
-    `<style>@keyframes ybToastIn{from{opacity:0;transform:translateX(-50%) translateY(12px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}</style>`);
+  const t = document.createElement('div');
+  t.id = 'ybToast';
+
+  const palette = {
+    error:   { accent: 'var(--primary, #9b1c1c)', icon: 'circle-exclamation', chip: 'rgba(155,28,28,.12)' },
+    success: { accent: 'var(--green, #1a5c2a)',    icon: 'circle-check',       chip: 'rgba(26,92,42,.12)' },
+    info:    { accent: 'var(--gold, #c8960c)',     icon: 'circle-info',       chip: 'rgba(200,150,12,.14)' },
+  };
+  const p = palette[type] || palette.info;
+
+  t.style.cssText = `
+    position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:12px;
+    background:var(--surface,#fff);color:var(--text,#12122a);
+    border:1px solid var(--border,rgba(0,0,0,.08));
+    border-left:4px solid ${p.accent};
+    border-radius:var(--radius,14px);
+    padding:13px 16px 13px 14px;
+    font-family:inherit;font-size:13.5px;font-weight:500;line-height:1.4;
+    box-shadow:var(--shadow-lg,0 16px 40px rgba(0,0,0,.16));
+    max-width:420px;z-index:99999;
+    animation:ybToastIn .28s cubic-bezier(.16,1,.3,1);
+  `;
+
+  t.innerHTML = `
+    <span style="flex-shrink:0;width:30px;height:30px;border-radius:9px;background:${p.chip};display:flex;align-items:center;justify-content:center;color:${p.accent};font-size:14px;">
+      <i class="fa fa-${p.icon}"></i>
+    </span>
+    <span style="flex:1;">${msg}</span>
+    <button type="button" aria-label="Dismiss" onclick="this.closest('#ybToast').remove()"
+      style="flex-shrink:0;background:none;border:none;color:var(--muted,#8888aa);cursor:pointer;font-size:12px;padding:4px;line-height:1;">
+      <i class="fa fa-xmark"></i>
+    </button>
+  `;
+
+  if (!document.getElementById('ybToastKeyframes')) {
+    document.head.insertAdjacentHTML('beforeend',
+      `<style id="ybToastKeyframes">@keyframes ybToastIn{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}</style>`);
+  }
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 4000);
 };
