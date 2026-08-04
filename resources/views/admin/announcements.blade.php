@@ -200,8 +200,8 @@
           </div>
         </div>
         <div class="pr-modal-footer">
-          <button type="button" class="pr-btn pr-btn-view"
-            style="color:var(--text)" onclick="closeModal(null)">
+          <button type="button" class="ann-btn ann-btn-cancel"
+            onclick="closeModal(null)">
             <i class="fa fa-xmark"></i> Cancel
           </button>
           <button type="submit" class="ann-btn ann-btn-save">

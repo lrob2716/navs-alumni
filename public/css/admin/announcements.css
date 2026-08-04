@@ -255,6 +255,19 @@
   box-shadow: 0 6px 22px rgba(155, 28, 28, .38);
 }
 
+.ann-btn-cancel {
+  background: var(--surface, #fff);
+  color: var(--muted);
+  border: 1.5px solid var(--border);
+  padding: 8px 18px;
+}
+
+.ann-btn-cancel:hover {
+  background: var(--surface2);
+  border-color: rgba(155, 28, 28, .30);
+  color: var(--primary);
+}
+
 .ann-form-group {
   display: flex;
   flex-direction: column;
