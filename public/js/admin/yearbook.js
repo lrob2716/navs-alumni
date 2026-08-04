@@ -255,6 +255,8 @@ async function loadGraduatesForStep2() {
 function buildGradCard(alumni) {
   const id        = alumni.id;
   const name      = alumni.name;
+  const strand    = alumni.strand || '';
+  const section   = alumni.section || '';
   const motto     = alumni.motto || '';
   const birthdate = alumni.birthdate || '';
   const address   = alumni.address || '';
@@ -277,6 +279,9 @@ function buildGradCard(alumni) {
       <input type="file" accept="image/*" class="ybw-grad-photo-input" id="grad-input-${id}" onchange="handleGradPhoto(${id}, this)">
     </div>
     <div class="ybw-grad-name">${name}</div>
+    <select class="ybw-grad-input" id="grad-section-${id}" title="Section" onchange="saveGradInfo(${id})">
+      ${sectionOptionsFor(strand, section)}
+    </select>
     <textarea class="ybw-grad-caption" id="grad-caption-${id}" placeholder="Add quote or caption…" onblur="saveGradInfo(${id})">${motto}</textarea>
     <div class="ybw-grad-extra-fields">
       <input type="date"  class="ybw-grad-input" id="grad-birthdate-${id}" value="${birthdate}" title="Birthdate" onblur="saveGradInfo(${id})">
@@ -506,6 +511,7 @@ window.submitBulkPhotos = async function () {
 };
 
 window.saveGradInfo = async function (alumniId) {
+  const section   = document.getElementById(`grad-section-${alumniId}`)?.value ?? '';
   const motto     = document.getElementById(`grad-caption-${alumniId}`)?.value ?? '';
   const birthdate = document.getElementById(`grad-birthdate-${alumniId}`)?.value ?? '';
   const address   = document.getElementById(`grad-address-${alumniId}`)?.value ?? '';
@@ -515,7 +521,7 @@ window.saveGradInfo = async function (alumniId) {
     await fetch(MOTTO_URL(), {
       method:  'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF(), 'Accept': 'application/json' },
-      body:    JSON.stringify({ alumni_id: alumniId, motto, birthdate, address, parent_guardian: parent, ambition }),
+      body:    JSON.stringify({ alumni_id: alumniId, motto, birthdate, address, parent_guardian: parent, ambition, section }),
     });
   } catch (e) { console.error('Grad info save error:', e); }
 };

@@ -522,6 +522,7 @@ class YearbookGeneratorController extends Controller
             'address'         => $request->address,
             'parent_guardian' => $request->parent_guardian,
             'ambition'        => $request->ambition,
+            'section'         => $request->section,
         ]);
 
         return response()->json(['success' => true]);
@@ -670,7 +671,7 @@ class YearbookGeneratorController extends Controller
         $missing = $this->unassignedSections($alumniList);
         if ($missing->isNotEmpty()) {
             return response()->json([
-                'error'         => 'These graduates still need a section. Assign one in Step 2 first: ' . $missing->implode(', '),
+                'error'         => 'These graduates still need a section assigned. Set it on their card in Step 2 (or select several and use Assign Section): ' . $missing->implode(', '),
                 'needs_section' => $missing,
             ], 422);
         }
@@ -730,7 +731,7 @@ class YearbookGeneratorController extends Controller
         $missing = $this->unassignedSections($alumniList);
         if ($missing->isNotEmpty()) {
             return response()->json([
-                'error'         => 'These graduates still need a section. Assign one in Step 2 first: ' . $missing->implode(', '),
+                'error'         => 'These graduates still need a section assigned. Set it on their card in Step 2 (or select several and use Assign Section): ' . $missing->implode(', '),
                 'needs_section' => $missing,
             ], 422);
         }
@@ -782,7 +783,7 @@ class YearbookGeneratorController extends Controller
         $missing = $this->unassignedSections($alumniList);
         if ($missing->isNotEmpty()) {
             return response()->json([
-                'error'         => 'These graduates still need a section. Assign one in Step 2 first: ' . $missing->implode(', '),
+                'error'         => 'These graduates still need a section assigned. Set it on their card in Step 2 (or select several and use Assign Section): ' . $missing->implode(', '),
                 'needs_section' => $missing,
             ], 422);
         }
@@ -999,7 +1000,7 @@ class YearbookGeneratorController extends Controller
                 'Authorization' => 'Bearer ' . $apiKey,
                 'Content-Type'  => 'application/json',
             ])->timeout(30)->post('https://api.groq.com/openai/v1/chat/completions', [
-                'model'       => 'openai/gpt-oss-120b',
+                'model'       => 'llama-3.3-70b-versatile',
                 'max_tokens'  => 1800,
                 'temperature' => 0.8,
                 'messages'    => [
