@@ -154,7 +154,7 @@
     <div class="pr-modal" style="max-width:520px">
       <div class="pr-modal-header">
         <h3 class="pr-modal-title" id="modalTitle">
-          <i class="fa fa-bullhorn"></i> Add Announcement
+          <span class="ann-modal-icon"><i class="fa fa-bullhorn"></i></span> Add Announcement
         </h3>
         <button class="pr-modal-close" onclick="closeModal(null)">
           <i class="fa fa-xmark"></i>
@@ -168,11 +168,13 @@
         <input type="hidden" name="ann_id" id="annId">
         <div class="pr-modal-body" style="align-items:stretch;padding:24px;">
           <div class="ann-form-group">
+            <label class="ann-field-label" for="fTitle">Title</label>
             <input type="text" name="title" id="fTitle" class="ann-form-input"
               placeholder="e.g. Alumni Homecoming 2025" required/>
           </div>
           <div class="ann-form-row">
             <div class="ann-form-group">
+              <label class="ann-field-label" for="fCategory">Category</label>
               <select name="category" id="fCategory" class="ann-form-input">
                 <option value="Event">Event</option>
                 <option value="Activity">Activity</option>
@@ -183,6 +185,7 @@
               </select>
             </div>
             <div class="ann-form-group">
+              <label class="ann-field-label" for="fStatus">Visibility</label>
               <select name="status" id="fStatus" class="ann-form-input">
                 <option value="published">Published — visible to alumni</option>
                 <option value="draft">Draft — hidden from alumni</option>
@@ -190,6 +193,7 @@
             </div>
           </div>
           <div class="ann-form-group">
+            <label class="ann-field-label" for="fContent">Content</label>
             <textarea name="content" id="fContent"
               class="ann-form-input ann-form-textarea"
               placeholder="Write your announcement content here…"></textarea>

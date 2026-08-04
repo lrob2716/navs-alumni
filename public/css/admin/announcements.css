@@ -357,3 +357,55 @@
   cursor: pointer !important;
   pointer-events: all !important;
 }
+
+/* ── Announcements modal: branded header + refined form (scoped to this page only) ── */
+
+#modalOverlay .pr-modal-header {
+  background: linear-gradient(120deg, var(--primary) 0%, #7a1515 60%, var(--gold) 130%) !important;
+  border-bottom: none !important;
+  padding: 20px 22px !important;
+}
+
+#modalOverlay .pr-modal-title {
+  color: #fff !important;
+  font-weight: 700 !important;
+  font-size: 16.5px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+}
+
+.ann-modal-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+#modalOverlay .pr-modal-close {
+  background: rgba(255, 255, 255, .14) !important;
+  color: #fff !important;
+  border: none !important;
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+  transition: background .18s !important;
+}
+
+#modalOverlay .pr-modal-close:hover {
+  background: rgba(255, 255, 255, .26) !important;
+}
+
+.ann-field-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}

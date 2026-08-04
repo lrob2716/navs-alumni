@@ -9,7 +9,7 @@ if (!window.__ANNOUNCEMENTS_CLICK_BOUND__) {
       if (!annForm) return;
       annForm.reset();
       document.getElementById('annId').value              = '';
-      document.getElementById('modalTitle').innerHTML     = '<i class="fa fa-bullhorn"></i> Add Announcement';
+      document.getElementById('modalTitle').innerHTML     = '<span class="ann-modal-icon"><i class="fa fa-bullhorn"></i></span> Add Announcement';
       document.getElementById('saveBtnText').textContent  = 'Save Announcement';
       formMethod.value  = 'POST';
       annForm.action    = annForm.dataset.storeUrl || annForm.action;
@@ -88,7 +88,7 @@ window.openEditModal = function (id, title, category, status, content) {
   document.getElementById('fCategory').value          = category;
   document.getElementById('fStatus').value            = status;
   document.getElementById('fContent').value           = content;
-  document.getElementById('modalTitle').innerHTML     = '<i class="fa fa-pen-to-square"></i> Edit Announcement';
+  document.getElementById('modalTitle').innerHTML     = '<span class="ann-modal-icon"><i class="fa fa-pen-to-square"></i></span> Edit Announcement';
   document.getElementById('saveBtnText').textContent  = 'Update Announcement';
   formMethod.value = 'PUT';
   annForm.action   = '/announcements/' + id;
