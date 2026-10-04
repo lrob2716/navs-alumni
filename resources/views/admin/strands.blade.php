@@ -23,7 +23,6 @@
     <div class="stat-card" style="--delay:.05s;--card-top:linear-gradient(90deg,#9b1c1c,#c8960c);--card-orb:radial-gradient(circle,rgba(155,28,28,0.08),transparent 70%)">
       <div class="stat-top">
         <div class="stat-icon ic1"><i class="fa fa-graduation-cap"></i></div>
-        <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 5%</span>
       </div>
       <span class="stat-num" data-target="{{ $totalStrands }}">0</span>
       <span class="stat-label">Total Strands</span>
@@ -32,7 +31,6 @@
     <div class="stat-card" style="--delay:.12s;--card-top:linear-gradient(90deg,#c8960c,#f5c842);--card-orb:radial-gradient(circle,rgba(200,150,12,0.08),transparent 70%)">
       <div class="stat-top">
         <div class="stat-icon ic2"><i class="fa fa-users"></i></div>
-        <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 12%</span>
       </div>
       <span class="stat-num" data-target="{{ $totalGraduates }}">0</span>
       <span class="stat-label">Total Graduates</span>
@@ -43,7 +41,6 @@
         <div class="stat-icon" style="background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(96,165,250,.06));color:#2563eb;border:1px solid rgba(37,99,235,.15);width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:20px;">
           <i class="fa fa-trophy"></i>
         </div>
-        <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 1</span>
       </div>
       <span class="stat-num" data-target="{{ $topStrand['graduates'] ?? 0 }}">0</span>
       <span class="stat-label">Top Strand ({{ $topStrand['code'] ?? '—' }})</span>
@@ -52,7 +49,6 @@
     <div class="stat-card" style="--delay:.26s;--card-top:linear-gradient(90deg,#7c3aed,#a78bfa);--card-orb:radial-gradient(circle,rgba(124,58,237,0.08),transparent 70%)">
       <div class="stat-top">
         <div class="stat-icon ic4"><i class="fa fa-chart-bar"></i></div>
-        <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 8%</span>
       </div>
       <span class="stat-num" data-target="{{ $avgGraduates }}">0</span>
       <span class="stat-label">Avg. Graduates / Strand</span>

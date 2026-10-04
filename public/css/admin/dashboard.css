@@ -39,7 +39,7 @@ html.dark {
   --border:    rgba(100, 120, 200, 0.10);
   --text:      #e8eaf6;
   --text2:     #9fa8c8;
-  --muted:     #5c6490;
+  --muted:     #8b93b8;
   --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.40);
   --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.50);
   --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.60);
@@ -85,7 +85,7 @@ html.dark .user-pill:hover {
 }
 
 html.dark .sidebar {
-  background: linear-gradient(180deg, #4a0808 0%, #6b1010 40%, #520c0c 100%);
+  background: linear-gradient(180deg, #2b0b0e 0%, #3a0e12 45%, #200809 100%);
   box-shadow: 6px 0 40px rgba(0, 0, 0, 0.60), inset -1px 0 0 rgba(255, 255, 255, 0.04);
 }
 
@@ -125,10 +125,14 @@ html.dark .table-wrap {
   background: rgba(17, 20, 32, 0.80);
 }
 
+html.dark .data-table thead tr,
 html.dark .data-table th {
-  background: linear-gradient(90deg, rgba(155, 28, 28, 0.55), rgba(100, 20, 20, 0.45));
-  border-bottom-color: rgba(100, 120, 200, 0.10);
-  color: #e8eaf6;
+  background: #1a1e2e;
+}
+
+html.dark .data-table th {
+  border-bottom: 2px solid rgba(185, 28, 28, 0.55);
+  color: #b4bbdb;
 }
 
 html.dark .data-table td {
@@ -1237,3 +1241,9 @@ html.dark .panel-header {
 @keyframes almFlashIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
 .admin-flash-success { background:rgba(22,163,74,.09); border-color:rgba(22,163,74,.25); color:#15803d; }
 .admin-flash-error   { background:rgba(155,28,28,.08); border-color:rgba(155,28,28,.22); color:#9b1c1c; }
+
+/* ── Dark mode: status colours that were too dim on the dark surfaces ── */
+html.dark .admin-flash-success { background: rgba(34, 197, 94, .10); border-color: rgba(34, 197, 94, .30); color: #86efac; }
+html.dark .admin-flash-error   { background: rgba(239, 68, 68, .10); border-color: rgba(239, 68, 68, .32); color: #fca5a5; }
+html.dark .panel-title i,
+html.dark .set-tab:not(.active) i { color: #f87171; }

@@ -11,7 +11,6 @@
       <div class="stat-icon" style="background:rgba(234,179,8,.15)">
         <i class="fa fa-clock" style="color:#ca8a04"></i>
       </div>
-      <span class="stat-trend trend-down"><i class="fa fa-arrow-down"></i> live</span>
     </div>
     <span class="stat-num" data-target="{{ $pendingCount }}">0</span>
     <span class="stat-label">Pending</span>
@@ -22,7 +21,6 @@
       <div class="stat-icon" style="background:rgba(22,163,74,.12)">
         <i class="fa fa-circle-check" style="color:#16a34a"></i>
       </div>
-      <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> live</span>
     </div>
     <span class="stat-num" data-target="{{ $approvedCount }}">0</span>
     <span class="stat-label">Approved</span>
@@ -33,7 +31,6 @@
       <div class="stat-icon" style="background:rgba(155,28,28,.10)">
         <i class="fa fa-circle-xmark" style="color:#9b1c1c"></i>
       </div>
-      <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> live</span>
     </div>
     <span class="stat-num" data-target="{{ $rejectedCount }}">0</span>
     <span class="stat-label">Rejected</span>

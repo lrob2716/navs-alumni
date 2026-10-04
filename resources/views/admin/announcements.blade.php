@@ -24,7 +24,6 @@
     <div class="stat-card" style="--delay:.05s;--card-top:linear-gradient(90deg,#9b1c1c,#c8960c);--card-orb:radial-gradient(circle,rgba(155,28,28,0.08),transparent 70%)">
       <div class="stat-top">
         <div class="stat-icon ic1"><i class="fa fa-bullhorn"></i></div>
-        <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 2</span>
       </div>
       <span class="stat-num" data-target="{{ $totalCount }}">0</span>
       <span class="stat-label">Total Announcements</span>
@@ -35,7 +34,6 @@
         <div class="stat-icon" style="background:linear-gradient(135deg,rgba(22,163,74,.12),rgba(74,222,128,.06));color:#16a34a;border:1px solid rgba(22,163,74,.15);width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:20px;">
           <i class="fa fa-circle-check"></i>
         </div>
-        <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 1</span>
       </div>
       <span class="stat-num" data-target="{{ $publishedCount }}">0</span>
       <span class="stat-label">Published</span>
@@ -44,7 +42,6 @@
     <div class="stat-card" style="--delay:.19s;--card-top:linear-gradient(90deg,#d97706,#fbbf24);--card-orb:radial-gradient(circle,rgba(217,119,6,0.08),transparent 70%)">
       <div class="stat-top">
         <div class="stat-icon ic3"><i class="fa fa-file-pen"></i></div>
-        <span class="stat-trend trend-down"><i class="fa fa-arrow-down"></i> 1</span>
       </div>
       <span class="stat-num" data-target="{{ $draftCount }}">0</span>
       <span class="stat-label">Drafts</span>
