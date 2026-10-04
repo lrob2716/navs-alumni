@@ -20,7 +20,7 @@ Route::get('/', fn() => redirect()->route('login'));
 
 Route::middleware('guest')->group(function () {
     Route::get ('/login',    [AuthController::class, 'showLogin'])   ->name('login');
-    Route::post('/login',    [AuthController::class, 'login'])       ->middleware('throttle:10,1');
+    Route::post('/login',    [AuthController::class, 'login']);   // locks itself after repeated failures
     Route::get ('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])    ->middleware('throttle:10,1');
 });

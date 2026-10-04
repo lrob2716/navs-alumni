@@ -22,9 +22,9 @@
       <p class="auth-sub">Enter your account details to continue.</p>
 
       @if($errors->any())
-        <div class="auth-alert" role="alert">
-          <i class="fa fa-circle-exclamation"></i>
-          <span>{{ $errors->first() }}</span>
+        <div class="auth-alert" role="alert" id="loginAlert">
+          <i class="fa {{ session('lockout_seconds') ? 'fa-lock' : 'fa-circle-exclamation' }}"></i>
+          <span id="loginAlertText">{{ $errors->first() }}</span>
         </div>
       @endif
 
@@ -35,7 +35,7 @@
         </div>
       @endif
 
-      <form method="POST" action="{{ route('login') }}" id="loginForm" novalidate>
+      <form method="POST" action="{{ route('login') }}" id="loginForm" data-lockout="{{ (int) session('lockout_seconds') }}" novalidate>
         @csrf
 
         <div class="auth-field">

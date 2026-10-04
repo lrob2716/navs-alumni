@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link rel="icon" href="{{ asset('favicon.ico') }}">
   <title>NAVS Alumni – @yield('title', 'Admin Portal')</title>
 
   <script src="{{ asset('js/admin/theme-init.js') }}"></script>
@@ -15,6 +16,8 @@
   <script src="{{ asset('js/turbo.js') }}" defer></script>
 </head>
 <body data-date="{{ now()->format('F d, Y') }}">
+
+@include('partials.login-splash')
 
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">

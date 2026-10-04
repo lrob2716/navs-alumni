@@ -39,7 +39,43 @@
 
   // ── Sign in ───────────────────────────────────────────────────────────────
   const loginForm = document.getElementById('loginForm');
+
+  // After too many wrong passwords the server locks sign-in for a while:
+  // keep the form disabled and count down until it can be used again.
+  function startLockout(seconds) {
+    const button = document.getElementById('loginBtn');
+    const text   = document.getElementById('loginAlertText');
+    const inputs = loginForm.querySelectorAll('input, button');
+    const idle   = button.innerHTML;
+    const ends   = Date.now() + seconds * 1000;
+
+    inputs.forEach(el => { el.disabled = true; });
+
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
+      if (left > 0) {
+        button.innerHTML = `<i class="fa fa-lock"></i> <span>Try again in ${left}s</span>`;
+        if (text) text.textContent = `Too many failed attempts. Please wait ${left} second${left === 1 ? '' : 's'} before trying again.`;
+        setTimeout(tick, 250);
+        return;
+      }
+      inputs.forEach(el => { el.disabled = false; });
+      button.innerHTML = idle;
+      const alert = document.getElementById('loginAlert');
+      if (alert && text) {
+        alert.classList.add('is-success');
+        alert.querySelector('i').className = 'fa fa-unlock';
+        text.textContent = 'You can sign in again.';
+      }
+      document.getElementById('passwordInput').focus();
+    };
+    tick();
+  }
+
   if (loginForm) {
+    const lockout = Number(loginForm.dataset.lockout) || 0;
+    if (lockout > 0) startLockout(lockout);
+
     loginForm.addEventListener('submit', event => {
       const email    = document.getElementById('email');
       const password = document.getElementById('passwordInput');

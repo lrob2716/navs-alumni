@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link rel="icon" href="{{ asset('favicon.ico') }}">
   <title>NAVS Alumni – @yield('page-title', 'Dashboard')</title>
   <link rel="stylesheet" href="{{ asset('css/alumnus/layout.css') }}">
   <link rel="stylesheet" href="{{ asset('css/alumnus/chat.css') }}">
@@ -11,6 +12,8 @@
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
 </head>
 <body>
+
+@include('partials.login-splash')
 
 <div class="al-sb-overlay" id="alSbOverlay" onclick="closeSidebar()"></div>
 
