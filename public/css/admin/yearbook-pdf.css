@@ -492,6 +492,9 @@ body > .page:last-child { page-break-after: avoid; }
 }
 
 /* ===== Faculty / Back Page ===== */
+/* The page box itself must stay exactly one sheet tall, so the margin lives on an inner block. */
+.faculty-page { padding: 0; }
+.faculty-inner { padding: 0.5in; }
 .faculty-photo-wrap {
   border: 4px solid #e5e7eb;
   border-radius: 4px;

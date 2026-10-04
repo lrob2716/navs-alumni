@@ -103,15 +103,10 @@
             <p class="auth-error">The two passwords do not match.</p>
           </div>
 
-          <div class="auth-btn-row">
-            <a href="{{ route('login') }}" class="auth-btn auth-btn-ghost">
-              <i class="fa fa-arrow-left"></i> Sign in
-            </a>
-            <button type="button" class="auth-btn auth-btn-primary" id="regNext">
-              <span>Continue</span>
-              <i class="fa fa-arrow-right"></i>
-            </button>
-          </div>
+          <button type="button" class="auth-btn auth-btn-primary" id="regNext">
+            <span>Continue</span>
+            <i class="fa fa-arrow-right"></i>
+          </button>
         </div>
 
         <div class="auth-step" data-step="2" hidden>

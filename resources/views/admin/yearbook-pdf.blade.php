@@ -632,7 +632,8 @@
 
 {{-- Faculty / Administrative Personnel Page --}}
 @php $pageNo++; @endphp
-<div class="page {{ $pageClass }}">
+<div class="page faculty-page {{ $pageClass }}">
+  <div class="faculty-inner">
   <div class="section-label">{{ $t['faculty_label'] }}</div>
   <div class="section-title">{{ $t['faculty_title'] }}</div>
 
@@ -680,6 +681,7 @@
       @endforeach
     </tr>
   </table>
+  </div>
 
   {!! $footer() !!}
 </div>

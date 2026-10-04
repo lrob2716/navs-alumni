@@ -46,12 +46,7 @@
 
   <main class="al-content">
 
-    @if(session('success'))
-      <div class="al-flash al-flash-success"><i class="fa fa-circle-check"></i> {{ session('success') }}</div>
-    @endif
-    @if(session('error'))
-      <div class="al-flash al-flash-error"><i class="fa fa-circle-exclamation"></i> {{ session('error') }}</div>
-    @endif
+    @include('alumnus.partials.flash')
 
     <div class="al-section-hd">
       <div class="al-section-title"><i class="fa fa-shield-halved"></i> Account Security</div>
