@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use App\Models\Alumni;
+use App\Models\AlumnusProfile;
+use App\Models\User;
 
 class AlumniController extends Controller
 {
@@ -26,13 +29,14 @@ class AlumniController extends Controller
         $years = collect($alumni)->pluck('year')->unique()->sortDesc()->values()->toArray();
 
         $totalCount    = count($alumni);
-        $verifiedCount = $totalCount;
         $strandCount   = collect($alumni)->pluck('strand')->unique()->count();
-        $batchCount    = collect($alumni)->where('year', '2023')->count();
+        $latestBatch   = $years[0] ?? null;
+        $batchCount    = collect($alumni)->where('year', $latestBatch)->count();
+        $verifiedCount = Alumni::whereNotNull('user_id')->count();
 
         return view('admin.alumni', compact(
             'alumni', 'totalCount', 'verifiedCount',
-            'strandCount', 'batchCount', 'years'
+            'strandCount', 'batchCount', 'latestBatch', 'years'
         ));
     }
 
@@ -42,7 +46,7 @@ class AlumniController extends Controller
             'first_name'     => 'required|string|max:100',
             'last_name'      => 'required|string|max:100',
             'email'          => 'required|email|unique:alumni,email',
-            'strand'         => 'required|in:STEM,ABM,HUMSS,GAS,TVL',
+            'strand'         => ['required', Rule::exists('strands', 'code')],
             'year_graduated' => 'required|digits:4|integer|min:1990|max:2099',
             'achievements'   => 'nullable|string',
             'photo'          => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
@@ -68,7 +72,7 @@ class AlumniController extends Controller
             'first_name'     => 'required|string|max:100',
             'last_name'      => 'required|string|max:100',
             'email'          => 'required|email|unique:alumni,email,' . $id,
-            'strand'         => 'required|in:STEM,ABM,HUMSS,GAS,TVL',
+            'strand'         => ['required', Rule::exists('strands', 'code')],
             'year_graduated' => 'required|digits:4|integer|min:1990|max:2099',
             'achievements'   => 'nullable|string',
             'photo'          => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
@@ -89,9 +93,21 @@ class AlumniController extends Controller
 
     public function destroy($id)
     {
-        $alumni = Alumni::findOrFail($id);
-        if ($alumni->photo) Storage::disk('public')->delete($alumni->photo);
+        $alumni  = Alumni::findOrFail($id);
+        $profile = AlumnusProfile::where('alumni_id', $alumni->id)->first();
+
+        foreach (array_unique(array_filter([$alumni->photo, $profile?->photo])) as $photo) {
+            Storage::disk('public')->delete($photo);
+        }
+
+        $userId = $alumni->user_id;
         $alumni->delete();
+
+        // The portal account belongs to this record; left behind, its next login
+        // would come back as an empty alumnus.
+        if ($userId) {
+            User::where('id', $userId)->where('role', 'alumnus')->delete();
+        }
 
         return redirect()->route('alumni.index')
                          ->with('success', 'Alumni record deleted successfully.');

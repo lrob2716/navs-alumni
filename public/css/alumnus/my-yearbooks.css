@@ -437,3 +437,8 @@
     grid-template-columns: repeat(5, 1fr);
   }
 }
+
+/* Events album card */
+.al-yb-cover-events { background: linear-gradient(150deg, #1a5c2a 0%, #14532d 55%, #0f3d20 100%); }
+.al-yb-book-icon i { font-size: 30px; color: rgba(255, 255, 255, .92); }
+.al-yb-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }

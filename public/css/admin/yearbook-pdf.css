@@ -1,3 +1,7 @@
+/* Fonts and the accent colour come from CSS variables set by the builder
+   (see App\Support\YearbookText::styleCss). Font sizes marked "scales" follow
+   the builder's text-size setting; everything else keeps its designed size so
+   the fixed page layouts cannot overflow. */
 * {
   margin: 0;
   padding: 0;
@@ -7,18 +11,10 @@
   color-adjust: exact;
 }
 html, body { margin: 0; padding: 0; }
-body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1a1a1a; background: #fff; }
+body { font-family: var(--yb-sans); font-size: 12px; color: #1a1a1a; background: #fff; }
 
 @page { margin: 0; }
 @page :first { margin: 0; }
-
-/* ===== Custom cover font ===== */
-@font-face {
-  font-family: 'CoverScript';
-  src: url('{{ public_path("fonts/MonotypeCorsiva.ttf") }}') format('truetype');
-  font-weight: normal;
-  font-style: normal;
-}
 
 /* ===== Page size variables ===== */
 .page-letter { width: 8.5in; height: 11in; }
@@ -41,8 +37,8 @@ body > .page:last-child { page-break-after: avoid; }
 .section-title {
   font-size: 18px;
   font-weight: 700;
-  color: #9b1c1c;
-  border-bottom: 2px solid #9b1c1c;
+  color: var(--yb-accent);
+  border-bottom: 2px solid var(--yb-accent);
   padding-bottom: 8px;
   margin-bottom: 18px;
 }
@@ -52,7 +48,7 @@ body > .page:last-child { page-break-after: avoid; }
 
 .quote-box {
   background: #fef2f2;
-  border-left: 4px solid #9b1c1c;
+  border-left: 4px solid var(--yb-accent);
   padding: 14px 18px;
   margin: 16px 0;
   font-size: 12.5px;
@@ -92,7 +88,7 @@ body > .page:last-child { page-break-after: avoid; }
   top: 38%;
   left: 4%;
   right: 6%;
-  font-family: 'DejaVu Serif', serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 95px;
   font-weight: 400;
@@ -114,8 +110,12 @@ body > .page:last-child { page-break-after: avoid; }
 }
 
 /* ===== Page Footer ===== */
+/* Pinned to the bottom edge so it can never push a full page onto a second sheet. */
 .page-footer {
-  margin-top: 24px;
+  position: absolute;
+  left: 0.5in;
+  right: 0.5in;
+  bottom: 0.3in;
   padding-top: 8px;
   border-top: 1px solid #e5e7eb;
   display: block;
@@ -175,7 +175,7 @@ body > .page:last-child { page-break-after: avoid; }
   box-shadow: 0 6px 24px rgba(0,0,0,.25);
 }
 .vm-title {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 22px;
   font-weight: 400;
@@ -184,7 +184,7 @@ body > .page:last-child { page-break-after: avoid; }
   margin-bottom: 8px;
 }
 .vm-text {
-  font-size: 9.5px;
+  font-size: 9.5px; /* scales */
   line-height: 1.6;
   color: #333;
   text-align: justify;
@@ -197,7 +197,7 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .vm-text li { margin-bottom: 4px; }
 .vm-core-values {
-  font-size: 10px;
+  font-size: 10px; /* scales */
   color: #333;
   line-height: 1.9;
 }
@@ -225,7 +225,7 @@ body > .page:last-child { page-break-after: avoid; }
   min-width: 0;
 }
 .lyrics-title {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 28px;
   font-weight: 400;
@@ -285,7 +285,7 @@ body > .page:last-child { page-break-after: avoid; }
   color: #1a1a1a;
 }
 .hymn-header-script {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 40px;
   font-weight: 400;
@@ -306,28 +306,28 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .hymn-attribution {
   text-align: center;
-  font-size: 10px;
+  font-size: 10px; /* scales */
   font-weight: 700;
   color: #333;
   margin-bottom: 14px;
 }
 .hymn-verse-number {
   text-align: center;
-  font-size: 11px;
+  font-size: 11px; /* scales */
   font-weight: 700;
-  color: #9b1c1c;
+  color: var(--yb-accent);
   margin: 14px 0 6px;
 }
 .hymn-verse {
   text-align: center;
-  font-size: 9.5px;
+  font-size: 9.5px; /* scales */
   line-height: 1.6;
   color: #333;
 }
 .hymn-verse p { margin: 0; }
 .hymn-repeat {
   text-align: center;
-  font-size: 9.5px;
+  font-size: 9.5px; /* scales */
   font-style: italic;
   color: #666;
   margin: 14px 0;
@@ -431,7 +431,7 @@ body > .page:last-child { page-break-after: avoid; }
   margin-top: 2px;
 }
 .message-text {
-  font-size: 9.5px;
+  font-size: 9.5px; /* scales */
   font-style: italic;
   line-height: 1.75;
   color: #222;
@@ -466,7 +466,7 @@ body > .page:last-child { page-break-after: avoid; }
   clear: none;
 }
 .messages-banner-text {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 26px;
   font-weight: 400;
@@ -493,7 +493,6 @@ body > .page:last-child { page-break-after: avoid; }
 
 /* ===== Faculty / Back Page ===== */
 .faculty-photo-wrap {
-  width: 100%;
   border: 4px solid #e5e7eb;
   border-radius: 4px;
   overflow: hidden;
@@ -501,13 +500,13 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .faculty-photo {
   width: 100%;
-  height: 260px;
+  height: 240px;
   object-fit: cover;
   display: block;
 }
 .faculty-photo-placeholder {
   width: 100%;
-  height: 260px;
+  height: 240px;
   background: linear-gradient(135deg, #f3f4f6, #e5e7eb);
   display: flex;
   align-items: center;
@@ -517,26 +516,32 @@ body > .page:last-child { page-break-after: avoid; }
   letter-spacing: 2px;
   text-transform: uppercase;
 }
-.faculty-list {
-  font-size: 10.5px;
-  line-height: 1.9;
+.faculty-cols { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.faculty-col { width: 50%; vertical-align: top; padding-right: 18px; }
+.faculty-dept {
+  font-size: 9.5px; /* scales */
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--yb-accent);
+  margin: 10px 0 4px;
+}
+.faculty-line {
+  font-size: 9.5px; /* scales */
+  line-height: 1.55;
   color: #333;
-  white-space: pre-wrap;
-  column-count: 2;
-  column-gap: 28px;
 }
 
 /* ===== Commencement Exercises ===== */
 .comm-page { padding: 0; }
 .comm-header {
-  background: #9b1c1c;
+  background: var(--yb-accent);
   color: #fff;
   text-align: center;
   padding: 16px 0;
   margin-bottom: 20px;
 }
 .comm-header-title {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 28px;
   font-weight: 400;
@@ -572,23 +577,23 @@ body > .page:last-child { page-break-after: avoid; }
 .comm-photo { width: 100%; height: 180px; object-fit: cover; display: block; }
 
 .comm-collage-top { width: calc(100% - 60px); border-collapse: separate; border-spacing: 6px; margin: 0 30px; }
-.comm-big-cell  { width: 58%; background: #f3f4f6; text-align: center; vertical-align: middle; color: #9ca3af; font-size: 10px; }
+.comm-big-cell  { width: 58%; height: 3.3in; background: #f3f4f6; text-align: center; vertical-align: middle; color: #9ca3af; font-size: 10px; }
 .comm-side-col  { width: 42%; vertical-align: top; }
 .comm-side-table{ width: 100%; border-collapse: separate; border-spacing: 0 6px; }
-.comm-side-cell { background: #f3f4f6; text-align: center; vertical-align: middle; color: #9ca3af; font-size: 10px; }
+.comm-side-cell { height: 1.55in; background: #f3f4f6; text-align: center; vertical-align: middle; color: #9ca3af; font-size: 10px; }
 .comm-collage-mid { width: calc(100% - 60px); border-collapse: separate; border-spacing: 6px; margin: 6px 30px 0; }
-.comm-mid-cell  { width: 50%; background: #f3f4f6; text-align: center; vertical-align: middle; color: #9ca3af; font-size: 10px; }
+.comm-mid-cell  { width: 50%; height: 1.7in; background: #f3f4f6; text-align: center; vertical-align: middle; color: #9ca3af; font-size: 10px; }
 .comm-collage-bot { width: calc(100% - 60px); border-collapse: separate; border-spacing: 6px; margin: 6px 30px 0; }
-.comm-bot-cell  { width: 25%; background: #f3f4f6; text-align: center; vertical-align: middle; color: #9ca3af; font-size: 9px; }
+.comm-bot-cell  { width: 25%; height: 1.3in; background: #f3f4f6; text-align: center; vertical-align: middle; color: #9ca3af; font-size: 9px; }
 .comm-fill-big  { width: 100%; height: 3.3in;  object-fit: cover; display: block; }
 .comm-fill-side { width: 100%; height: 1.55in; object-fit: cover; display: block; }
 .comm-fill-mid  { width: 100%; height: 1.7in;  object-fit: cover; display: block; }
 .comm-fill-bot  { width: 100%; height: 1.3in;  object-fit: cover; display: block; }
 .comm-caption {
   text-align: center;
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
-  font-size: 13px;
+  font-size: 13px; /* scales */
   color: #555;
   padding: 18px 50px 0;
   line-height: 1.6;
@@ -631,7 +636,8 @@ body > .page:last-child { page-break-after: avoid; }
 .comm-prog-num      { width: 22px; font-weight: 700; }
 .comm-prog-activity { width: 56%; }
 .comm-prog-presenter { color: #444; }
-.comm-bottom-row-wrap { margin: 14px 30px 0; }
+.comm-bottom-row-wrap { margin: 10px 30px 0; }
+.comm-emcee { margin: 8px 30px 0; font-size: 8px; font-style: italic; color: #444; text-align: right; }
 
 /* ===== Honor Students Pages ===== */
 .honors-page { padding: 0.5in 0.6in; }
@@ -660,7 +666,7 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .honor-text-col { vertical-align: top; padding: 0 16px; }
 .honor-name {
-  font-family: 'DejaVu Serif', Georgia, 'Times New Roman', serif;
+  font-family: var(--yb-serif);
   font-size: 22px;
   font-weight: 700;
   color: #111;
@@ -669,7 +675,7 @@ body > .page:last-child { page-break-after: avoid; }
   margin-bottom: 2px;
 }
 .honor-title {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 17px;
   color: #333;
@@ -686,7 +692,7 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .honor-watermark {
   text-align: center;
-  font-family: 'DejaVu Sans', Arial, sans-serif;
+  font-family: var(--yb-sans);
   font-size: 80px;
   font-weight: 900;
   letter-spacing: 10px;
@@ -729,7 +735,7 @@ body > .page:last-child { page-break-after: avoid; }
 .grad-initials {
   width: 1.2in;
   height: 1.45in;
-  background: linear-gradient(170deg, #9b1c1c 0%, #c8960c 100%);
+  background: var(--yb-accent);
   color: #fff;
   font-size: 36px;
   font-weight: 700;
@@ -740,7 +746,7 @@ body > .page:last-child { page-break-after: avoid; }
   display: inline-block;
 }
 .grad-name {
-  font-family: 'DejaVu Serif', Georgia, 'Times New Roman', serif;
+  font-family: var(--yb-serif);
   font-size: 21px;
   font-weight: 700;
   color: #111;
@@ -748,7 +754,7 @@ body > .page:last-child { page-break-after: avoid; }
   line-height: 1.2;
 }
 .grad-title {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 16px;
   color: #2a2a2a;
@@ -756,7 +762,7 @@ body > .page:last-child { page-break-after: avoid; }
   margin-bottom: 8px;
 }
 .grad-msg {
-  font-size: 9px;
+  font-size: 9px; /* scales */
   font-style: italic;
   line-height: 1.7;
   color: #1f1f1f;
@@ -775,7 +781,7 @@ body > .page:last-child { page-break-after: avoid; }
   padding: 16px 0;
   text-align: center;
   background: #c4c4c4;
-  font-family: 'DejaVu Sans', Arial, sans-serif;
+  font-family: var(--yb-sans);
   font-style: italic;
   font-size: 66px;
   font-weight: 900;
@@ -808,11 +814,12 @@ body > .page:last-child { page-break-after: avoid; }
   width: 2.4in;
   text-align: center;
   color: #ffffff;
-  font-family: 'DejaVu Sans', Arial, sans-serif;
+  font-family: var(--yb-sans);
   font-weight: 700;
   font-size: 22px;
   letter-spacing: 4px;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 .gradgrid-strand-right { right: 0.85in; }   /* tab top-right (left page) */
 .gradgrid-strand-left  { left: 0.85in; }    /* tab top-left  (right page) */
@@ -824,7 +831,7 @@ body > .page:last-child { page-break-after: avoid; }
   width: 0.8in;
   z-index: 3;
   text-align: center;
-  font-family: 'DejaVu Serif', Georgia, serif;
+  font-family: var(--yb-serif);
   font-weight: 800;
   font-size: 46px;
   line-height: 1.35;
@@ -856,7 +863,7 @@ body > .page:last-child { page-break-after: avoid; }
 .gradgrid-initials {
   width: 1.0in;
   height: 1.25in;
-  background: linear-gradient(170deg, #9b1c1c 0%, #c8960c 100%);
+  background: var(--yb-accent);
   color: #fff;
   font-size: 28px;
   font-weight: 700;
@@ -866,7 +873,7 @@ body > .page:last-child { page-break-after: avoid; }
   display: inline-block;
 }
 .gradgrid-name {
-  font-family: 'DejaVu Serif', Georgia, serif;
+  font-family: var(--yb-serif);
   font-size: 8px;
   font-weight: 700;
   color: #111;
@@ -895,7 +902,7 @@ body > .page:last-child { page-break-after: avoid; }
   z-index: 3;
 }
 .gradgrid-quote {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 18px;
   color: #333;
@@ -962,7 +969,7 @@ body > .page:last-child { page-break-after: avoid; }
   left: 0.6in;
   top: 0.45in;
   z-index: 3;
-  font-family: 'DejaVu Serif', Georgia, 'Times New Roman', serif;
+  font-family: var(--yb-serif);
   font-weight: 800;
   font-size: 46px;
   letter-spacing: 1px;
@@ -981,7 +988,7 @@ body > .page:last-child { page-break-after: avoid; }
   width: 8.0in;
   z-index: 3;
   text-align: left;
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 76px;
   color: #ffffff;
@@ -997,7 +1004,7 @@ body > .page:last-child { page-break-after: avoid; }
   text-align: center;
 }
 .classphoto-adviser-name {
-  font-family: 'DejaVu Serif', Georgia, serif;
+  font-family: var(--yb-serif);
   font-weight: 700;
   font-size: 24px;
   letter-spacing: 1.5px;
@@ -1006,7 +1013,7 @@ body > .page:last-child { page-break-after: avoid; }
   text-shadow: 0 2px 5px rgba(0,0,0,.95), 0 0 2px rgba(0,0,0,.95);
 }
 .classphoto-adviser-label {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 18px;
   color: #ffffff;
@@ -1075,7 +1082,7 @@ body > .page:last-child { page-break-after: avoid; }
 .secov-frame-cell { padding: 0.5in 0.45in 0.35in; vertical-align: top; }
 .secov-title {
   text-align: center;
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 30px;
   color: #1a1a1a;
@@ -1100,7 +1107,7 @@ body > .page:last-child { page-break-after: avoid; }
   border: 1px solid #999;
 }
 .secov-label {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 15px;
   color: #222;
@@ -1108,9 +1115,9 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .secov-verse {
   text-align: center;
-  font-family: 'DejaVu Serif', Georgia, serif;
+  font-family: var(--yb-serif);
   font-style: italic;
-  font-size: 11px;
+  font-size: 11px; /* scales */
   color: #333;
   line-height: 1.6;
   margin-top: 16px;
@@ -1122,7 +1129,7 @@ body > .page:last-child { page-break-after: avoid; }
 .staff-frame-cell { padding: 0.55in 0.5in 0.4in; vertical-align: top; }
 .staff-title {
   text-align: center;
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 30px;
   color: #1a1a1a;
@@ -1130,12 +1137,12 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .staff-subtitle {
   text-align: center;
-  font-family: 'DejaVu Sans', sans-serif;
+  font-family: var(--yb-sans);
   font-weight: 700;
   font-size: 13px;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: #9b1c1c;
+  color: var(--yb-accent);
   margin-bottom: 18px;
 }
 .staff-body { width: 100%; border-collapse: collapse; }
@@ -1146,16 +1153,16 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .staff-poem-heading {
   text-align: center;
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 17px;
   color: #222;
   margin-bottom: 10px;
 }
 .staff-poem-text {
-  font-family: 'DejaVu Serif', Georgia, serif;
+  font-family: var(--yb-serif);
   font-style: italic;
-  font-size: 10.5px;
+  font-size: 10.5px; /* scales */
   line-height: 1.75;
   color: #333;
   white-space: pre-line;
@@ -1185,7 +1192,7 @@ body > .page:last-child { page-break-after: avoid; }
   background: #f5f5f5;
 }
 .staff-person-name {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 13px;
   color: #222;
@@ -1209,17 +1216,17 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .staff-mod-info-cell { vertical-align: middle; }
 .staff-mod-name {
-  font-family: 'DejaVu Serif', Georgia, serif;
+  font-family: var(--yb-serif);
   font-weight: 700;
   font-size: 12px;
   color: #1a1a1a;
   line-height: 1.5;
 }
 .staff-mod-label {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 13px;
-  color: #9b1c1c;
+  color: var(--yb-accent);
   margin-top: 4px;
 }
 
@@ -1238,16 +1245,16 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .verses-title {
   text-align: center;
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 22px;
   color: #1a1a1a;
   margin-bottom: 16px;
 }
 .verses-text {
-  font-family: 'DejaVu Serif', Georgia, serif;
+  font-family: var(--yb-serif);
   font-style: italic;
-  font-size: 10.5px;
+  font-size: 10.5px; /* scales */
   line-height: 1.9;
   color: #333;
   white-space: pre-line;
@@ -1262,7 +1269,7 @@ body > .page:last-child { page-break-after: avoid; }
 .mem-left { vertical-align: top; padding-right: 16px; }
 .mem-right { vertical-align: top; text-align: left; padding-left: 6px; }
 .mem-title {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 30px;
   color: #1a1a1a;
@@ -1270,22 +1277,22 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .mem-line {
   border-bottom: 1px solid #8a8a8a;
-  font-family: 'DejaVu Serif', Georgia, serif;
+  font-family: var(--yb-serif);
   font-style: italic;
-  font-size: 11px;
+  font-size: 11px; /* scales */
   color: #333;
   padding: 6px 2px 2px;
 }
 .mem-sub { padding-left: 22px; }
 .mem-section-head {
-  font-family: 'DejaVu Serif', Georgia, serif;
+  font-family: var(--yb-serif);
   font-style: italic;
-  font-size: 11px;
+  font-size: 11px; /* scales */
   color: #333;
   padding: 8px 2px 1px;
 }
 .places-title {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 18px;
   color: #1a1a1a;
@@ -1303,7 +1310,7 @@ body > .page:last-child { page-break-after: avoid; }
 }
 .cover-story { margin-top: 14px; }
 .cover-story-title {
-  font-family: 'CoverScript', 'DejaVu Serif', cursive, serif;
+  font-family: var(--yb-script);
   font-style: italic;
   font-size: 26px;
   color: #1a1a1a;
@@ -1319,8 +1326,8 @@ body > .page:last-child { page-break-after: avoid; }
 .cover-story-imgcell { width: 1.25in; vertical-align: top; padding-right: 12px; }
 .cover-story-textcell { vertical-align: top; }
 .cover-story-text {
-  font-family: 'DejaVu Serif', Georgia, serif;
-  font-size: 10.5px;
+  font-family: var(--yb-serif);
+  font-size: 10.5px; /* scales */
   color: #2a2a2a;
   text-align: justify;
   line-height: 1.55;

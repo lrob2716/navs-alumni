@@ -186,14 +186,6 @@
     }, 150 + i * 60);
   });
 
-  document.querySelectorAll('.alm-flash').forEach(el => {
-    setTimeout(() => {
-      el.style.transition = 'opacity .5s ease';
-      el.style.opacity    = '0';
-      setTimeout(() => el.remove(), 500);
-    }, 3500);
-  });
-
   document.querySelectorAll('.stat-num[data-target]').forEach(el => {
     const target = parseInt(el.dataset.target) || 0;
     if (target === 0) { el.textContent = '0'; return; }

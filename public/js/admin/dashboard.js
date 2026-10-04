@@ -105,7 +105,7 @@ function initAdminPage() {
     });
   }
 
-  document.querySelectorAll('.alm-flash,.pr-flash,.set-alert,.ann-flash,.yb-alert').forEach(el => {
+  document.querySelectorAll('.admin-flash-success').forEach(el => {
     if (el._dismissed) return;
     el._dismissed = true;
     setTimeout(() => {

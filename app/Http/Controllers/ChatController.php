@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\AdminAiMessage;
+use App\Services\YearbookNotifier;
 
 class ChatController extends Controller
 {
@@ -325,7 +326,7 @@ class ChatController extends Controller
 
             $aiMessage = Message::create([
                 'conversation_id' => $conversation->id,
-                'sender_id'       => 1,
+                'sender_id'       => YearbookNotifier::senderId(),
                 'sender_role'     => 'admin',
                 'body'            => $aiReply,
                 'is_read'         => true,
@@ -387,7 +388,7 @@ class ChatController extends Controller
 
         $aiMessage = Message::create([
             'conversation_id' => $conversation->id,
-            'sender_id'       => 1,
+            'sender_id'       => YearbookNotifier::senderId(),
             'sender_role'     => 'admin',
             'body'            => $aiReply,
             'is_read'         => true,
@@ -460,7 +461,7 @@ class ChatController extends Controller
 
         $aiMsg = Message::create([
             'conversation_id' => $conversation->id,
-            'sender_id'       => 1,
+            'sender_id'       => YearbookNotifier::senderId(),
             'sender_role'     => 'admin',
             'body'            => "Your yearbook request for Batch {$batchYear} has been submitted. The admin will review it shortly. You will be notified once it is approved.",
             'is_read'         => true,

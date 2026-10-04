@@ -4,50 +4,38 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Schema;
-use App\Models\Yearbook;
 use App\Models\Alumni;
-use App\Models\YearbookRequest;
-use App\Models\Conversation;
-use App\Models\Message;
+use App\Models\Strand;
+use App\Models\Yearbook;
+use App\Services\YearbookNotifier;
 
 class YearbookController extends Controller
 {
     public function index()
     {
-        $yearbooks = Yearbook::latest('batch_year')->get()->map(function ($yb) {
-            return [
-                'id'        => $yb->id,
-                'title'     => $yb->title,
-                'batch'     => 'Batch ' . $yb->batch_year,
-                'size'      => $yb->file_size_label,
-                'file'      => $yb->file_name,
-                'color'     => $yb->color,
-                'downloads' => $yb->downloads,
-            ];
-        })->toArray();
-
-        $totalFiles     = count($yearbooks);
-        $totalSizeMB    = round(Yearbook::sum('file_size') / (1024 * 1024), 1);
-        $latestBatch    = Yearbook::max('batch_year');
-        $totalDownloads = Yearbook::sum('downloads');
+        $yearbooks = Yearbook::orderByDesc('batch_year')->orderByDesc('updated_at')->get()->map(fn($yb) => [
+            'id'         => $yb->id,
+            'title'      => $yb->title,
+            'batch_year' => $yb->batch_year,
+            // Builder titles read "Yearbook 2024 – STEM"; the part after the dash is the strand.
+            'strand'     => str_contains($yb->title, ' – ') ? trim(explode(' – ', $yb->title, 2)[1]) : '',
+            'size'       => $yb->file_size_label,
+            'downloads'  => $yb->downloads,
+            'updated'    => $yb->updated_at?->format('M d, Y') ?? '—',
+        ])->all();
 
         $availableBatches = Alumni::whereNotNull('year_graduated')
             ->distinct()
             ->orderByDesc('year_graduated')
             ->pluck('year_graduated')
-            ->toArray();
+            ->all();
 
-        return view('admin.yearbook', compact(
-            'yearbooks',
-            'totalFiles',
-            'totalSizeMB',
-            'latestBatch',
-            'totalDownloads',
-            'availableBatches'
-        ));
+        $strands = Strand::orderBy('code')->pluck('code')->all();
+
+        return view('admin.yearbook', compact('yearbooks', 'availableBatches', 'strands'));
     }
 
+    /** Publish a ready-made PDF for a batch. */
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -56,7 +44,7 @@ class YearbookController extends Controller
         ]);
 
         $file     = $request->file('yearbook_file');
-        $year     = $data['batch_year'];
+        $year     = (int) $data['batch_year'];
         $fileName = 'yearbook_' . $year . '_' . time() . '.pdf';
         $path     = $file->storeAs('yearbooks', $fileName, 'public');
 
@@ -68,92 +56,21 @@ class YearbookController extends Controller
             'file_size'  => $file->getSize(),
         ]);
 
-        $notified = $this->notifyBatchAlumni($year, $yearbook);
-        $totalNotified = $notified['requesters'] + $notified['others'];
+        $notified = YearbookNotifier::announce($year, $yearbook);
 
-        $successMsg = 'Yearbook ' . $year . ' uploaded successfully.';
-        if ($totalNotified > 0) {
-            $successMsg .= " {$totalNotified} alumnus" . ($totalNotified === 1 ? '' : 'es')
-                . " " . ($totalNotified === 1 ? 'was' : 'were') . " automatically notified.";
-        }
-
-        return redirect()->route('yearbook.index')->with('success', $successMsg);
-    }
-
-    // ─── Auto-notify the whole batch when a yearbook is published ─────────────
-    // Same behavior as YearbookGeneratorController::notifyBatchAlumni() — kept
-    // here too since this manual-upload path is a separate publish route that
-    // should notify alumni exactly the same way the AI Builder's publish does.
-    private function notifyBatchAlumni(int $batchYear, Yearbook $yearbook): array
-    {
-        $downloadUrl = route('alumnus.yearbook.download', $yearbook->id);
-        $requesterIds = [];
-        $notifiedRequesters = 0;
-
-        if (Schema::hasTable('yearbook_requests')) {
-            $requests = YearbookRequest::where('batch_year', $batchYear)
-                ->where('status', 'pending')
-                ->get();
-
-            foreach ($requests as $req) {
-                $req->update(['status' => 'approved']);
-                $this->sendAlumnusMessage(
-                    $req->alumni_id,
-                    "Good news! Your requested Yearbook for Batch {$batchYear} has just been published. "
-                    . "You can download it now from the My Yearbooks tab, or here: {$downloadUrl}"
-                );
-                $notifiedRequesters++;
-            }
-
-            $requesterIds = YearbookRequest::where('batch_year', $batchYear)->pluck('alumni_id')->toArray();
-        }
-
-        $others = Alumni::where('year_graduated', $batchYear)
-            ->whereNotIn('id', $requesterIds)
-            ->get();
-
-        $notifiedOthers = 0;
-        foreach ($others as $alumnus) {
-            $this->sendAlumnusMessage(
-                $alumnus->id,
-                "Your Batch {$batchYear} yearbook is now ready! You can view or download it from the My Yearbooks tab, or here: {$downloadUrl}"
-            );
-            $notifiedOthers++;
-        }
-
-        return ['requesters' => $notifiedRequesters, 'others' => $notifiedOthers];
-    }
-
-    private function sendAlumnusMessage(int $alumniId, string $body): void
-    {
-        $conversation = Conversation::firstOrCreate(
-            ['alumni_id' => $alumniId],
-            ['status' => 'open', 'last_message_at' => now()]
-        );
-
-        if ($conversation->status === 'closed') {
-            $conversation->update(['status' => 'open']);
-        }
-
-        Message::create([
-            'conversation_id' => $conversation->id,
-            'sender_id'       => 1,
-            'sender_role'     => 'admin',
-            'body'            => $body,
-            'is_read'         => false,
-        ]);
-
-        $conversation->update(['last_message_at' => now()]);
+        return redirect()->route('yearbook.index')
+            ->with('success', "Yearbook {$year} uploaded successfully." . YearbookNotifier::summary($notified));
     }
 
     public function download($id)
     {
         $yb = Yearbook::findOrFail($id);
+
+        abort_unless(Storage::disk('public')->exists($yb->file_path), 404, 'The yearbook file is missing. Please publish it again.');
+
         $yb->increment('downloads');
 
-        $path = Storage::disk('public')->path($yb->file_path);
-
-        return response()->download($path, $yb->file_name);
+        return response()->download(Storage::disk('public')->path($yb->file_path), $yb->file_name);
     }
 
     public function destroy($id)
@@ -173,12 +90,13 @@ class YearbookController extends Controller
             'ids.*' => 'integer',
         ]);
 
-        $count = 0;
-        foreach (Yearbook::whereIn('id', $data['ids'])->get() as $yb) {
+        $yearbooks = Yearbook::whereIn('id', $data['ids'])->get();
+        foreach ($yearbooks as $yb) {
             Storage::disk('public')->delete($yb->file_path);
             $yb->delete();
-            $count++;
         }
+
+        $count = $yearbooks->count();
 
         return response()->json([
             'success' => true,

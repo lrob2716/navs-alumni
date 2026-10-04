@@ -208,6 +208,17 @@
   </header>
 
   <main class="content">
+    @if(session('success'))
+      <div class="admin-flash admin-flash-success" role="status">
+        <i class="fa fa-circle-check"></i> {{ session('success') }}
+      </div>
+    @endif
+    @if(session('error') || $errors->any())
+      <div class="admin-flash admin-flash-error" role="alert">
+        <i class="fa fa-circle-exclamation"></i> {{ session('error') ?: $errors->first() }}
+      </div>
+    @endif
+
     @yield('content')
   </main>
 

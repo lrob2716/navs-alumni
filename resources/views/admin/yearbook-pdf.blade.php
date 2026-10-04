@@ -3,147 +3,43 @@
 <head>
 <meta charset="UTF-8"/>
 @php
-    $coverPath = public_path('images/front-page.png');
-    $coverImage = file_exists($coverPath)
-        ? 'data:image/png;base64,' . base64_encode(file_get_contents($coverPath))
-        : '';
+    $css       = \App\Support\YearbookText::scaleCss(file_get_contents(public_path('css/admin/yearbook-pdf.css')), $fontScale);
+    $pageClass = 'page-' . $paperSize;
 
-    $facultyPath = public_path('images/yearbook/faculty-photo.jpg');
-    $facultyImage = file_exists($facultyPath)
-        ? 'data:image/jpeg;base64,' . base64_encode(file_get_contents($facultyPath))
-        : '';
+    // Physical page counter. In double-sided printing an odd page is a
+    // right-hand page and an even page is a left-hand page.
+    $pageNo = 0;
 
-    $vmBgPath = public_path('images/yearbook/vision-mission-bg.jpg');
-    $vmBgImage = file_exists($vmBgPath)
-        ? 'data:image/jpeg;base64,' . base64_encode(file_get_contents($vmBgPath))
-        : '';
-
-    $hymnBgPath = public_path('images/yearbook/hymn-bg.jpg');
-    $hymnBgImage = file_exists($hymnBgPath)
-        ? 'data:image/jpeg;base64,' . base64_encode(file_get_contents($hymnBgPath))
-        : '';
-
-    $findPersonPhoto = function (string $base) {
-        foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
-            $path = public_path("images/yearbook/{$base}.{$ext}");
-            if (file_exists($path)) {
-                $mime = $ext === 'jpg' ? 'jpeg' : $ext;
-                return 'data:image/' . $mime . ';base64,' . base64_encode(file_get_contents($path));
-            }
-        }
-        return '';
+    $paragraphs = fn(string $text) => array_values(array_filter(array_map('trim', preg_split('/\R/', $text))));
+    $footer = function () use ($t, $strand) {
+        return '<div class="page-footer"><span class="page-footer-left">' . e($t['footer_text'])
+            . '</span><span class="page-footer-right">' . e($strand) . '</span></div>';
     };
 
-    $secretaryPhoto = $findPersonPhoto('secretary-photo');
-    $principalPhoto = $findPersonPhoto('principal-photo');
-    $mayorPhoto     = $findPersonPhoto('mayor-photo');
-    $adviserPhoto   = $findPersonPhoto('adviser-photo');
-
-    $honorFooterImg     = $findPersonPhoto('footer-honor');
-    $graduatesFooterImg = $findPersonPhoto('footer-graduates');
-
-    // Graduates spread backgrounds
-    $gradBgLeft  = $findPersonPhoto('graduates-bg-left');   // tab top-right (left page)
-    $gradBgRight = $findPersonPhoto('graduates-bg-right');  // tab top-left  (right page)
-
-    if (!isset($commPhotos)) {
-        $commPhotos = [];
-        for ($i = 1; $i <= 16; $i++) {
-            $commPhotos[$i] = $findPersonPhoto("commencement-photo-{$batchYear}-{$i}")
-                ?: $findPersonPhoto("commencement-photo-{$i}");
-        }
-    }
-
-    if (!isset($honors)) {
-        $honorTitles = ['Class Valedictorian','Class Salutatorian','Class 1st Hon. Mention','Class 2nd Hon. Mention','Class 3rd Hon. Mention','Class 4th Hon. Mention','Class 5th Hon. Mention','Class 6th Hon. Mention','Class 7th Hon. Mention','Class 8th Hon. Mention'];
-        $honors = array_map(fn($t) => ['name' => '', 'title' => $t, 'message' => ''], $honorTitles);
-    }
-    if (!isset($honorPhotos)) {
-        $honorPhotos = [];
-        for ($i = 1; $i <= 10; $i++) {
-            $honorPhotos[$i] = $findPersonPhoto("honor-photo-{$batchYear}-{$i}");
-        }
-    }
-
-    $commExtras = $commExtras ?? [
-        'date_time'   => '',
-        'caption'     => 'Graduation is a time for reflection on the labor of the past, the accomplishment of the present, and the possibilities of the future.',
-        'emcee_name'  => '',
-        'emcee_title' => 'T-III, Emcee',
-    ];
-
-    if (!isset($commProgramme)) {
-        $commProgramme = [
-            ['number' => 'I',     'activity' => 'Pinning of Ribbons to the Graduates',                  'presenter' => 'Parents'],
-            ['number' => 'II',    'activity' => 'Processional',                                          'presenter' => "Entrance of the Graduating Class\nParents, Guests, Administrative and Teaching Staff"],
-            ['number' => 'III',   'activity' => 'Prayer',                                                'presenter' => 'NAVS Chorale'],
-            ['number' => 'IV',    'activity' => 'Pambansang Awit',                                       'presenter' => 'NAVS Chorale'],
-            ['number' => 'V',     'activity' => 'Welcome Address',                                       'presenter' => '[Name], Class Salutatorian'],
-            ['number' => 'VI',    'activity' => 'Message',                                               'presenter' => '[Name], Municipal Mayor'],
-            ['number' => 'VII',   'activity' => 'Presentation of Candidates for Graduation',             'presenter' => '[Name], 4th Year Class Adviser'],
-            ['number' => 'VIII',  'activity' => 'Recommendation of Candidates for Graduation',           'presenter' => '[Name], Principal'],
-            ['number' => 'IX',    'activity' => 'Confirmation of Graduation',                            'presenter' => '[Name], Municipal Mayor'],
-            ['number' => 'X',     'activity' => 'Awarding of Certificates of Graduation (to be assisted by)', 'presenter' => "[Name]\n[Name]\n[Name]\n[Name]"],
-            ['number' => 'XI',    'activity' => 'Message',                                               'presenter' => '[Name]'],
-            ['number' => 'XII',   'activity' => 'Commencement Message',                                  'presenter' => 'Secretary of Education (read by [Name])'],
-            ['number' => 'XIII',  'activity' => 'Introduction of the Guest Speaker',                     'presenter' => '[Name]'],
-            ['number' => 'XIV',   'activity' => 'Message',                                               'presenter' => '[Name], Guest Speaker'],
-            ['number' => 'XV',    'activity' => 'Awarding of Medals to the Honor Students',              'presenter' => 'Gold, Silver &amp; Bronze Medals'],
-            ['number' => 'XVI',   'activity' => 'Awarding of Special Awards',                            'presenter' => '[Names of Awardees]'],
-            ['number' => 'XVII',  'activity' => 'Valedictory Address',                                   'presenter' => '[Name], Valedictorian'],
-            ['number' => 'XVIII', 'activity' => 'Commencement Song',                                     'presenter' => 'Graduating Class'],
-            ['number' => 'XIX',   'activity' => 'Tribute to the Parents',                                'presenter' => '[Name]'],
-            ['number' => 'XX',    'activity' => 'Pledge of Commitment',                                  'presenter' => 'Graduating Class'],
-            ['number' => 'XXI',   'activity' => 'Induction of Graduates to Alumni Association',          'presenter' => '[Name], Alumni Association President'],
-            ['number' => 'XXII',  'activity' => 'Loyalty Song',                                          'presenter' => 'NAVS Hymn'],
-            ['number' => 'XXIII', 'activity' => 'Recessional',                                           'presenter' => ''],
-            ['number' => 'XXIV',  'activity' => 'Bouquet Offering, Gift Giving and Picture Taking',      'presenter' => ''],
-        ];
-    }
-
-    $messagesPageBgPath = public_path('images/yearbook/messages-page-bg.jpg');
-    $messagesPageBg = file_exists($messagesPageBgPath)
-        ? 'data:image/jpeg;base64,' . base64_encode(file_get_contents($messagesPageBgPath))
-        : '';
-
-    $logoPath = public_path('images/navslogo.png');
-    $logoImage = file_exists($logoPath)
-        ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath))
-        : '';
-
-    $css = file_get_contents(public_path('css/admin/yearbook-pdf.css'));
-
-    $paperSize = $paperSize ?? 'letter';
-    $pageClass = 'page-' . $paperSize;
-    $commBaseYear   = 2014;
-    $commBaseNumber = 69;
-    $commNumber     = $commBaseNumber + ((int) $batchYear - $commBaseYear);
-    $commSuffix     = 'th';
-    if (!in_array($commNumber % 100, [11, 12, 13])) {
-        $commSuffix = match ($commNumber % 10) {
-            1 => 'st', 2 => 'nd', 3 => 'rd', default => 'th',
-        };
-    }
+    // The four messages, two per page.
+    $messagePages = [['secretary', 'principal'], ['mayor', 'adviser']];
 @endphp
-<style>{!! $css !!}</style>
+<style>{!! $styleCss !!}{!! $css !!}</style>
 </head>
 <body>
 
 {{-- Cover Page --}}
+@php $pageNo++; @endphp
 <div class="cover {{ $pageClass }}">
-  @if($coverImage)
-    <img src="{{ $coverImage }}" class="cover-bg" alt="Cover"/>
+  @if($pageImages['cover'])
+    <img src="{{ $pageImages['cover'] }}" class="cover-bg" alt="Cover"/>
   @endif
   <div class="cover-overlay">
-    <div class="cover-title-script">Handumanan</div>
-    <div class="cover-year-line">CLASS OF {{ $batchYear }}</div>
+    <div class="cover-title-script">{{ $t['cover_title'] }}</div>
+    <div class="cover-year-line">{{ $t['cover_year_line'] }}</div>
   </div>
 </div>
 
 {{-- Vision / Mission / Core Values --}}
+@php $pageNo++; @endphp
 <div class="page vm-page {{ $pageClass }}">
-  @if($vmBgImage)
-    <img src="{{ $vmBgImage }}" class="vm-bg" alt="School"/>
+  @if($pageImages['vm_bg'])
+    <img src="{{ $pageImages['vm_bg'] }}" class="vm-bg" alt="School"/>
   @else
     <div class="vm-bg-placeholder"></div>
   @endif
@@ -155,252 +51,148 @@
   </div>
 
   <div class="vm-card">
-    <div class="vm-title">Vision</div>
+    <div class="vm-title">{{ $t['vm_vision_title'] }}</div>
     <div class="vm-text">
-      <p>We dream of Filipinos who passionately love their country and whose values and competencies enable them to realize their full potential and contribute meaningfully to building the nation.</p>
-      <p>As a learner-centered public institution, the Department of Education continuously improves itself to better serve its stakeholders.</p>
+      @foreach($paragraphs($t['vm_vision_text']) as $para)
+        <p>{{ $para }}</p>
+      @endforeach
     </div>
 
-    <div class="vm-title">Mission</div>
+    <div class="vm-title">{{ $t['vm_mission_title'] }}</div>
     <div class="vm-text">
-      <p>To protect and promote the right of every Filipino to quality, equitable, culture-based, and complete basic education where:</p>
-      <ul>
-        <li>Students learn in a child-friendly, gender-sensitive, safe, and motivating environment;</li>
-        <li>Teachers facilitate learning and constantly nurture every learner;</li>
-        <li>Administrators and staff of the institution ensure an enabling and supporting environment for effective learning to happen; and</li>
-        <li>Family, community, and other stakeholders are actively engaged and share responsibility for developing life-long learners.</li>
-      </ul>
+      @php $inList = false; @endphp
+      @foreach($paragraphs($t['vm_mission_text']) as $line)
+        @if(str_starts_with($line, '-'))
+          @if(!$inList) <ul> @php $inList = true; @endphp @endif
+          <li>{{ ltrim($line, "- \t") }}</li>
+        @else
+          @if($inList) </ul> @php $inList = false; @endphp @endif
+          <p>{{ $line }}</p>
+        @endif
+      @endforeach
+      @if($inList) </ul> @endif
     </div>
 
-    <div class="vm-title">Core Values</div>
+    <div class="vm-title">{{ $t['vm_values_title'] }}</div>
     <div class="vm-core-values">
-      <div>Maka-Diyos</div>
-      <div>Makatao</div>
-      <div>Makabayan</div>
-      <div>Makakalikasan</div>
+      @foreach($paragraphs($t['vm_values']) as $value)
+        <div>{{ $value }}</div>
+      @endforeach
     </div>
   </div>
 </div>
 
-{{-- NAVS Hymn --}}
+{{-- School Hymn (left out until the lyrics are entered) --}}
+@if(trim($t['hymn_text']) !== '')
+@php $pageNo++; @endphp
 <div class="page hymn-page {{ $pageClass }}">
-  @if($hymnBgImage)
-    <img src="{{ $hymnBgImage }}" class="hymn-bg" alt="NAVS"/>
+  @if($pageImages['hymn_bg'])
+    <img src="{{ $pageImages['hymn_bg'] }}" class="hymn-bg" alt="NAVS"/>
   @else
     <div class="hymn-bg-placeholder"></div>
   @endif
 
   <div class="hymn-header">
-    <span class="hymn-header-navs">NAVS</span>
-    <span class="hymn-header-script">Hymn</span>
+    <span class="hymn-header-navs">{{ $t['hymn_title_small'] }}</span>
+    <span class="hymn-header-script">{{ $t['hymn_title_script'] }}</span>
   </div>
 
   <div class="hymn-card">
-    <div class="hymn-attribution">(Author Name, Position)</div>
+    @if(trim($t['hymn_attribution']) !== '')
+      <div class="hymn-attribution">{{ $t['hymn_attribution'] }}</div>
+    @endif
 
-    <div class="hymn-verse-number">I</div>
-    <div class="hymn-verse">
-      <p>Replace this line with the first line</p>
-      <p>of verse one of the NAVS Hymn.</p>
-      <p>Continue with the remaining lines</p>
-      <p>of the verse here.</p>
-    </div>
-
-    <div class="hymn-verse-number">II</div>
-    <div class="hymn-verse">
-      <p>Replace this line with the first line</p>
-      <p>of verse two of the NAVS Hymn.</p>
-      <p>Continue with the remaining lines</p>
-      <p>of the verse here.</p>
-    </div>
-
-    <div class="hymn-verse-number">III</div>
-    <div class="hymn-verse">
-      <p>Replace this line with the first line</p>
-      <p>of verse three of the NAVS Hymn.</p>
-      <p>Continue with the remaining lines</p>
-      <p>of the verse here.</p>
-    </div>
-
-    <div class="hymn-verse-number">IV</div>
-    <div class="hymn-verse">
-      <p>Replace this line with the first line</p>
-      <p>of verse four of the NAVS Hymn.</p>
-      <p>Continue with the remaining lines</p>
-      <p>of the verse here.</p>
-    </div>
-
-    <div class="hymn-repeat">(Repeat II)</div>
-
-    <div class="hymn-verse-number">V</div>
-    <div class="hymn-verse">
-      <p>Replace this line with the first line</p>
-      <p>of verse five of the NAVS Hymn.</p>
-      <p>Continue with the remaining lines</p>
-      <p>of the verse here.</p>
-    </div>
-
-    <div class="hymn-repeat">(Repeat III &amp; IV)</div>
+    @foreach(preg_split('/\R\s*\R/', trim($t['hymn_text'])) as $stanza)
+      @php $lines = $paragraphs($stanza); $plain = []; @endphp
+      @foreach($lines as $line)
+        @if(preg_match('/^(?:[IVXLC]+|\d+)\.?$/', $line))
+          <div class="hymn-verse-number">{{ $line }}</div>
+        @elseif(str_starts_with($line, '('))
+          <div class="hymn-repeat">{{ $line }}</div>
+        @else
+          @php $plain[] = $line; @endphp
+        @endif
+      @endforeach
+      @if($plain)
+        <div class="hymn-verse">
+          @foreach($plain as $line)<p>{{ $line }}</p>@endforeach
+        </div>
+      @endif
+    @endforeach
   </div>
 </div>
+@endif
 
-{{-- Messages Page 1: Secretary + Principal --}}
+{{-- Messages Pages: Secretary + Principal, then Mayor + Class Adviser --}}
+@foreach($messagePages as $pair)
+@php $pageNo++; @endphp
 <div class="page messages-page {{ $pageClass }}">
-  @if($messagesPageBg)
-    <img src="{{ $messagesPageBg }}" class="messages-page-bg" alt="Background"/>
+  @if($pageImages['messages_bg'])
+    <img src="{{ $pageImages['messages_bg'] }}" class="messages-page-bg" alt="Background"/>
   @endif
 
-  <div class="message-block">
-    <div class="message-block-hd">
-      <div class="mb-line1">Republic of the Philippines &middot; Department of Education</div>
-      <div class="mb-line2">Office of the Secretary</div>
+  @foreach($pair as $position => $who)
+    @if($position === 1)
+      <div class="messages-banner">
+        <div class="messages-banner-text">{{ $t['messages_banner'] }}</div>
+      </div>
+    @endif
+
+    <div class="message-block">
+      <div class="message-block-hd">
+        <div class="mb-line1">{{ $t["{$who}_header_1"] }}</div>
+        <div class="mb-line2">{{ $t["{$who}_header_2"] }}</div>
+      </div>
+      <table class="message-row">
+        <tr>
+          <td class="message-photo-col">
+            @if($personPhotos[$who])
+              <img src="{{ $personPhotos[$who] }}" class="message-photo" alt="{{ ucfirst($who) }}"/>
+            @else
+              <div class="message-photo-placeholder">Photo</div>
+            @endif
+            <div class="message-name">{{ $messages["{$who}_name"] }}</div>
+            <div class="message-title">{{ $messages["{$who}_title"] }}</div>
+          </td>
+          <td class="message-text">
+            @foreach($paragraphs($messages["{$who}_message"]) as $para)
+              <p>{{ $para }}</p>
+            @endforeach
+          </td>
+        </tr>
+      </table>
     </div>
-    <table class="message-row">
-      <tr>
-        <td class="message-photo-col">
-          @if($secretaryPhoto)
-            <img src="{{ $secretaryPhoto }}" class="message-photo" alt="Secretary"/>
-          @else
-            <div class="message-photo-placeholder">Photo</div>
-          @endif
-          <div class="message-name">{{ $aiContent['secretary_name'] ?? 'Secretary Name' }}</div>
-          <div class="message-title">{{ $aiContent['secretary_title'] ?? 'Secretary, Department of Education' }}</div>
-        </td>
-        <td class="message-text">
-          @foreach(explode("\n", $aiContent['secretary_message'] ?? '') as $para)
-            @if(trim($para))<p>{{ trim($para) }}</p>@endif
-          @endforeach
-        </td>
-      </tr>
-    </table>
-  </div>
+  @endforeach
 
-  <div class="messages-banner">
-    <div class="messages-banner-text">Messages</div>
-  </div>
-
-  <div class="message-block">
-    <div class="message-block-hd">
-      <div class="mb-line1">Northern Antique Vocational School &middot; Culasi, Antique</div>
-      <div class="mb-line2">Office of the School Principal</div>
-    </div>
-    <table class="message-row">
-      <tr>
-        <td class="message-photo-col">
-          @if($principalPhoto)
-            <img src="{{ $principalPhoto }}" class="message-photo" alt="Principal"/>
-          @else
-            <div class="message-photo-placeholder">Photo</div>
-          @endif
-          <div class="message-name">{{ $aiContent['principal_name'] ?? 'Principal Name' }}</div>
-          <div class="message-title">{{ $aiContent['principal_title'] ?? 'Principal III' }}</div>
-        </td>
-        <td class="message-text">
-          @foreach(explode("\n", $aiContent['principal_message'] ?? '') as $para)
-            @if(trim($para))<p>{{ trim($para) }}</p>@endif
-          @endforeach
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <div class="page-footer">
-    <span class="page-footer-left">NAVS Yearbook {{ $batchYear }}</span>
-    <span class="page-footer-right">{{ $strand }}</span>
-  </div>
+  {!! $footer() !!}
 </div>
-
-{{-- Messages Page 2: Mayor + Class Adviser --}}
-<div class="page messages-page {{ $pageClass }}">
-  @if($messagesPageBg)
-    <img src="{{ $messagesPageBg }}" class="messages-page-bg" alt="Background"/>
-  @endif
-
-  <div class="message-block">
-    <div class="message-block-hd">
-      <div class="mb-line1">Republic of the Philippines &middot; Municipality of Culasi, Antique</div>
-      <div class="mb-line2">Office of the Municipal Mayor</div>
-    </div>
-    <table class="message-row">
-      <tr>
-        <td class="message-photo-col">
-          @if($mayorPhoto)
-            <img src="{{ $mayorPhoto }}" class="message-photo" alt="Mayor"/>
-          @else
-            <div class="message-photo-placeholder">Photo</div>
-          @endif
-          <div class="message-name">{{ $aiContent['mayor_name'] ?? 'Mayor Name' }}</div>
-          <div class="message-title">{{ $aiContent['mayor_title'] ?? 'Municipal Mayor' }}</div>
-        </td>
-        <td class="message-text">
-          @foreach(explode("\n", $aiContent['mayor_message'] ?? '') as $para)
-            @if(trim($para))<p>{{ trim($para) }}</p>@endif
-          @endforeach
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <div class="messages-banner">
-    <div class="messages-banner-text">Messages</div>
-  </div>
-
-  <div class="message-block">
-    <div class="message-block-hd">
-      <div class="mb-line1">Northern Antique Vocational School &middot; Culasi, Antique</div>
-      <div class="mb-line2">Office of the Class Adviser</div>
-    </div>
-    <table class="message-row">
-      <tr>
-        <td class="message-photo-col">
-          @if($adviserPhoto)
-            <img src="{{ $adviserPhoto }}" class="message-photo" alt="Class Adviser"/>
-          @else
-            <div class="message-photo-placeholder">Photo</div>
-          @endif
-          <div class="message-name">{{ $aiContent['adviser_name'] ?? 'Class Adviser Name' }}</div>
-          <div class="message-title">{{ $aiContent['adviser_title'] ?? 'Class Adviser' }}</div>
-        </td>
-        <td class="message-text">
-          @foreach(explode("\n", $aiContent['adviser_message'] ?? '') as $para)
-            @if(trim($para))<p>{{ trim($para) }}</p>@endif
-          @endforeach
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <div class="page-footer">
-    <span class="page-footer-left">NAVS Yearbook {{ $batchYear }}</span>
-    <span class="page-footer-right">{{ $strand }}</span>
-  </div>
-</div>
+@endforeach
 
 {{-- Commencement Exercises Photos --}}
+@php $pageNo++; @endphp
 <div class="page comm-page {{ $pageClass }}">
   <div class="comm-header">
-    <div class="comm-header-title">The {{ $commNumber }}{{ $commSuffix }} Annual Commencement Exercises</div>
+    <div class="comm-header-title">{{ $t['comm_title'] }}</div>
     @if(!empty($commExtras['date_time']))
       <div class="comm-header-date">{{ $commExtras['date_time'] }}</div>
     @endif
-    <div class="comm-header-sub">CLASS OF {{ $batchYear }}</div>
+    <div class="comm-header-sub">{{ $t['comm_subtitle'] }}</div>
   </div>
 
   <table class="comm-collage-top">
     <tr>
       <td class="comm-big-cell">
-        @if(!empty($commPhotos[1]))
+        @if($commPhotos[1])
           <img src="{{ $commPhotos[1] }}" class="comm-fill-big" alt="Commencement photo 1"/>
         @else Photo 1 @endif
       </td>
       <td class="comm-side-col">
         <table class="comm-side-table">
+          @foreach([2, 3] as $i)
           <tr><td class="comm-side-cell">
-            @if(!empty($commPhotos[2]))<img src="{{ $commPhotos[2] }}" class="comm-fill-side" alt="Commencement photo 2"/>@else Photo 2 @endif
+            @if($commPhotos[$i])<img src="{{ $commPhotos[$i] }}" class="comm-fill-side" alt="Commencement photo {{ $i }}"/>@else Photo {{ $i }} @endif
           </td></tr>
-          <tr><td class="comm-side-cell">
-            @if(!empty($commPhotos[3]))<img src="{{ $commPhotos[3] }}" class="comm-fill-side" alt="Commencement photo 3"/>@else Photo 3 @endif
-          </td></tr>
+          @endforeach
         </table>
       </td>
     </tr>
@@ -408,12 +200,11 @@
 
   <table class="comm-collage-mid">
     <tr>
+      @foreach([4, 5] as $i)
       <td class="comm-mid-cell">
-        @if(!empty($commPhotos[4]))<img src="{{ $commPhotos[4] }}" class="comm-fill-mid" alt="Commencement photo 4"/>@else Photo 4 @endif
+        @if($commPhotos[$i])<img src="{{ $commPhotos[$i] }}" class="comm-fill-mid" alt="Commencement photo {{ $i }}"/>@else Photo {{ $i }} @endif
       </td>
-      <td class="comm-mid-cell">
-        @if(!empty($commPhotos[5]))<img src="{{ $commPhotos[5] }}" class="comm-fill-mid" alt="Commencement photo 5"/>@else Photo 5 @endif
-      </td>
+      @endforeach
     </tr>
   </table>
 
@@ -421,25 +212,24 @@
     <tr>
       @for ($i = 6; $i <= 9; $i++)
       <td class="comm-bot-cell">
-        @if(!empty($commPhotos[$i]))<img src="{{ $commPhotos[$i] }}" class="comm-fill-bot" alt="Commencement photo {{ $i }}"/>@else Photo {{ $i }} @endif
+        @if($commPhotos[$i])<img src="{{ $commPhotos[$i] }}" class="comm-fill-bot" alt="Commencement photo {{ $i }}"/>@else Photo {{ $i }} @endif
       </td>
       @endfor
     </tr>
   </table>
 
-  <div class="comm-caption">
-    {{ $commExtras['caption'] ?? 'Graduation is a time for reflection on the labor of the past, the accomplishment of the present, and the possibilities of the future.' }}
-  </div>
+  <div class="comm-caption">{{ $commExtras['caption'] }}</div>
 </div>
 
 {{-- Commencement Exercises Programme --}}
+@php $pageNo++; @endphp
 <div class="page comm-prog-page {{ $pageClass }}">
   <div class="comm-header">
-    <div class="comm-header-title">The {{ $commNumber }}{{ $commSuffix }} Annual Commencement Exercises</div>
+    <div class="comm-header-title">{{ $t['comm_title'] }}</div>
     @if(!empty($commExtras['date_time']))
       <div class="comm-header-date">{{ $commExtras['date_time'] }}</div>
     @endif
-    <div class="comm-header-sub">PROGRAMME</div>
+    <div class="comm-header-sub">{{ mb_strtoupper($t['programme_title']) }}</div>
   </div>
 
   <table class="comm-prog-layout">
@@ -447,10 +237,9 @@
       <td class="comm-prog-photos-td">
         <table class="comm-prog-photos-table">
           @for ($i = 10; $i <= 13; $i++)
-            @php $photo = $commPhotos[$i] ?? ''; @endphp
             <tr><td class="comm-prog-photo-cell">
-              @if($photo)
-                <img src="{{ $photo }}" class="comm-prog-photo" alt="Commencement photo {{ $i }}"/>
+              @if($commPhotos[$i])
+                <img src="{{ $commPhotos[$i] }}" class="comm-prog-photo" alt="Commencement photo {{ $i }}"/>
               @else
                 Photo {{ $i }}
               @endif
@@ -459,7 +248,7 @@
         </table>
       </td>
       <td class="comm-prog-text-td">
-        <div class="comm-prog-title">Programme</div>
+        <div class="comm-prog-title">{{ $t['programme_title'] }}</div>
         <table class="comm-prog-table">
           @foreach($commProgramme as $item)
           <tr>
@@ -477,10 +266,9 @@
     <table class="comm-grid-table" style="margin:0;">
       <tr>
         @for ($i = 14; $i <= 16; $i++)
-          @php $photo = $commPhotos[$i] ?? ''; @endphp
-          <td class="comm-cell" style="width:33.33%;height:120px;">
-            @if($photo)
-              <img src="{{ $photo }}" class="comm-photo" alt="Commencement photo {{ $i }}" style="height:120px;"/>
+          <td class="comm-cell" style="width:33.33%;height:110px;">
+            @if($commPhotos[$i])
+              <img src="{{ $commPhotos[$i] }}" class="comm-photo" alt="Commencement photo {{ $i }}" style="height:110px;"/>
             @else
               Photo {{ $i }}
             @endif
@@ -490,122 +278,104 @@
     </table>
   </div>
 
-  <div class="page-footer" style="margin:14px 30px 0;">
-    @if(!empty($commExtras['emcee_name']))
-    <span style="font-size:8px;font-style:italic;color:#444;">
-      {{ $commExtras['emcee_name'] }}<br>{{ $commExtras['emcee_title'] ?? 'T-III, Emcee' }}
-    </span>
-    @endif
-    <span class="page-footer-left">NAVS Yearbook {{ $batchYear }}</span>
-    <span class="page-footer-right">{{ $strand }}</span>
-  </div>
+  @if(!empty($commExtras['emcee_name']))
+    <div class="comm-emcee">{{ $commExtras['emcee_name'] }}, {{ $commExtras['emcee_title'] }}</div>
+  @endif
+
+  {!! $footer() !!}
 </div>
 
-{{-- Honor Students Pages --}}
-@php
-    $namedHonors = collect($honors)->contains(fn($h) => !empty($h['name']));
-    $honorPages  = array_chunk($honors, 5, true);
-@endphp
-@if($namedHonors)
-  @foreach($honorPages as $hPageIdx => $hPage)
-    @php $pageHasNames = collect($hPage)->contains(fn($h) => !empty($h['name'])); @endphp
-    @if($pageHasNames)
-    @php $footerImg = $hPageIdx === 0 ? $honorFooterImg : $graduatesFooterImg; @endphp
-    <div class="page grad-page {{ $pageClass }}">
-      <table class="grad-layout">
-        <tr>
-          <td class="grad-layout-body">
-            @foreach($hPage as $slotIdx => $h)
-              @if(!empty($h['name']))
-                @php
-                  $slot  = $slotIdx + 1;
-                  $photo = $honorPhotos[$slot] ?? '';
-                  $side  = ($slotIdx % 2) === 0 ? 'left' : 'right';
-                @endphp
-                <table class="grad-row">
-                  <tr>
-                    @if($side === 'left')
-                      <td class="grad-photo-col grad-photo-{{ $side }}">
-                        @if($photo)
-                          <img src="{{ $photo }}" class="grad-frame" alt="{{ $h['name'] }}"/>
-                        @else
-                          <div class="grad-initials">{{ strtoupper(substr(trim($h['name']), 0, 1)) }}</div>
-                        @endif
-                      </td>
-                      <td class="grad-text-col">
-                        <div class="grad-name">{{ $h['name'] }}</div>
-                        <div class="grad-title">{{ $h['title'] }}</div>
-                        <div class="grad-msg">{{ $h['message'] }}</div>
-                      </td>
-                    @else
-                      <td class="grad-text-col">
-                        <div class="grad-name">{{ $h['name'] }}</div>
-                        <div class="grad-title">{{ $h['title'] }}</div>
-                        <div class="grad-msg">{{ $h['message'] }}</div>
-                      </td>
-                      <td class="grad-photo-col grad-photo-{{ $side }}">
-                        @if($photo)
-                          <img src="{{ $photo }}" class="grad-frame" alt="{{ $h['name'] }}"/>
-                        @else
-                          <div class="grad-initials">{{ strtoupper(substr(trim($h['name']), 0, 1)) }}</div>
-                        @endif
-                      </td>
-                    @endif
-                  </tr>
-                </table>
-              @endif
-            @endforeach
-          </td>
-        </tr>
-      </table>
-      @if($footerImg)
-        <img src="{{ $footerImg }}" class="grad-footer-img" alt="footer"/>
-      @endif
-    </div>
+{{-- Honor Students Pages (five per page; slots without a name are skipped) --}}
+@foreach(array_chunk($honors, 5, true) as $hPageIdx => $hPage)
+  @continue(!collect($hPage)->contains(fn($h) => trim($h['name']) !== ''))
+  @php
+    $pageNo++;
+    $footerImg = $hPageIdx === 0 ? $pageImages['honor_footer'] : $pageImages['grad_footer'];
+  @endphp
+  <div class="page grad-page {{ $pageClass }}">
+    <table class="grad-layout">
+      <tr>
+        <td class="grad-layout-body">
+          @foreach($hPage as $slotIdx => $h)
+            @continue(trim($h['name']) === '')
+            @php
+              $photo = $honorPhotos[$slotIdx + 1] ?? '';
+              $side  = ($slotIdx % 2) === 0 ? 'left' : 'right';
+            @endphp
+            <table class="grad-row">
+              <tr>
+                @if($side === 'right')
+                  <td class="grad-text-col">
+                    <div class="grad-name">{{ $h['name'] }}</div>
+                    <div class="grad-title">{{ $h['title'] }}</div>
+                    <div class="grad-msg">{{ $h['message'] }}</div>
+                  </td>
+                @endif
+                <td class="grad-photo-col grad-photo-{{ $side }}">
+                  @if($photo)
+                    <img src="{{ $photo }}" class="grad-frame" alt="{{ $h['name'] }}"/>
+                  @else
+                    <div class="grad-initials">{{ strtoupper(substr(trim($h['name']), 0, 1)) }}</div>
+                  @endif
+                </td>
+                @if($side === 'left')
+                  <td class="grad-text-col">
+                    <div class="grad-name">{{ $h['name'] }}</div>
+                    <div class="grad-title">{{ $h['title'] }}</div>
+                    <div class="grad-msg">{{ $h['message'] }}</div>
+                  </td>
+                @endif
+              </tr>
+            </table>
+          @endforeach
+        </td>
+      </tr>
+    </table>
+    @if($footerImg)
+      <img src="{{ $footerImg }}" class="grad-footer-img" alt="footer"/>
     @endif
-  @endforeach
-@endif
+  </div>
+@endforeach
 
-{{-- Graduates Pages (per-strand 4-column grid, alternating spread backgrounds) --}}
+{{-- Graduates Pages (16 per page, grouped by section, alternating spread backgrounds) --}}
 @php
-    // Groups are built per SECTION in the controller (falls back to strand).
-    $gradGroups   = $gradGroups ?? [];
     $allGradPages = [];
     foreach ($gradGroups as $gi => $g) {
         foreach (array_chunk($g['students'], 16) as $chunk) {
-            $allGradPages[] = [
-                'group'    => $gi,
-                'name'     => $g['name'],
-                'label'    => $g['label'] ?? $g['name'],
-                'strand'   => $g['strand'],
-                'students' => $chunk,
-            ];
+            $allGradPages[] = ['group' => $gi, 'label' => $g['label'], 'students' => $chunk];
         }
     }
-    $sideText = 'CLASS OF ' . $batchYear;
 @endphp
 @foreach($allGradPages as $pageIdx => $page)
 @php
-    $isLeftPage = ($pageIdx % 2) === 0;          // page 1 = left, page 2 = right, ...
-    $bgImg      = $isLeftPage ? $gradBgLeft : $gradBgRight;
-    $tabSide    = $isLeftPage ? 'right' : 'left'; // tab is top-right on left page, top-left on right page
+    $pageNo++;
+    // Back-to-back printing: the page's real position decides which side of the
+    // spread it is. Single-sided: simply alternate.
+    $isLeftPage = $duplex ? ($pageNo % 2 === 0) : ($pageIdx % 2 === 0);
+    $bgImg      = $isLeftPage ? $pageImages['grad_bg_left'] : $pageImages['grad_bg_right'];
+    $tabSide    = $isLeftPage ? 'right' : 'left'; // tab is top-right on a left page, top-left on a right page
 
-    // Last page for THIS section? (adviser + class photo show at end of each section)
-    $isLastOfGroup = !isset($allGradPages[$pageIdx + 1])
-        || $allGradPages[$pageIdx + 1]['group'] !== $page['group'];
-    $adv        = $gradGroups[$page['group']]['adviser'] ?? null;
-    $classPhoto = $gradGroups[$page['group']]['class_photo'] ?? '';
+    // Adviser + class photo close each section.
+    $isLastOfGroup = !isset($allGradPages[$pageIdx + 1]) || $allGradPages[$pageIdx + 1]['group'] !== $page['group'];
+    $adv        = $gradGroups[$page['group']]['adviser'];
+    $classPhoto = $gradGroups[$page['group']]['class_photo'];
+
+    // Long section names shrink to stay on one line inside the tab.
+    $tabLength = mb_strlen($page['label']);
+    $tabStyle  = $tabLength > 16 ? 'font-size:11px;letter-spacing:1px;'
+               : ($tabLength > 12 ? 'font-size:14px;letter-spacing:2px;'
+               : ($tabLength > 8  ? 'font-size:18px;letter-spacing:3px;' : ''));
 @endphp
 <div class="page gradgrid-page {{ $pageClass }}">
   @if($bgImg)
     <img src="{{ $bgImg }}" class="gradgrid-bg" alt="bg"/>
   @endif
 
-  <div class="gradgrid-strand-label gradgrid-strand-{{ $tabSide }}">{{ strtoupper($page['label']) }}</div>
+  <div class="gradgrid-strand-label gradgrid-strand-{{ $tabSide }}" style="{{ $tabStyle }}">{{ mb_strtoupper($page['label']) }}</div>
 
   <div class="gradgrid-side gradgrid-side-{{ $isLeftPage ? 'left' : 'right' }}">
-    @foreach(str_split($sideText) as $ch)
-      <span>{{ $ch }}</span>
+    @foreach(mb_str_split($t['grad_side_text']) as $ch)
+      <span>{{ $ch === ' ' ? "\u{00A0}" : $ch }}</span>
     @endforeach
   </div>
 
@@ -615,20 +385,20 @@
       <tr>
         @foreach($rowStudents as $grad)
         <td class="gradgrid-cell">
-          @if(!empty($grad['photo']))
+          @if($grad['photo'])
             <img src="{{ $grad['photo'] }}" class="gradgrid-photo" alt="{{ $grad['name'] }}"/>
           @else
             <div class="gradgrid-initials">{{ $grad['initials'] }}</div>
           @endif
-          <div class="gradgrid-name">{{ strtoupper($grad['name']) }}</div>
+          <div class="gradgrid-name">{{ mb_strtoupper($grad['name']) }}</div>
           <div class="gradgrid-info">
-            @if(!empty($grad['strand'])){{ $grad['strand'] }}<br>@endif
-            @if(!empty($grad['birthdate'])){{ $grad['birthdate'] }}<br>@endif
-            @if(!empty($grad['address'])){{ $grad['address'] }}<br>@endif
-            @if(!empty($grad['parent_guardian'])){{ $grad['parent_guardian'] }}@endif
+            @if($grad['strand']){{ $grad['strand'] }}<br>@endif
+            @if($grad['birthdate']){{ $grad['birthdate'] }}<br>@endif
+            @if($grad['address']){{ $grad['address'] }}<br>@endif
+            @if($grad['parent_guardian']){{ $grad['parent_guardian'] }}@endif
           </div>
-          @if(!empty($grad['motto']))<div class="gradgrid-motto">"{{ $grad['motto'] }}"</div>@endif
-          @if(!empty($grad['ambition']))<div class="gradgrid-motto">{{ $grad['ambition'] }}</div>@endif
+          @if($grad['motto'])<div class="gradgrid-motto">"{{ $grad['motto'] }}"</div>@endif
+          @if($grad['ambition'])<div class="gradgrid-motto">{{ $grad['ambition'] }}</div>@endif
         </td>
         @endforeach
         @for($k = count($rowStudents); $k < 4; $k++)<td class="gradgrid-cell"></td>@endfor
@@ -638,17 +408,19 @@
   </div>
 
   @if($isLastOfGroup)
+    @if(trim($t['grad_quote']) !== '')
     <div class="gradgrid-bottom">
-      <div class="gradgrid-quote">&ldquo;Start where you are. Use what you have. Do what you can.&rdquo;</div>
+      <div class="gradgrid-quote">{!! nl2br(e($t['grad_quote'])) !!}</div>
     </div>
-    @if($adv && (!empty($adv['name']) || !empty($adv['photo'])))
+    @endif
+    @if($adv && ($adv['name'] !== '' || $adv['photo']))
     <div class="gradgrid-adviser">
-      @if(!empty($adv['photo']))
+      @if($adv['photo'])
         <img src="{{ $adv['photo'] }}" alt="Adviser"/>
       @endif
       <div class="gradgrid-adviser-name">{{ $adv['name'] }}</div>
       <div class="gradgrid-adviser-title">{{ $adv['title'] }}</div>
-      @if(!empty($adv['message']))
+      @if($adv['message'] !== '')
         <div class="gradgrid-adviser-msg">{{ $adv['message'] }}</div>
       @endif
     </div>
@@ -657,20 +429,21 @@
 </div>
 
 {{-- Section Class Photo Page (rotated landscape, full-bleed) --}}
-@if($isLastOfGroup && !empty($classPhoto))
+@if($isLastOfGroup && $classPhoto)
+@php $pageNo++; @endphp
 <div class="page classphoto-page {{ $pageClass }}">
   <div style="visibility:hidden;height:0.01in;">.</div>
   <div class="classphoto-rot">
     <img src="{{ $classPhoto }}" class="classphoto-img" alt="Class photo"/>
 
-    <div class="classphoto-side">The Class of {{ $batchYear }}</div>
+    <div class="classphoto-side">{{ $t['classphoto_title'] }}</div>
 
     <div class="classphoto-section">{{ $page['label'] }}</div>
 
-    @if($adv && !empty($adv['name']))
+    @if($adv && $adv['name'] !== '')
     <div class="classphoto-adviser">
       <div class="classphoto-adviser-name">{{ $adv['name'] }}</div>
-      <div class="classphoto-adviser-label">- Adviser -</div>
+      <div class="classphoto-adviser-label">{{ $t['classphoto_adviser_label'] }}</div>
     </div>
     @endif
   </div>
@@ -678,16 +451,12 @@
 @endif
 @endforeach
 
-{{-- Words From The Heart Pages (messages added one by one, 10 per page, inside the border frame) --}}
-@php
-  $wordsHeartPhotos = $wordsHeartPhotos ?? [];
-  $wordsHeartBorder = $wordsHeartBorder ?? '';
-  $wfthPages = array_chunk($wordsHeartPhotos, 10);
-@endphp
-@foreach($wfthPages as $wfthPage)
+{{-- Words From The Heart Pages (10 message photos per page, inside the border frame) --}}
+@foreach(array_chunk($wordsHeartPhotos, 10) as $wfthPage)
+@php $pageNo++; @endphp
 <div class="page wfth-page {{ $pageClass }}">
-  @if(!empty($wordsHeartBorder))
-    <img src="{{ $wordsHeartBorder }}" class="wfth-border" alt=""/>
+  @if($pageImages['wfth_border'])
+    <img src="{{ $pageImages['wfth_border'] }}" class="wfth-border" alt=""/>
   @endif
   <table class="wfth-frame"><tr><td class="wfth-frame-cell">
   <table class="wfth-grid">
@@ -704,20 +473,18 @@
 </div>
 @endforeach
 
-{{-- Sections Overview (all sections of a strand on one page, 10 per page) --}}
+{{-- Sections Overview (all class photos of a strand, 10 per page) --}}
 @php
   $secovByStrand = [];
-  foreach ($gradGroups as $secovG) {
-      if (!empty($secovG['class_photo'])) {
-          $secovByStrand[$secovG['strand'] ?: 'Sections'][] = [
-              'label' => $secovG['label'],
-              'photo' => $secovG['class_photo'],
-          ];
+  foreach ($gradGroups as $g) {
+      if ($g['class_photo']) {
+          $secovByStrand[$g['strand'] ?: 'Sections'][] = ['label' => $g['label'], 'photo' => $g['class_photo']];
       }
   }
 @endphp
 @foreach($secovByStrand as $secovStrand => $secovSections)
   @foreach(array_chunk($secovSections, 10) as $secovPage)
+  @php $pageNo++; @endphp
   <div class="page secov-page {{ $pageClass }}">
     <table class="secov-frame"><tr><td class="secov-frame-cell">
     <div class="secov-title">{{ $secovStrand }}</div>
@@ -734,11 +501,7 @@
       </tr>
       @endforeach
     </table>
-    <div class="secov-verse">
-      &ldquo;For I know the plans I have for you&rdquo;, declares the Lord<br>
-      &ldquo;Plans to prosper you and not to harm you, plans to give you hope and a future&rdquo;.<br>
-      Jeremiah 29:11
-    </div>
+    <div class="secov-verse">{!! nl2br(e($t['sections_verse'])) !!}</div>
     </td></tr></table>
   </div>
   @endforeach
@@ -746,20 +509,10 @@
 
 {{-- Memories / Places to Remember / Cover Story Page --}}
 @php
-  $placesPhotos = $placesPhotos ?? [];
-  $placesShown  = array_slice($placesPhotos, 0, 6);
-  $coverStory   = trim($aiContent['cover_story'] ?? '');
+  $pageNo++;
+  $coverStory = trim($messages['cover_story']);
   if ($coverStory === '') {
       $coverStory = 'Education is a journey where resilience and determination shape who we become. Along the way, students face countless challenges that test their strength, character, and resolve. Graduation stands as a testament to the enduring Filipino spirit that despite every obstacle, students rise, adapt, and overcome. After years of perseverance, the graduates now step beyond the portals of their Alma Mater, equipped with the competencies and values they have gained. The institution looks forward to the day they return, with pride and honour, to the place where their story began.';
-  }
-  $coverStoryImg = '';
-  foreach (['jpg', 'jpeg', 'png', 'webp'] as $csExt) {
-      $csPath = public_path('images/yearbook/cover-story.' . $csExt);
-      if (file_exists($csPath)) {
-          $csMime = $csExt === 'jpg' ? 'jpeg' : $csExt;
-          $coverStoryImg = 'data:image/' . $csMime . ';base64,' . base64_encode(file_get_contents($csPath));
-          break;
-      }
   }
 @endphp
 <div class="page mem-page {{ $pageClass }}">
@@ -767,44 +520,33 @@
   <table class="mem-grid">
     <tr>
       <td class="mem-left" width="58%">
-        <div class="mem-title">Memories</div>
-        <div class="mem-line">My Favorite Teachers</div>
-        <div class="mem-line">My Favorite Subjects</div>
-        <div class="mem-line">Bestfriends</div>
-        <div class="mem-line">Best Classmates</div>
-        <div class="mem-line">Best Seatmates</div>
-        <div class="mem-line">My First HS Crush</div>
-        <div class="mem-line">My First dance in our JS Program</div>
-        <div class="mem-section-head">Unforgettable Project in:</div>
-        <div class="mem-line mem-sub">1st year</div>
-        <div class="mem-line mem-sub">2nd year</div>
-        <div class="mem-line mem-sub">3rd year</div>
-        <div class="mem-line mem-sub">4th year</div>
-        <div class="mem-line">Our Favorite Hang-out</div>
-        <div class="mem-section-head">My most unforgettable moments</div>
-        <div class="mem-line">&nbsp;</div>
-        <div class="mem-line">&nbsp;</div>
-        <div class="mem-line">&nbsp;</div>
-        <div class="mem-section-head">Our section Adviser during:</div>
-        <div class="mem-line mem-sub">1st year</div>
-        <div class="mem-line mem-sub">2nd year</div>
-        <div class="mem-line mem-sub">3rd year</div>
-        <div class="mem-line mem-sub">4th year</div>
+        <div class="mem-title">{{ $t['memories_title'] }}</div>
+        @foreach($paragraphs($t['memories_lines']) as $line)
+          @if(str_starts_with($line, '#'))
+            <div class="mem-section-head">{{ ltrim($line, "# \t") }}</div>
+          @elseif(str_starts_with($line, '-'))
+            <div class="mem-line mem-sub">{{ ltrim($line, "- \t") }}</div>
+          @elseif(trim($line, '_ ') === '')
+            <div class="mem-line">&nbsp;</div>
+          @else
+            <div class="mem-line">{{ $line }}</div>
+          @endif
+        @endforeach
       </td>
       <td class="mem-right" width="42%">
-        <div class="places-title">Places to Remember</div>
-        @foreach($placesShown as $ppImg)
+        <div class="places-title">{{ $t['places_title'] }}</div>
+        @foreach(array_slice($placesPhotos, 0, 6) as $ppImg)
         <img src="{{ $ppImg }}" class="places-img" alt="Place"/>
         @endforeach
       </td>
     </tr>
   </table>
   <div class="cover-story">
-    <div class="cover-story-title">Cover Story</div>
+    <div class="cover-story-title">{{ $t['cover_story_title'] }}</div>
     <table class="cover-story-tbl">
       <tr>
-        @if(!empty($coverStoryImg))
-        <td class="cover-story-imgcell"><img src="{{ $coverStoryImg }}" class="cover-story-img" alt="Cover"/></td>
+        @if($pageImages['cover_story'])
+        <td class="cover-story-imgcell"><img src="{{ $pageImages['cover_story'] }}" class="cover-story-img" alt="Cover"/></td>
         @endif
         <td class="cover-story-textcell">
           <div class="cover-story-text">{!! nl2br(e($coverStory)) !!}</div>
@@ -815,28 +557,25 @@
   </td></tr></table>
 </div>
 
-{{-- Staff Page (Handumanan Staff: poem + individual staff photos + moderators) --}}
-@php
-  $staffList = $staffList ?? [];
-  $staffPoem = trim($staffPoem ?? '');
-@endphp
-@if(!empty($staffList) || $staffPoem !== '' || !empty($staffModerator1) || !empty($staffModerator2))
+{{-- Staff Page (poem + individual staff photos + moderators) --}}
+@if($staffList || trim($staffPoem) !== '' || $staffModerator1 !== '' || $staffModerator2 !== '')
+@php $pageNo++; @endphp
 <div class="page staff-page {{ $pageClass }}">
   <table class="staff-frame"><tr><td class="staff-frame-cell">
-  <div class="staff-title">Handumanan {{ $batchYear }}</div>
-  <div class="staff-subtitle">Staff</div>
+  <div class="staff-title">{{ $t['staff_title'] }}</div>
+  <div class="staff-subtitle">{{ $t['staff_subtitle'] }}</div>
   <table class="staff-body">
     <tr>
       <td class="staff-poem-cell">
-        <div class="staff-poem-heading">&ldquo;Thanks To You&rdquo;</div>
-        <div class="staff-poem-text">{{ $staffPoem }}</div>
+        <div class="staff-poem-heading">{{ $t['staff_poem_title'] }}</div>
+        <div class="staff-poem-text">{{ trim($staffPoem) }}</div>
       </td>
       <td class="staff-people-cell">
         <table class="staff-people-grid">
           @foreach($staffList as $staffPerson)
           <tr>
             <td class="staff-person-cell">
-              @if(!empty($staffPerson['photo']))
+              @if($staffPerson['photo'])
                 <img src="{{ $staffPerson['photo'] }}" class="staff-photo" alt="{{ $staffPerson['name'] }}"/>
               @else
                 <div class="staff-photo-empty"></div>
@@ -850,18 +589,18 @@
     </tr>
   </table>
 
-  @if(!empty($staffModerator1) || !empty($staffModerator2) || !empty($staffModeratorsPhoto))
+  @if($staffModerator1 !== '' || $staffModerator2 !== '' || $staffModeratorsPhoto)
   <table class="staff-moderators">
     <tr>
-      @if(!empty($staffModeratorsPhoto))
+      @if($staffModeratorsPhoto)
       <td class="staff-mod-photo-cell">
         <img src="{{ $staffModeratorsPhoto }}" class="staff-mod-photo" alt="Moderators"/>
       </td>
       @endif
       <td class="staff-mod-info-cell">
-        @if(!empty($staffModerator1))<div class="staff-mod-name">{{ $staffModerator1 }}</div>@endif
-        @if(!empty($staffModerator2))<div class="staff-mod-name">{{ $staffModerator2 }}</div>@endif
-        <div class="staff-mod-label">{{ $staffModeratorLabel ?? 'Handumanan Moderators' }}</div>
+        @if($staffModerator1 !== '')<div class="staff-mod-name">{{ $staffModerator1 }}</div>@endif
+        @if($staffModerator2 !== '')<div class="staff-mod-name">{{ $staffModerator2 }}</div>@endif
+        <div class="staff-mod-label">{{ $staffModeratorLabel }}</div>
       </td>
     </tr>
   </table>
@@ -870,25 +609,20 @@
 </div>
 @endif
 
-{{-- Verses Page (two side-by-side custom text blocks, admin-authored) --}}
-@php
-  $versesLeftTitle  = trim($versesLeftTitle  ?? '');
-  $versesLeftText   = trim($versesLeftText   ?? '');
-  $versesRightTitle = trim($versesRightTitle ?? '');
-  $versesRightText  = trim($versesRightText  ?? '');
-@endphp
-@if($versesLeftText !== '' || $versesRightText !== '')
+{{-- Verses Page (two side-by-side text blocks) --}}
+@if(trim($versesLeftText) !== '' || trim($versesRightText) !== '')
+@php $pageNo++; @endphp
 <div class="page verses-page {{ $pageClass }}">
   <table class="verses-frame"><tr><td class="verses-frame-cell">
   <table class="verses-table">
     <tr>
       <td class="verses-col">
-        @if($versesLeftTitle !== '')<div class="verses-title">{{ $versesLeftTitle }}</div>@endif
-        <div class="verses-text">{{ $versesLeftText }}</div>
+        @if(trim($versesLeftTitle) !== '')<div class="verses-title">{{ trim($versesLeftTitle) }}</div>@endif
+        <div class="verses-text">{{ trim($versesLeftText) }}</div>
       </td>
       <td class="verses-col">
-        @if($versesRightTitle !== '')<div class="verses-title">{{ $versesRightTitle }}</div>@endif
-        <div class="verses-text">{{ $versesRightText }}</div>
+        @if(trim($versesRightTitle) !== '')<div class="verses-title">{{ trim($versesRightTitle) }}</div>@endif
+        <div class="verses-text">{{ trim($versesRightText) }}</div>
       </td>
     </tr>
   </table>
@@ -897,24 +631,57 @@
 @endif
 
 {{-- Faculty / Administrative Personnel Page --}}
+@php $pageNo++; @endphp
 <div class="page {{ $pageClass }}">
-  <div class="section-label">Northern Antique Vocational School</div>
-  <div class="section-title">Members of Faculty and Administrative Personnel</div>
+  <div class="section-label">{{ $t['faculty_label'] }}</div>
+  <div class="section-title">{{ $t['faculty_title'] }}</div>
 
   <div class="faculty-photo-wrap">
-    @if($facultyImage)
-      <img src="{{ $facultyImage }}" class="faculty-photo" alt="Faculty"/>
+    @if($pageImages['faculty'])
+      <img src="{{ $pageImages['faculty'] }}" class="faculty-photo" alt="Faculty"/>
     @else
       <div class="faculty-photo-placeholder">Faculty Photo</div>
     @endif
   </div>
 
-  <div class="faculty-list">{{ $aiContent['faculty_list'] ?? '' }}</div>
+  @php
+    // Split the list into two balanced columns, keeping each department together.
+    // A line written in capitals is a department heading.
+    $isHeading = fn(string $line) => preg_match('/\p{L}/u', $line) && mb_strtoupper($line) === $line && !str_contains($line, '—');
+    $blocks = [];
+    foreach ($paragraphs($messages['faculty_list']) as $line) {
+        if ($isHeading($line) || !$blocks) {
+            $blocks[] = [];
+        }
+        $blocks[count($blocks) - 1][] = $line;
+    }
+    $total   = array_sum(array_map('count', $blocks));
+    $columns = [[], []];
+    $filled  = 0;
+    foreach ($blocks as $block) {
+        $columns[$filled >= $total / 2 ? 1 : 0][] = $block;
+        $filled += count($block);
+    }
+  @endphp
+  <table class="faculty-cols">
+    <tr>
+      @foreach($columns as $column)
+      <td class="faculty-col">
+        @foreach($column as $block)
+          @foreach($block as $n => $line)
+            @if($n === 0 && $isHeading($line))
+              <div class="faculty-dept">{{ $line }}</div>
+            @else
+              <div class="faculty-line">{{ $line }}</div>
+            @endif
+          @endforeach
+        @endforeach
+      </td>
+      @endforeach
+    </tr>
+  </table>
 
-  <div class="page-footer">
-    <span class="page-footer-left">NAVS Yearbook {{ $batchYear }}</span>
-    <span class="page-footer-right">{{ $strand }}</span>
-  </div>
+  {!! $footer() !!}
 </div>
 
 </body>

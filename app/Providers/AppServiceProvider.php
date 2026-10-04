@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\URL;
 use App\Models\YearbookRequest;
 use App\Models\Message;
+use App\Models\Strand;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,6 +18,15 @@ class AppServiceProvider extends ServiceProvider
         if (config('app.env') === 'production') {
             URL::forceScheme('https');
         }
+
+        // Strands are managed on the Strands page; every strand picker reads them from here.
+        View::composer(['register', 'admin.alumni', 'admin.settings'], function ($view) {
+            try {
+                $view->with('strandCodes', Strand::orderBy('code')->pluck('code')->all());
+            } catch (\Exception $e) {
+                $view->with('strandCodes', []);
+            }
+        });
 
         View::composer('admin.*', function ($view) {
             try {

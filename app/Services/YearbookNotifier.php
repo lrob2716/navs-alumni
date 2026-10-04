@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
+use App\Models\Alumni;
+use App\Models\Conversation;
+use App\Models\Message;
+use App\Models\User;
+use App\Models\Yearbook;
+use App\Models\YearbookRequest;
+
+/**
+ * Sends system messages to alumni through the support chat.
+ */
+class YearbookNotifier
+{
+    /**
+     * The user a system message is sent as: the admin performing the action,
+     * otherwise the first admin account.
+     */
+    public static function senderId(): int
+    {
+        $user = Auth::user();
+        if ($user && $user->role === 'admin') {
+            return $user->id;
+        }
+
+        return User::where('role', 'admin')->orderBy('id')->value('id')
+            ?? ($user->id ?? 1);
+    }
+
+    /**
+     * Post a message into an alumnus's conversation, creating or reopening it as needed.
+     */
+    public static function message(int $alumniId, string $body, bool $read = false): Message
+    {
+        $conversation = Conversation::firstOrCreate(
+            ['alumni_id' => $alumniId],
+            ['status' => 'open', 'last_message_at' => now()]
+        );
+
+        $message = Message::create([
+            'conversation_id' => $conversation->id,
+            'sender_id'       => self::senderId(),
+            'sender_role'     => 'admin',
+            'body'            => $body,
+            'is_read'         => $read,
+        ]);
+
+        $conversation->update(['status' => 'open', 'last_message_at' => now()]);
+
+        return $message;
+    }
+
+    /**
+     * Tell a batch its yearbook is available. Pending requests for the batch are
+     * approved; everyone else in the batch gets a plain announcement, because the
+     * yearbook is one batch-wide document that all of them can already download.
+     *
+     * When an existing yearbook is merely republished, only alumni with a pending
+     * request are contacted so the batch isn't messaged again for every revision.
+     *
+     * @return array{requesters:int, others:int}
+     */
+    public static function announce(int $batchYear, Yearbook $yearbook, bool $isUpdate = false): array
+    {
+        $downloadUrl  = route('alumnus.yearbook.download', $yearbook->id);
+        $requesterIds = [];
+        $requesters   = 0;
+
+        if (Schema::hasTable('yearbook_requests')) {
+            $pending = YearbookRequest::where('batch_year', $batchYear)->where('status', 'pending')->get();
+
+            foreach ($pending as $request) {
+                $request->update(['status' => 'approved']);
+                self::message(
+                    $request->alumni_id,
+                    "Good news! Your requested Yearbook for Batch {$batchYear} has just been published. "
+                    . "You can download it now from the My Yearbooks tab, or here: {$downloadUrl}"
+                );
+                $requesters++;
+            }
+
+            $requesterIds = $pending->pluck('alumni_id')->all();
+        }
+
+        $others = 0;
+        if (!$isUpdate) {
+            $rest = Alumni::where('year_graduated', $batchYear)->whereNotIn('id', $requesterIds)->pluck('id');
+            foreach ($rest as $alumniId) {
+                self::message(
+                    $alumniId,
+                    "Your Batch {$batchYear} yearbook is now ready! You can view or download it from the My Yearbooks tab, or here: {$downloadUrl}"
+                );
+                $others++;
+            }
+        }
+
+        return ['requesters' => $requesters, 'others' => $others];
+    }
+
+    public static function summary(array $counts): string
+    {
+        $total = $counts['requesters'] + $counts['others'];
+        if ($total === 0) {
+            return '';
+        }
+
+        return " {$total} " . ($total === 1 ? 'alumnus was' : 'alumni were') . ' automatically notified.';
+    }
+}

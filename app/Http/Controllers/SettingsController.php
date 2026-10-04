@@ -23,9 +23,16 @@ class SettingsController extends Controller
             'admin_email'              => 'required|email|max:255',
             'contact_number'           => 'nullable|string|max:30',
             'school_address'           => 'nullable|string|max:500',
-            'current_password'         => 'nullable|string',
+            'current_password'         => 'nullable|required_with:new_password|string',
             'new_password'             => 'nullable|string|min:8|confirmed',
         ]);
+
+        $changePassword = $request->filled('new_password');
+        if ($changePassword && !Hash::check($request->current_password, Auth::user()->password)) {
+            return back()
+                ->withInput($request->except(['current_password', 'new_password', 'new_password_confirmation']))
+                ->with('error', 'Current password is incorrect. Nothing was saved.');
+        }
 
         $keys = [
             'school_name', 'system_name', 'admin_email',
@@ -39,19 +46,11 @@ class SettingsController extends Controller
         Setting::set('notif_pending',    $request->has('notif_pending')    ? '1' : '0');
         Setting::set('notif_weekly',     $request->has('notif_weekly')     ? '1' : '0');
 
-        if ($request->filled('current_password') && $request->filled('new_password')) {
-            $user = Auth::user();
-
-            if (!Hash::check($request->current_password, $user->password)) {
-                return back()
-                    ->withErrors(['current_password' => 'Current password is incorrect.'])
-                    ->with('error', 'Current password is incorrect.');
-            }
-
-            $user->update(['password' => Hash::make($request->new_password)]);
+        if ($changePassword) {
+            Auth::user()->update(['password' => Hash::make($request->new_password)]);
         }
 
         return redirect()->route('settings.index')
-                         ->with('success', 'Settings saved successfully.');
+                         ->with('success', $changePassword ? 'Settings saved and password changed.' : 'Settings saved successfully.');
     }
 }

@@ -16,16 +16,6 @@
     </div>
   </div>
 
-  @if(session('success'))
-    <div class="set-alert set-alert-success">
-      <i class="fa fa-circle-check"></i> {{ session('success') }}
-    </div>
-  @endif
-  @if(session('error'))
-    <div class="set-alert set-alert-error">
-      <i class="fa fa-circle-exclamation"></i> {{ session('error') }}
-    </div>
-  @endif
 
   <form method="POST" action="{{ route('settings.update') }}" id="settingsForm">
     @csrf @method('PUT')
@@ -197,11 +187,9 @@
             <div class="set-group">
               <label class="set-label" for="secStrand">Strand</label>
               <select class="set-input" id="secStrand" onchange="sectionsLoad()">
-                <option value="STEM">STEM</option>
-                <option value="ABM">ABM</option>
-                <option value="HUMSS">HUMSS</option>
-                <option value="GAS">GAS</option>
-                <option value="TVL">TVL</option>
+                @foreach($strandCodes as $code)
+                  <option value="{{ $code }}">{{ $code }}</option>
+                @endforeach
               </select>
             </div>
             <div class="set-group">

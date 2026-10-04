@@ -6,8 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\YearbookRequest;
 use App\Models\Alumni;
 use App\Models\Yearbook;
-use App\Models\Conversation;
-use App\Models\Message;
+use App\Services\YearbookNotifier;
 
 class PendingController extends Controller
 {
@@ -51,9 +50,9 @@ class PendingController extends Controller
             : "Your yearbook request for Batch {$r->batch_year} has been approved. "
                 . "You'll get a message here as soon as it's published.";
 
-        $this->sendAlumnusMessage($r->alumni_id, $body);
+        YearbookNotifier::message($r->alumni_id, $body);
 
-        return back()->with('success', "Yearbook request approved for {$r->alumni->name}.");
+        return back()->with('success', 'Yearbook request approved for ' . ($r->alumni->name ?? 'the alumnus') . '.');
     }
 
     public function reject($id)
@@ -61,36 +60,15 @@ class PendingController extends Controller
         $r = YearbookRequest::findOrFail($id);
         $r->update(['status' => 'rejected']);
 
-        $this->sendAlumnusMessage(
+        YearbookNotifier::message(
             $r->alumni_id,
             "Your yearbook request for Batch {$r->batch_year} was not approved. "
             . "If you think this is a mistake, please reach out here and we'll take another look."
         );
 
-        return back()->with('success', "Yearbook request rejected for {$r->alumni->name}.");
+        return back()->with('success', 'Yearbook request rejected for ' . ($r->alumni->name ?? 'the alumnus') . '.');
     }
 
     // Sends a system message to a specific alumnus, creating their conversation
     // if they don't have one yet, and reopening it if it was closed.
-    private function sendAlumnusMessage(int $alumniId, string $body): void
-    {
-        $conversation = Conversation::firstOrCreate(
-            ['alumni_id' => $alumniId],
-            ['status' => 'open', 'last_message_at' => now()]
-        );
-
-        if ($conversation->status === 'closed') {
-            $conversation->update(['status' => 'open']);
-        }
-
-        Message::create([
-            'conversation_id' => $conversation->id,
-            'sender_id'       => 1,
-            'sender_role'     => 'admin',
-            'body'            => $body,
-            'is_read'         => false,
-        ]);
-
-        $conversation->update(['last_message_at' => now()]);
-    }
 }

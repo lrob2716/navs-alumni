@@ -69,7 +69,7 @@
       @forelse($yearbooks as $yb)
       <div class="al-yb-card">
         <div class="al-yb-cover">
-          <span class="al-yb-book-icon">📕</span>
+          <span class="al-yb-book-icon"><i class="fa fa-book"></i></span>
           <div class="al-yb-year">{{ $yb['batch_year'] }}</div>
           <div class="al-yb-label">{{ $yb['title'] }}</div>
           @if($yb['is_my_batch'])
@@ -102,6 +102,29 @@
            via Support.</p>
       </div>
       @endforelse
+
+      @if($eventsAlbum)
+      <div class="al-yb-card">
+        <div class="al-yb-cover al-yb-cover-events">
+          <span class="al-yb-book-icon"><i class="fa fa-camera-retro"></i></span>
+          <div class="al-yb-year">{{ $alumni->year_graduated }}</div>
+          <div class="al-yb-label">Events Album</div>
+          <div class="al-yb-mine-badge"><i class="fa fa-images"></i> {{ $eventsAlbum['photos'] }} picture{{ $eventsAlbum['photos'] == 1 ? '' : 's' }}</div>
+        </div>
+        <div class="al-yb-card-body">
+          <div class="al-yb-actions">
+            <button type="button" class="al-yb-btn al-yb-btn-view"
+                    onclick="openPdfPreview('{{ route('alumnus.events.album') }}', '{{ route('alumnus.events.album', ['download' => 1]) }}', 'Events Album {{ $alumni->year_graduated }}')">
+              <i class="fa fa-eye"></i> View
+            </button>
+            <a href="{{ route('alumnus.events.album', ['download' => 1]) }}" class="al-yb-btn al-yb-btn-dl">
+              <i class="fa fa-download"></i> Download
+            </a>
+          </div>
+          <p class="al-yb-note">Pictures from {{ $eventsAlbum['events'] }} school event{{ $eventsAlbum['events'] == 1 ? '' : 's' }} of your year.</p>
+        </div>
+      </div>
+      @endif
     </div>
 
   </main>
@@ -120,7 +143,7 @@
   <div class="al-pdf-modal-overlay" id="alPdfModalOverlay" onclick="if(event.target===this) closePdfPreview()">
     <div class="al-pdf-modal">
       <div class="al-pdf-modal-hd">
-        <div class="al-pdf-modal-title"><i class="fa fa-file-pdf"></i> Yearbook Preview</div>
+        <div class="al-pdf-modal-title"><i class="fa fa-file-pdf"></i> <span id="alPdfTitle">Yearbook Preview</span></div>
         <button class="al-modal-close" onclick="closePdfPreview()" aria-label="Close"><i class="fa fa-xmark"></i></button>
       </div>
       <iframe id="alPdfFrame" class="al-pdf-frame" src="about:blank"></iframe>

@@ -9,16 +9,6 @@
 
 @section('content')
 
-@if(session('success'))
-  <div class="alm-flash alm-flash-success">
-    <i class="fa fa-circle-check"></i> {{ session('success') }}
-  </div>
-@endif
-@if(session('error'))
-  <div class="alm-flash alm-flash-error">
-    <i class="fa fa-circle-exclamation"></i> {{ session('error') }}
-  </div>
-@endif
 
 <div class="page-header">
   <div class="page-title-wrap">
@@ -42,7 +32,6 @@
   <div class="stat-card" style="--delay:.05s;--card-top:linear-gradient(90deg,#9b1c1c,#c8960c);--card-orb:radial-gradient(circle,rgba(155,28,28,0.08),transparent 70%)">
     <div class="stat-top">
       <div class="stat-icon ic1"><i class="fa fa-users"></i></div>
-      <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 12%</span>
     </div>
     <span class="stat-num" data-target="{{ $totalCount }}">0</span>
     <span class="stat-label">Total Alumni</span>
@@ -53,10 +42,9 @@
       <div class="stat-icon" style="background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(96,165,250,.06));color:#2563eb;border:1px solid rgba(37,99,235,.15);width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:20px;">
         <i class="fa fa-graduation-cap"></i>
       </div>
-      <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 2</span>
     </div>
     <span class="stat-num" data-target="{{ $batchCount }}">0</span>
-    <span class="stat-label">Batch 2023</span>
+    <span class="stat-label">{{ $latestBatch ? "Batch {$latestBatch}" : "Latest Batch" }}</span>
     <div class="stat-shimmer"></div>
   </div>
   <div class="stat-card" style="--delay:.19s;--card-top:linear-gradient(90deg,#7c3aed,#a78bfa);--card-orb:radial-gradient(circle,rgba(124,58,237,0.08),transparent 70%)">
@@ -64,7 +52,6 @@
       <div class="stat-icon" style="background:linear-gradient(135deg,rgba(124,58,237,.12),rgba(167,139,250,.06));color:#7c3aed;border:1px solid rgba(124,58,237,.15);width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:20px;">
         <i class="fa fa-layer-group"></i>
       </div>
-      <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 1</span>
     </div>
     <span class="stat-num" data-target="{{ $strandCount }}">0</span>
     <span class="stat-label">Active Strands</span>
@@ -75,10 +62,9 @@
       <div class="stat-icon" style="background:linear-gradient(135deg,rgba(22,163,74,.12),rgba(74,222,128,.06));color:#16a34a;border:1px solid rgba(22,163,74,.15);width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:20px;">
         <i class="fa fa-circle-check"></i>
       </div>
-      <span class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> 3</span>
     </div>
     <span class="stat-num" data-target="{{ $verifiedCount }}">0</span>
-    <span class="stat-label">Verified</span>
+    <span class="stat-label">With Portal Account</span>
     <div class="stat-shimmer"></div>
   </div>
 </div>
@@ -92,7 +78,7 @@
       <div class="alm-dropdown-wrap">
         <select id="filterStrand" class="alm-dropdown">
           <option value="">All Strands</option>
-          @foreach(['STEM','ABM','HUMSS','GAS','TVL'] as $s)
+          @foreach($strandCodes as $s)
             <option value="{{ $s }}">{{ $s }}</option>
           @endforeach
         </select>
@@ -276,11 +262,9 @@
               <label class="alm-modal-label" for="fStrand">Strand <span class="alm-req">*</span></label>
               <div style="position:relative">
                 <select name="strand" id="fStrand" class="alm-modal-input alm-modal-select">
-                  <option value="STEM">STEM</option>
-                  <option value="ABM">ABM</option>
-                  <option value="HUMSS">HUMSS</option>
-                  <option value="GAS">GAS</option>
-                  <option value="TVL">TVL</option>
+                  @foreach($strandCodes as $code)
+                    <option value="{{ $code }}">{{ $code }}</option>
+                  @endforeach
                 </select>
                 <i class="fa fa-chevron-down" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--muted);pointer-events:none"></i>
               </div>

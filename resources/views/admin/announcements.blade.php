@@ -19,16 +19,6 @@
     </button>
   </div>
 
-  @if(session('success'))
-    <div class="ann-flash ann-flash-success">
-      <i class="fa fa-circle-check"></i> {{ session('success') }}
-    </div>
-  @endif
-  @if(session('error'))
-    <div class="ann-flash ann-flash-error">
-      <i class="fa fa-circle-exclamation"></i> {{ session('error') }}
-    </div>
-  @endif
 
   <div class="stats-grid" style="margin-bottom:28px;">
     <div class="stat-card" style="--delay:.05s;--card-top:linear-gradient(90deg,#9b1c1c,#c8960c);--card-orb:radial-gradient(circle,rgba(155,28,28,0.08),transparent 70%)">

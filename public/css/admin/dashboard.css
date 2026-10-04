@@ -1225,3 +1225,15 @@ html.dark .panel-header {
     height: 28px !important;
   }
 }
+
+/* Flash messages (rendered by layouts/admin.blade.php) */
+.admin-flash {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; border-radius: 12px;
+  font-size: 13px; font-weight: 600; margin-bottom: 20px;
+  border: 1px solid transparent;
+  animation: almFlashIn .3s ease both;
+}
+@keyframes almFlashIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+.admin-flash-success { background:rgba(22,163,74,.09); border-color:rgba(22,163,74,.25); color:#15803d; }
+.admin-flash-error   { background:rgba(155,28,28,.08); border-color:rgba(155,28,28,.22); color:#9b1c1c; }

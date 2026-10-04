@@ -1,13 +1,15 @@
 'use strict';
 
 // ─── Yearbook View / Browse Graduates ───────────────────────────────────────
-window.openPdfPreview = function (viewUrl, downloadUrl) {
+window.openPdfPreview = function (viewUrl, downloadUrl, title) {
   const overlay = document.getElementById('alPdfModalOverlay');
   const frame   = document.getElementById('alPdfFrame');
   const dlLink  = document.getElementById('alPdfDownloadLink');
   if (!overlay || !frame) return;
   frame.src = viewUrl;
   if (dlLink) dlLink.href = downloadUrl;
+  const titleEl = document.getElementById('alPdfTitle');
+  if (titleEl) titleEl.textContent = title || 'Yearbook Preview';
   overlay.classList.add('open');
 };
 

@@ -3,199 +3,164 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>NAVS Alumni – Register</title>
-  <link rel="stylesheet" href="{{ asset('css/login.css') }}">
+  <title>Create Account – NAVS Alumni Portal</title>
+  <link rel="icon" href="{{ asset('favicon.ico') }}">
+  <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v={{ filemtime(public_path('css/auth.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
 </head>
 <body>
 
-<div class="bg-animation" aria-hidden="true">
-  <div class="blob blob1"></div>
-  <div class="blob blob2"></div>
-  <div class="blob blob3"></div>
-  <div class="blob blob4"></div>
-  <div class="blob blob5"></div>
-  <canvas id="rainCanvas"></canvas>
-</div>
+@php
+  // Reopen the step that holds the field the server rejected.
+  $startStep = $errors->hasAny(['strand', 'year_graduated']) ? 2 : 1;
+@endphp
 
-<div class="login-wrapper">
-  <div class="login-card reg-card">
+<div class="auth">
 
-    <div class="card-banner">
-      <div class="banner-shimmer"></div>
-      <div class="logo-wrap">
-        <div class="logo-ring-outer"></div>
-        <div class="logo-ring-inner"></div>
-        <img src="{{ asset('images/navslogo.png') }}" alt="NAVS Logo" class="logo-img"/>
-      </div>
-      <h1 class="brand-title">NAVS Alumni</h1>
-      <p class="brand-sub">Alumni Registration</p>
-      <div class="banner-dots">
-        <span></span><span></span><span></span><span></span><span></span>
-      </div>
-    </div>
+  @include('partials.auth-brand', ['lede' => 'Join the alumni community. Register once to receive your batch yearbook and news from the school.'])
 
-    <div class="card-body">
+  <main class="auth-panel">
+    <div class="auth-form-wrap is-wide">
 
-      @if(session('success'))
-        <div class="alert-error" style="background:rgba(22,163,74,.10);border-color:rgba(22,163,74,.30);color:#15803d;">
-          <i class="fa fa-circle-check"></i> {{ session('success') }}
-        </div>
-      @endif
+      <p class="auth-eyebrow">Alumni Registration</p>
+      <h1 class="auth-title">Create your account</h1>
+      <p class="auth-sub">It takes about a minute.</p>
+
+      <ol class="auth-steps" id="regSteps">
+        <li data-step="1"><b>1</b> Account</li>
+        <li data-step="2"><b>2</b> Education</li>
+      </ol>
+
       @if($errors->any())
-        <div class="alert-error">
-          <i class="fa fa-triangle-exclamation"></i> {{ $errors->first() }}
+        <div class="auth-alert" role="alert">
+          <i class="fa fa-circle-exclamation"></i>
+          <span>{{ $errors->first() }}</span>
         </div>
       @endif
 
-      <div class="reg-progress-wrap">
-        <div class="reg-progress-label">
-          <span id="progressText">Step 1 of 2 — Account Info</span>
-          <span id="progressPct">50%</span>
-        </div>
-        <div class="reg-progress-bar">
-          <div class="reg-progress-fill" id="progressFill" style="width:50%"></div>
-        </div>
-      </div>
-
-      <form method="POST" action="{{ route('register') }}" id="regForm" novalidate>
+      <form method="POST" action="{{ route('register') }}" id="regForm" data-start-step="{{ $startStep }}" novalidate>
         @csrf
 
-        <div class="reg-step-content" id="regStep1">
-          <p class="reg-step-title">
-            <span class="reg-step-tab"><i class="fa fa-user"></i> Step 1</span>
-            Account Information
-          </p>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div class="field-group" style="margin-bottom:0">
-              <label class="field-label" for="regFirstName"><span class="lbl-dot"></span> First Name</label>
-              <div class="input-wrap">
-                <i class="fa fa-user input-icon"></i>
-                <input type="text" name="first_name" id="regFirstName" class="field-input"
-                  placeholder="e.g. Juan"
-                  value="{{ old('first_name') }}" autocomplete="given-name"/>
-                <div class="input-glow-bar"></div>
+        <div class="auth-step" data-step="1">
+          <div class="auth-row">
+            <div class="auth-field">
+              <label class="auth-label" for="regFirstName">First name</label>
+              <div class="auth-control">
+                <i class="fa fa-user"></i>
+                <input type="text" name="first_name" id="regFirstName" class="auth-input" maxlength="100"
+                       placeholder="Juan" value="{{ old('first_name') }}" autocomplete="given-name" required/>
               </div>
+              <p class="auth-error">Please enter your first name.</p>
             </div>
-            <div class="field-group" style="margin-bottom:0">
-              <label class="field-label" for="regLastName"><span class="lbl-dot"></span> Last Name</label>
-              <div class="input-wrap">
-                <i class="fa fa-user input-icon"></i>
-                <input type="text" name="last_name" id="regLastName" class="field-input"
-                  placeholder="e.g. Dela Cruz"
-                  value="{{ old('last_name') }}" autocomplete="family-name"/>
-                <div class="input-glow-bar"></div>
+            <div class="auth-field">
+              <label class="auth-label" for="regLastName">Last name</label>
+              <div class="auth-control">
+                <i class="fa fa-user"></i>
+                <input type="text" name="last_name" id="regLastName" class="auth-input" maxlength="100"
+                       placeholder="Dela Cruz" value="{{ old('last_name') }}" autocomplete="family-name" required/>
               </div>
+              <p class="auth-error">Please enter your last name.</p>
             </div>
           </div>
 
-          <div class="field-group">
-            <label class="field-label" for="regEmail"><span class="lbl-dot" style="background:var(--gold)"></span> Email Address</label>
-            <div class="input-wrap">
-              <i class="fa fa-envelope input-icon"></i>
-              <input type="email" name="email" id="regEmail" class="field-input"
-                placeholder="you@example.com"
-                value="{{ old('email') }}" autocomplete="email"/>
-              <div class="input-glow-bar"></div>
+          <div class="auth-field">
+            <label class="auth-label" for="regEmail">Email address</label>
+            <div class="auth-control">
+              <i class="fa fa-envelope"></i>
+              <input type="email" name="email" id="regEmail" class="auth-input" maxlength="255"
+                     placeholder="name@example.com" value="{{ old('email') }}" autocomplete="email" required/>
             </div>
+            <p class="auth-error">Please enter a valid email address.</p>
           </div>
 
-          <div class="field-group">
-            <label class="field-label" for="regPass"><span class="lbl-dot" style="background:var(--green)"></span> Password</label>
-            <div class="input-wrap">
-              <i class="fa fa-lock input-icon"></i>
-              <input type="password" name="password" id="regPass" class="field-input"
-                placeholder="Minimum 8 characters" autocomplete="new-password"/>
-              <button type="button" class="toggle-pass" id="toggleRegPass" tabindex="-1" aria-label="Show or hide password">
-                <i class="fa fa-eye" id="regPassIcon"></i>
+          <div class="auth-field">
+            <label class="auth-label" for="regPass">Password</label>
+            <div class="auth-control">
+              <i class="fa fa-lock"></i>
+              <input type="password" name="password" id="regPass" class="auth-input has-toggle"
+                     placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required/>
+              <button type="button" class="auth-toggle" data-toggle-password="regPass" aria-label="Show password" aria-pressed="false">
+                <i class="fa fa-eye"></i>
               </button>
-              <div class="input-glow-bar"></div>
             </div>
-            <div class="reg-strength-wrap" id="strengthWrap" style="display:none">
-              <div class="reg-strength-bar"><div class="reg-strength-fill" id="strengthFill"></div></div>
-              <span class="reg-strength-label" id="strengthLabel"></span>
+            <div class="auth-strength" id="strengthWrap" hidden>
+              <div class="auth-strength-bar"><span id="strengthFill"></span></div>
+              <span class="auth-strength-label" id="strengthLabel"></span>
             </div>
+            <p class="auth-error">Your password needs at least 8 characters.</p>
           </div>
 
-          <div class="field-group">
-            <label class="field-label" for="regConfirm"><span class="lbl-dot" style="background:#7c3aed"></span> Confirm Password</label>
-            <div class="input-wrap">
-              <i class="fa fa-lock input-icon"></i>
-              <input type="password" name="password_confirmation" id="regConfirm" class="field-input"
-                placeholder="Re-enter password" autocomplete="new-password"/>
-              <button type="button" class="toggle-pass" id="toggleRegConfirm" tabindex="-1" aria-label="Show or hide password">
-                <i class="fa fa-eye" id="regConfirmIcon"></i>
+          <div class="auth-field">
+            <label class="auth-label" for="regConfirm">Confirm password</label>
+            <div class="auth-control">
+              <i class="fa fa-lock"></i>
+              <input type="password" name="password_confirmation" id="regConfirm" class="auth-input has-toggle"
+                     placeholder="Re-enter your password" autocomplete="new-password" required/>
+              <button type="button" class="auth-toggle" data-toggle-password="regConfirm" aria-label="Show password" aria-pressed="false">
+                <i class="fa fa-eye"></i>
               </button>
-              <div class="input-glow-bar"></div>
             </div>
+            <p class="auth-error">The two passwords do not match.</p>
           </div>
 
-          <div class="reg-btn-row">
-            <a href="{{ route('login') }}" class="reg-btn-back">
-              <i class="fa fa-arrow-left" style="font-size:12px"></i> Back
+          <div class="auth-btn-row">
+            <a href="{{ route('login') }}" class="auth-btn auth-btn-ghost">
+              <i class="fa fa-arrow-left"></i> Sign in
             </a>
-            <button type="button" class="btn-login" style="flex:2" id="nextStep1">
-              <span class="btn-text">Continue</span>
-              <i class="fa fa-arrow-right btn-icon"></i>
-              <div class="btn-shimmer"></div>
+            <button type="button" class="auth-btn auth-btn-primary" id="regNext">
+              <span>Continue</span>
+              <i class="fa fa-arrow-right"></i>
             </button>
           </div>
         </div>
 
-        <div class="reg-step-content" id="regStep2" style="display:none">
-          <p class="reg-step-title">
-            <span class="reg-step-tab"><i class="fa fa-graduation-cap"></i> Step 2</span>
-            Education Details
-          </p>
-
-          <div class="field-group">
-            <label class="field-label" for="regStrand"><span class="lbl-dot"></span> Academic Strand</label>
-            <div class="input-wrap">
-              <i class="fa fa-graduation-cap input-icon"></i>
-              <select name="strand" id="regStrand" class="field-input reg-select">
-                <option value="" disabled selected>Select your strand</option>
-                @foreach(['STEM','ABM','HUMSS','GAS','TVL'] as $s)
-                  <option value="{{ $s }}" {{ old('strand') === $s ? 'selected' : '' }}>{{ $s }}</option>
+        <div class="auth-step" data-step="2" hidden>
+          <div class="auth-field">
+            <label class="auth-label" for="regStrand">Academic strand</label>
+            <div class="auth-control">
+              <i class="fa fa-graduation-cap"></i>
+              <select name="strand" id="regStrand" class="auth-input" required>
+                <option value="" disabled {{ old('strand') ? '' : 'selected' }}>Select your strand</option>
+                @foreach($strandCodes as $code)
+                  <option value="{{ $code }}" {{ old('strand') === $code ? 'selected' : '' }}>{{ $code }}</option>
                 @endforeach
               </select>
-              <div class="input-glow-bar"></div>
             </div>
+            <p class="auth-error">Please choose your strand.</p>
           </div>
 
-          <div class="field-group">
-            <label class="field-label" for="regYear"><span class="lbl-dot" style="background:var(--gold)"></span> Year Graduated</label>
-            <div class="input-wrap">
-              <i class="fa fa-calendar input-icon"></i>
-              <input type="number" name="year_graduated" id="regYear" class="field-input"
-                placeholder="e.g. 2023" min="1990" max="{{ date('Y') }}"
-                value="{{ old('year_graduated') }}"/>
-              <div class="input-glow-bar"></div>
+          <div class="auth-field">
+            <label class="auth-label" for="regYear">Year graduated</label>
+            <div class="auth-control">
+              <i class="fa fa-calendar"></i>
+              <input type="number" name="year_graduated" id="regYear" class="auth-input"
+                     placeholder="e.g. {{ date('Y') - 1 }}" min="1990" max="{{ date('Y') }}"
+                     value="{{ old('year_graduated') }}" inputmode="numeric" required/>
             </div>
+            <p class="auth-hint">This decides which batch yearbook you receive.</p>
+            <p class="auth-error">Enter a year between 1990 and {{ date('Y') }}.</p>
           </div>
 
-          <div class="reg-btn-row">
-            <button type="button" class="reg-btn-back" id="backStep2">
-              <i class="fa fa-arrow-left" style="font-size:12px"></i> Back
+          <div class="auth-btn-row">
+            <button type="button" class="auth-btn auth-btn-ghost" id="regBack">
+              <i class="fa fa-arrow-left"></i> Back
             </button>
-            <button type="submit" class="btn-login" style="flex:2">
-              <span class="btn-text">Create Account</span>
-              <i class="fa fa-user-plus btn-icon"></i>
-              <div class="btn-shimmer"></div>
+            <button type="submit" class="auth-btn auth-btn-primary" id="regSubmit">
+              <span>Create Account</span>
+              <i class="fa fa-user-plus"></i>
             </button>
           </div>
         </div>
 
       </form>
 
-      <div class="login-footer" style="margin-top:14px">
-        NAVS Alumni Portal &copy; {{ date('Y') }}
-      </div>
+      <p class="auth-foot">Already registered? <a href="{{ route('login') }}" class="auth-link">Sign in instead</a></p>
 
     </div>
-  </div>
+  </main>
+
 </div>
 
-<script src="{{ asset('js/register.js') }}"></script>
+<script src="{{ asset('js/auth.js') }}?v={{ filemtime(public_path('js/auth.js')) }}"></script>
 </body>
 </html>

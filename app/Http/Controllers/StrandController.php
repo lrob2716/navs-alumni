@@ -51,7 +51,7 @@ class StrandController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'code' => 'required|string|max:20|unique:strands,code',
+            'code' => 'required|string|max:20|alpha_dash|unique:strands,code',
             'name' => 'required|string|max:255',
             'icon' => 'nullable|string|max:100',
         ]);
@@ -70,14 +70,22 @@ class StrandController extends Controller
         $strand = Strand::findOrFail($id);
 
         $data = $request->validate([
-            'code' => 'required|string|max:20|unique:strands,code,' . $id,
+            'code' => 'required|string|max:20|alpha_dash|unique:strands,code,' . $id,
             'name' => 'required|string|max:255',
             'icon' => 'nullable|string|max:100',
         ]);
 
         $data['icon'] = $data['icon'] ?? $strand->icon ?? 'fa-graduation-cap';
 
-        $strand->update($data);
+        // Everything that refers to the strand by its code follows a rename.
+        DB::transaction(function () use ($strand, $data) {
+            if ($data['code'] !== $strand->code) {
+                foreach (['alumni', 'alumnus_profiles', 'sections', 'yearbook_sections'] as $table) {
+                    DB::table($table)->where('strand', $strand->code)->update(['strand' => $data['code']]);
+                }
+            }
+            $strand->update($data);
+        });
 
         return redirect()->route('strands.index')
                          ->with('success', 'Strand updated successfully.');
@@ -85,7 +93,15 @@ class StrandController extends Controller
 
     public function destroy($id)
     {
-        Strand::findOrFail($id)->delete();
+        $strand = Strand::findOrFail($id);
+
+        $graduates = DB::table('alumni')->where('strand', $strand->code)->count();
+        if ($graduates > 0) {
+            return redirect()->route('strands.index')
+                ->with('error', "{$strand->code} still has {$graduates} alumni record(s). Move or delete them before removing the strand.");
+        }
+
+        $strand->delete();
 
         return redirect()->route('strands.index')
                          ->with('success', 'Strand deleted successfully.');
