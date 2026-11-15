@@ -9,7 +9,7 @@
  */
 (function () {
 
-if (!document.getElementById('step-1')) return;
+if (!document.getElementById('ybEditorApp')) return;
 
 window.__YB_ABORT__?.abort();
 const abort  = window.__YB_ABORT__ = new AbortController();
@@ -53,6 +53,8 @@ const getPrintMode = () => $('sharedPrintMode')?.value || 'duplex';
 const val          = id => $(id)?.value ?? '';
 
 function toast(message, type = 'info') {
+  if (type === 'error') state.errorCount = (state.errorCount || 0) + 1;
+  else if (type === 'success' && state.dirty && !$('ybApp')?.hidden) setSaveState('saved');
   $('ybToast')?.remove();
   const icons = { error: 'circle-exclamation', success: 'circle-check', info: 'circle-info' };
   const el = document.createElement('div');
@@ -142,6 +144,7 @@ function slotHTML(o) {
     o.resolver ? `data-resolver="${o.resolver}"` : '',
     o.swap     ? `data-swap="${o.swap}" draggable="true"` : '',
     o.add      ? 'data-add="1"' : '',
+    o.caption !== undefined ? `data-caption="${esc(o.caption)}"` : '',
     o.style    ? `style="${o.style}"` : '',
     'tabindex="0" role="button"',
     `title="${o.add ? 'Click to add pictures, or drop them here' : 'Click to edit · drop a picture here to replace it'}"`,
@@ -259,6 +262,7 @@ async function uploadToSlot(slot, file, { quiet = false } = {}) {
     if (!slot.dataset.add) {
       setSlot(slot, data.url);
       slotHooks[slot.dataset.type]?.(slot, data.url, true);
+      if (slot === selected) selectSlot(slot);   // refresh Photo Settings
     }
     if (!quiet) toast(data.message || 'Picture saved.', 'success');
     return data;
@@ -284,6 +288,7 @@ async function addToGallery(tile, files) {
 }
 
 function refreshGallery(el) {
+  clearSelection();
   const name = el.closest('[data-gallery]')?.dataset.gallery || '';
   if (name === 'words_heart') return renderGallery('words_heart');
   if (name === 'places')      return renderGallery('places');
@@ -357,6 +362,7 @@ async function swapSlots(from, to) {
     setSlot(from, data.urls?.a || null);
     setSlot(to,   data.urls?.b || null);
     toast('Pictures swapped.', 'success');
+    if (from.dataset.type === 'event') await loadEventsPanel();   // captions move with their pictures
   } catch (e) {
     toast(e.message, 'error');
   } finally {
@@ -364,37 +370,207 @@ async function swapSlots(from, to) {
   }
 }
 
-// ─── Picture editor (view, rotate, replace, remove) ───────────────────────────
+// ─── Picture editor (crop, rotate, brightness, filters, caption) ──────────────
+// Edits are applied in the browser and the result replaces the slot's picture.
+// Saving only changes the draft: nothing reaches the alumni until the yearbook
+// (Step 4) or the event is published.
 
 let editor = null;
 
-function openEditor(slot) {
+const ED_PRESETS = {
+  none:  { label: 'Original', ops: [] },
+  bw:    { label: 'B & W',    ops: [['grayscale', 1]] },
+  sepia: { label: 'Sepia',    ops: [['sepia', 0.85]] },
+  vivid: { label: 'Vivid',    ops: [['saturate', 1.35], ['contrast', 1.08]] },
+  warm:  { label: 'Warm',     ops: [['sepia', 0.25], ['saturate', 1.15]] },
+  fade:  { label: 'Faded',    ops: [['contrast', 0.88], ['brightness', 1.06], ['saturate', 0.75]] },
+};
+
+const ED_RATIOS = { free: null, '1:1': 1, '4:3': 4 / 3, '3:4': 3 / 4, '16:9': 16 / 9 };
+
+/** Every adjustment as an ordered list of CSS-filter-style operations. */
+function editorOps(e) {
+  return [
+    ['brightness', e.brightness / 100],
+    ['contrast',   e.contrast / 100],
+    ['saturate',   e.saturation / 100],
+    ...ED_PRESETS[e.preset].ops,
+  ].filter(([name, v]) => !(v === 1 && name !== 'grayscale' && name !== 'sepia') && !(v === 0 && (name === 'grayscale' || name === 'sepia')));
+}
+
+const opsToCss = ops => ops.map(([n, v]) => `${n}(${v})`).join(' ') || 'none';
+
+/** The same operations as one colour matrix (W3C filter-effects definitions). */
+function opsToMatrix(ops) {
+  // 3x4 affine matrix on 0-255 channels: [r g b offset] per row.
+  let m = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]];
+  const mul = (a, b) => a.map(row => [
+    row[0] * b[0][0] + row[1] * b[1][0] + row[2] * b[2][0],
+    row[0] * b[0][1] + row[1] * b[1][1] + row[2] * b[2][1],
+    row[0] * b[0][2] + row[1] * b[1][2] + row[2] * b[2][2],
+    row[0] * b[0][3] + row[1] * b[1][3] + row[2] * b[2][3] + row[3],
+  ]);
+  for (const [name, v] of ops) {
+    let op;
+    if (name === 'brightness') op = [[v, 0, 0, 0], [0, v, 0, 0], [0, 0, v, 0]];
+    if (name === 'contrast')   { const o = 127.5 * (1 - v); op = [[v, 0, 0, o], [0, v, 0, o], [0, 0, v, o]]; }
+    if (name === 'saturate')   op = [
+      [0.213 + 0.787 * v, 0.715 - 0.715 * v, 0.072 - 0.072 * v, 0],
+      [0.213 - 0.213 * v, 0.715 + 0.285 * v, 0.072 - 0.072 * v, 0],
+      [0.213 - 0.213 * v, 0.715 - 0.715 * v, 0.072 + 0.928 * v, 0]];
+    if (name === 'grayscale')  { const a = 1 - v; op = [
+      [0.2126 + 0.7874 * a, 0.7152 - 0.7152 * a, 0.0722 - 0.0722 * a, 0],
+      [0.2126 - 0.2126 * a, 0.7152 + 0.2848 * a, 0.0722 - 0.0722 * a, 0],
+      [0.2126 - 0.2126 * a, 0.7152 - 0.7152 * a, 0.0722 + 0.9278 * a, 0]]; }
+    if (name === 'sepia')      { const a = 1 - v; op = [
+      [0.393 + 0.607 * a, 0.769 - 0.769 * a, 0.189 - 0.189 * a, 0],
+      [0.349 - 0.349 * a, 0.686 + 0.314 * a, 0.168 - 0.168 * a, 0],
+      [0.272 - 0.272 * a, 0.534 - 0.534 * a, 0.131 + 0.869 * a, 0]]; }
+    if (op) m = mul(op, m);
+  }
+  return m;
+}
+
+function applyMatrix(ctx, w, h, m) {
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  const [r, g, b] = m;
+  for (let i = 0; i < d.length; i += 4) {
+    const R = d[i], G = d[i + 1], B = d[i + 2];
+    d[i]     = R * r[0] + G * r[1] + B * r[2] + r[3];
+    d[i + 1] = R * g[0] + G * g[1] + B * g[2] + g[3];
+    d[i + 2] = R * b[0] + G * b[1] + B * b[2] + b[3];
+  }
+  ctx.putImageData(img, 0, 0);   // Uint8ClampedArray clamps to 0-255
+}
+
+/** Draw the bitmap turned by the editor's angle and flips. */
+function drawTurned(bitmap, e, maxEdge = Infinity) {
+  const sideways = e.angle % 180 !== 0;
+  const w0 = sideways ? bitmap.height : bitmap.width;
+  const h0 = sideways ? bitmap.width : bitmap.height;
+  const scale = Math.min(1, maxEdge / Math.max(w0, h0));
+  const canvas = document.createElement('canvas');
+  canvas.width  = Math.round(w0 * scale);
+  canvas.height = Math.round(h0 * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate(e.angle * Math.PI / 180);
+  ctx.scale(e.flipH ? -1 : 1, e.flipV ? -1 : 1);
+  const dw = bitmap.width * scale, dh = bitmap.height * scale;
+  ctx.drawImage(bitmap, -dw / 2, -dh / 2, dw, dh);
+  return canvas;
+}
+
+const editorDirty = e => e.angle !== 0 || e.flipH || e.flipV || e.brightness !== 100 || e.contrast !== 100
+  || e.saturation !== 100 || e.preset !== 'none' || e.crop.x > 0.001 || e.crop.y > 0.001 || e.crop.w < 0.999 || e.crop.h < 0.999;
+
+function openEditor(slot, tool = 'crop') {
   const img = slot.querySelector('img');
   if (!img) { pickFor(slot); return; }
 
   closeEditor();
-  editor = { slot, angle: 0, src: img.src };
+  const isEventPhoto = slot.dataset.type === 'event' && !slot.dataset.add;
+  editor = {
+    slot, src: img.src, bitmap: null, tool, startTool: tool,
+    angle: 0, flipH: false, flipV: false,
+    brightness: 100, contrast: 100, saturation: 100, preset: 'none',
+    crop: { x: 0, y: 0, w: 1, h: 1 }, ratio: 'free',
+    caption: slot.dataset.caption ?? '', captionEditable: isEventPhoto,
+  };
 
   const el = document.createElement('div');
   el.id = 'ybEditor';
   el.className = 'ybw-modal-backdrop yb-editor';
   el.innerHTML = `
-    <div class="ybw-modal yb-editor-box" role="dialog" aria-modal="true" aria-label="Edit picture">
+    <div class="ybw-modal yb-ed" role="dialog" aria-modal="true" aria-labelledby="ybEdTitle">
       <div class="ybw-modal-hd">
-        <span><i class="fa fa-pen"></i> Edit picture — ${esc(slot.dataset.label)}</span>
+        <span id="ybEdTitle"><i class="fa fa-pen"></i> Edit Photo <small>${esc(slot.dataset.label)}</small></span>
         <button class="ybw-modal-close" data-ed="close" aria-label="Close"><i class="fa fa-xmark"></i></button>
       </div>
-      <div class="yb-editor-stage"><img id="ybEditorImg" src="${esc(img.src)}" alt="${esc(slot.dataset.label)}"></div>
+      <div class="yb-ed-body">
+        <div class="yb-ed-stage" id="ybEdStage">
+          <div class="yb-ed-canvas-wrap" id="ybEdWrap">
+            <canvas id="ybEdCanvas"></canvas>
+            <div class="yb-ed-crop" id="ybEdCrop" hidden>
+              <div class="yb-ed-crop-box" id="ybEdCropBox" data-drag="move">
+                <span class="yb-ed-grid"></span>
+                ${['nw', 'ne', 'sw', 'se', 'n', 's', 'w', 'e'].map(h => `<span class="yb-ed-handle h-${h}" data-drag="${h}"></span>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="yb-ed-loading" id="ybEdLoading"><i class="fa fa-spinner fa-spin"></i> Loading picture…</div>
+        </div>
+        <div class="yb-ed-side">
+          <div class="yb-ed-tools" role="tablist" aria-label="Editing tools">
+            <button class="yb-ed-tool active" data-tool="crop" role="tab" aria-selected="true"><i class="fa fa-crop-simple"></i><span>Crop</span></button>
+            <button class="yb-ed-tool" data-tool="rotate" role="tab" aria-selected="false"><i class="fa fa-rotate-right"></i><span>Rotate</span></button>
+            <button class="yb-ed-tool" data-tool="light" role="tab" aria-selected="false"><i class="fa fa-sun"></i><span>Brightness</span></button>
+            <button class="yb-ed-tool" data-tool="filters" role="tab" aria-selected="false"><i class="fa fa-wand-magic-sparkles"></i><span>Filters</span></button>
+          </div>
+
+          <div class="yb-ed-pane" data-pane="crop">
+            <div class="yb-ed-label">Shape</div>
+            <div class="yb-ed-chips">
+              ${Object.keys(ED_RATIOS).map(r => `<button class="yb-ed-chip ${r === 'free' ? 'active' : ''}" data-ratio="${r}">${r === 'free' ? 'Free' : r}</button>`).join('')}
+            </div>
+            <p class="yb-ed-hint">Drag the box to move it, or drag its corners and edges to resize. The darker area is cut off.</p>
+            <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-ed="crop-reset"><i class="fa fa-expand"></i> Reset crop</button>
+          </div>
+
+          <div class="yb-ed-pane" data-pane="rotate" hidden>
+            <div class="yb-ed-label">Turn &amp; flip</div>
+            <div class="yb-ed-grid2">
+              <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-ed="left"><i class="fa fa-rotate-left"></i> Left</button>
+              <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-ed="right"><i class="fa fa-rotate-right"></i> Right</button>
+              <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-ed="flip-h"><i class="fa fa-arrows-left-right"></i> Flip</button>
+              <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-ed="flip-v"><i class="fa fa-arrows-up-down"></i> Flip</button>
+            </div>
+          </div>
+
+          <div class="yb-ed-pane" data-pane="light" hidden>
+            ${[['brightness', 'Brightness', 50, 150], ['contrast', 'Contrast', 50, 150], ['saturation', 'Saturation', 0, 200]].map(([key, label, min, max]) => `
+              <label class="yb-ed-slider">
+                <span>${label} <b id="ybEdVal-${key}">100%</b></span>
+                <input type="range" min="${min}" max="${max}" value="100" data-adjust="${key}">
+              </label>`).join('')}
+            <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-ed="light-reset"><i class="fa fa-arrow-rotate-left"></i> Reset</button>
+          </div>
+
+          <div class="yb-ed-pane" data-pane="filters" hidden>
+            <div class="yb-ed-filters" id="ybEdFilters">
+              ${Object.entries(ED_PRESETS).map(([key, p]) => `
+                <button class="yb-ed-filter ${key === 'none' ? 'active' : ''}" data-preset="${key}">
+                  <img alt="" style="filter:${opsToCss(p.ops)}"><span>${p.label}</span>
+                </button>`).join('')}
+            </div>
+          </div>
+
+          ${editor.captionEditable ? `
+          <label class="yb-ed-caption">
+            <span class="yb-ed-label">Caption</span>
+            <input type="text" id="ybEdCaption" class="ybw-select" maxlength="200" placeholder="e.g. School Days, Best Days" value="${esc(editor.caption)}">
+          </label>` : ''}
+
+          <div class="yb-ed-publish">
+            <i class="fa fa-shield-halved"></i>
+            <div>
+              <strong>Publishing is separate</strong>
+              <span>${slot.dataset.type === 'event'
+                ? 'Saved changes stay in the draft. Alumni see this picture once its event is published.'
+                : 'Saved changes stay in the draft. Alumni see them after you publish the yearbook in Step 4.'}</span>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="ybw-modal-ft">
         <div class="yb-editor-tools">
-          <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-ed="left"><i class="fa fa-rotate-left"></i> Rotate left</button>
-          <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-ed="right"><i class="fa fa-rotate-right"></i> Rotate right</button>
           <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-ed="replace"><i class="fa fa-arrow-up-from-bracket"></i> Replace…</button>
           <button class="ybw-btn ybw-btn-danger ybw-btn-sm" data-ed="remove"><i class="fa fa-trash"></i> Remove</button>
         </div>
         <div class="yb-editor-tools">
-          <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-ed="close">Close</button>
-          <button class="ybw-btn ybw-btn-primary ybw-btn-sm" data-ed="save" disabled><i class="fa fa-floppy-disk"></i> Save rotation</button>
+          <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-ed="close">Cancel</button>
+          <button class="ybw-btn ybw-btn-primary ybw-btn-sm" data-ed="save" disabled><i class="fa fa-floppy-disk"></i> Save Changes</button>
         </div>
       </div>
     </div>`;
@@ -402,56 +578,225 @@ function openEditor(slot) {
 
   el.addEventListener('click', async e => {
     if (e.target === el) { closeEditor(); return; }
+    const tool = e.target.closest('[data-tool]')?.dataset.tool;
+    if (tool) { setEditorTool(tool); return; }
+    const ratio = e.target.closest('[data-ratio]')?.dataset.ratio;
+    if (ratio) { setEditorRatio(ratio); return; }
+    const preset = e.target.closest('[data-preset]')?.dataset.preset;
+    if (preset) { editor.preset = preset; el.querySelectorAll('.yb-ed-filter').forEach(b => b.classList.toggle('active', b.dataset.preset === preset)); renderEditor(); return; }
+
     const action = e.target.closest('[data-ed]')?.dataset.ed;
     if (!action) return;
-
     if (action === 'close') closeEditor();
-    if (action === 'left' || action === 'right') rotateEditor(action === 'left' ? -90 : 90);
+    if (action === 'left' || action === 'right') turnEditor(action === 'left' ? -90 : 90);
+    if (action === 'flip-h') { editor.flipH = !editor.flipH; renderEditor(); }
+    if (action === 'flip-v') { editor.flipV = !editor.flipV; renderEditor(); }
+    if (action === 'crop-reset') { editor.crop = { x: 0, y: 0, w: 1, h: 1 }; setEditorRatio('free'); }
+    if (action === 'light-reset') {
+      Object.assign(editor, { brightness: 100, contrast: 100, saturation: 100 });
+      el.querySelectorAll('[data-adjust]').forEach(input => { input.value = 100; });
+      renderEditor();
+    }
     if (action === 'replace') { const target = editor.slot; closeEditor(); pickFor(target); }
     if (action === 'remove')  { const target = editor.slot; if (await removeSlotPhoto(target)) closeEditor(); }
-    if (action === 'save')    await saveRotation(e.target.closest('[data-ed]'));
+    if (action === 'save')    await saveEditor(e.target.closest('[data-ed]'));
   });
+
+  el.addEventListener('input', e => {
+    const key = e.target.dataset?.adjust;
+    if (key) { editor[key] = parseInt(e.target.value, 10); renderEditor(); }
+    if (e.target.id === 'ybEdCaption') updateEditorSave();
+  });
+
+  bindCropDrag();
+  loadEditorImage();
+}
+
+async function loadEditorImage() {
+  const ed = editor;
+  try {
+    const blob = await (await fetch(ed.src, { cache: 'reload' })).blob();
+    ed.type   = blob.type;
+    ed.bitmap = await createImageBitmap(blob);
+  } catch (e) {
+    if (editor === ed) { toast('The picture could not be loaded for editing.', 'error'); closeEditor(); }
+    return;
+  }
+  if (editor !== ed) { ed.bitmap.close?.(); return; }
+
+  $('ybEdLoading')?.remove();
+  // Small thumbnails for the filter buttons.
+  const thumb = drawTurned(ed.bitmap, { angle: 0 }, 120).toDataURL('image/jpeg', 0.8);
+  document.querySelectorAll('#ybEdFilters img').forEach(i => { i.src = thumb; });
+  renderEditor();
+  setEditorTool(ed.startTool || 'crop');
+}
+
+function setEditorTool(tool) {
+  if (!editor) return;
+  editor.tool = tool;
+  const el = $('ybEditor');
+  el.querySelectorAll('.yb-ed-tool').forEach(b => { const on = b.dataset.tool === tool; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+  el.querySelectorAll('.yb-ed-pane').forEach(p => { p.hidden = p.dataset.pane !== tool; });
+  renderEditor();
+}
+
+function setEditorRatio(ratio) {
+  editor.ratio = ratio;
+  $('ybEditor').querySelectorAll('[data-ratio]').forEach(b => b.classList.toggle('active', b.dataset.ratio === ratio));
+  const target = ED_RATIOS[ratio];
+  if (target && editor.bitmap) {
+    // Largest centred box of that shape inside the current picture.
+    const canvas = $('ybEdCanvas');
+    const imgRatio = canvas.width / canvas.height;
+    let w = 1, h = imgRatio / target;
+    if (h > 1) { h = 1; w = target / imgRatio; }
+    editor.crop = { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
+  }
+  renderEditor();
+}
+
+function turnEditor(delta) {
+  editor.angle = (editor.angle + delta + 360) % 360;
+  editor.crop  = { x: 0, y: 0, w: 1, h: 1 };   // the old box no longer matches the picture
+  if (editor.ratio !== 'free') setEditorRatio(editor.ratio);
+  renderEditor();
+}
+
+function renderEditor() {
+  const e = editor;
+  if (!e?.bitmap) return;
+  const stage  = $('ybEdStage');
+  const canvas = $('ybEdCanvas');
+
+  const turned = drawTurned(e.bitmap, e, 1400);
+  canvas.width  = turned.width;
+  canvas.height = turned.height;
+  canvas.getContext('2d').drawImage(turned, 0, 0);
+  canvas.style.filter = opsToCss(editorOps(e));
+
+  // Fit the canvas inside the stage.
+  const maxW = stage.clientWidth - 32, maxH = stage.clientHeight - 32;
+  const fit  = Math.min(maxW / canvas.width, maxH / canvas.height, 1);
+  const wrap = $('ybEdWrap');
+  wrap.style.width  = `${Math.round(canvas.width * fit)}px`;
+  wrap.style.height = `${Math.round(canvas.height * fit)}px`;
+
+  const cropped = e.crop.x > 0.001 || e.crop.y > 0.001 || e.crop.w < 0.999 || e.crop.h < 0.999;
+  const crop = $('ybEdCrop');
+  crop.hidden = !(e.tool === 'crop' || cropped);
+  crop.classList.toggle('is-locked', e.tool !== 'crop');
+  const box = $('ybEdCropBox');
+  box.style.left   = `${e.crop.x * 100}%`;
+  box.style.top    = `${e.crop.y * 100}%`;
+  box.style.width  = `${e.crop.w * 100}%`;
+  box.style.height = `${e.crop.h * 100}%`;
+
+  ['brightness', 'contrast', 'saturation'].forEach(k => { const v = $(`ybEdVal-${k}`); if (v) v.textContent = `${e[k]}%`; });
+  updateEditorSave();
+}
+
+function updateEditorSave() {
+  const button = $('ybEditor')?.querySelector('[data-ed="save"]');
+  if (!button || !editor) return;
+  const captionChanged = editor.captionEditable && ($('ybEdCaption')?.value.trim() ?? '') !== editor.caption.trim();
+  button.disabled = !editor.bitmap || !(editorDirty(editor) || captionChanged);
+}
+
+function bindCropDrag() {
+  const area = $('ybEdCrop');
+  let drag = null;
+
+  area.addEventListener('pointerdown', ev => {
+    const kind = ev.target.closest('[data-drag]')?.dataset.drag;
+    if (!kind || editor.tool !== 'crop') return;
+    ev.preventDefault();
+    const rect = area.getBoundingClientRect();
+    drag = { kind, rect, start: { x: ev.clientX, y: ev.clientY }, crop: { ...editor.crop } };
+    area.setPointerCapture(ev.pointerId);
+  });
+
+  area.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const dx = (ev.clientX - drag.start.x) / drag.rect.width;
+    const dy = (ev.clientY - drag.start.y) / drag.rect.height;
+    const c  = { ...drag.crop };
+    const MIN = 0.06;
+
+    if (drag.kind === 'move') {
+      c.x = Math.min(Math.max(0, c.x + dx), 1 - c.w);
+      c.y = Math.min(Math.max(0, c.y + dy), 1 - c.h);
+    } else {
+      if (drag.kind.includes('w')) { const nx = Math.min(Math.max(0, c.x + dx), c.x + c.w - MIN); c.w += c.x - nx; c.x = nx; }
+      if (drag.kind.includes('e')) { c.w = Math.min(Math.max(MIN, c.w + dx), 1 - c.x); }
+      if (drag.kind.includes('n')) { const ny = Math.min(Math.max(0, c.y + dy), c.y + c.h - MIN); c.h += c.y - ny; c.y = ny; }
+      if (drag.kind.includes('s')) { c.h = Math.min(Math.max(MIN, c.h + dy), 1 - c.y); }
+
+      // Keep a fixed shape: derive the height from the width (in pixels).
+      const target = ED_RATIOS[editor.ratio];
+      if (target) {
+        const pxRatio = drag.rect.width / drag.rect.height;
+        let h = c.w * pxRatio / target;
+        if (drag.kind.includes('n')) {
+          const bottom = c.y + c.h;
+          h = Math.min(h, bottom);
+          c.y = bottom - h;
+        } else {
+          h = Math.min(h, 1 - c.y);
+        }
+        c.h = h;
+        c.w = h * target / pxRatio;
+        if (drag.kind.includes('w')) c.x = drag.crop.x + drag.crop.w - c.w;
+      }
+    }
+    editor.crop = c;
+    renderEditor();
+  });
+
+  const end = () => { drag = null; };
+  area.addEventListener('pointerup', end);
+  area.addEventListener('pointercancel', end);
 }
 
 function closeEditor() {
+  editor?.bitmap?.close?.();
   $('ybEditor')?.remove();
   editor = null;
 }
 
-function rotateEditor(delta) {
-  editor.angle = (editor.angle + delta + 360) % 360;
-
-  const img   = $('ybEditorImg');
-  const stage = img.parentElement;
-  // A sideways picture must fit the stage with its width and height exchanged.
-  const sideways = editor.angle % 180 !== 0;
-  const scale    = sideways ? Math.min(1, stage.clientHeight / img.clientWidth, stage.clientWidth / img.clientHeight) : 1;
-  img.style.transform = `rotate(${editor.angle}deg) scale(${scale})`;
-
-  $('ybEditor').querySelector('[data-ed="save"]').disabled = editor.angle === 0;
-}
-
-async function saveRotation(button) {
-  const { slot, angle, src } = editor;
+async function saveEditor(button) {
+  const ed = editor;
+  const caption = ed.captionEditable ? ($('ybEdCaption')?.value.trim() ?? '') : null;
+  const captionChanged = ed.captionEditable && caption !== ed.caption.trim();
 
   await busy(button, 'Saving…', async () => {
-    const blob   = await (await fetch(src, { cache: 'reload' })).blob();
-    const bitmap = await createImageBitmap(blob);
-    const turned = angle % 180 !== 0;
+    if (editorDirty(ed)) {
+      // Full-resolution render: turn, crop, then apply the colour adjustments.
+      const turned = drawTurned(ed.bitmap, ed);
+      const sx = Math.round(ed.crop.x * turned.width),  sy = Math.round(ed.crop.y * turned.height);
+      const sw = Math.max(1, Math.round(ed.crop.w * turned.width)), sh = Math.max(1, Math.round(ed.crop.h * turned.height));
+      const out = document.createElement('canvas');
+      out.width = sw; out.height = sh;
+      const ctx = out.getContext('2d');
+      ctx.drawImage(turned, sx, sy, sw, sh, 0, 0, sw, sh);
+      const ops = editorOps(ed);
+      if (ops.length) applyMatrix(ctx, sw, sh, opsToMatrix(ops));
 
-    const canvas  = document.createElement('canvas');
-    canvas.width  = turned ? bitmap.height : bitmap.width;
-    canvas.height = turned ? bitmap.width : bitmap.height;
-    const ctx = canvas.getContext('2d');
-    ctx.translate(canvas.width / 2, canvas.height / 2);
-    ctx.rotate(angle * Math.PI / 180);
-    ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+      const png  = ed.type === 'image/png';
+      const blob = await new Promise(resolve => out.toBlob(resolve, png ? 'image/png' : 'image/jpeg', 0.92));
+      const file = new File([blob], png ? 'picture.png' : 'picture.jpg', { type: blob.type });
+      if (!(await uploadToSlot(ed.slot, file, { quiet: captionChanged }))) return;
+    }
 
-    const png  = blob.type === 'image/png';
-    const out  = await new Promise(resolve => canvas.toBlob(resolve, png ? 'image/png' : 'image/jpeg', 0.92));
-    const file = new File([out], png ? 'picture.png' : 'picture.jpg', { type: out.type });
-
-    if (await uploadToSlot(slot, file)) closeEditor();
+    if (captionChanged) {
+      const photoId = slotParams(ed.slot).photo_id;
+      const data = await api(R.eventCaption.replace('__ID__', photoId), { method: 'PATCH', body: { caption } });
+      ed.slot.dataset.caption = data.caption;
+      const fig = ed.slot.closest('.yb-event-photo')?.querySelector('figcaption');
+      if (fig) { fig.textContent = data.caption || 'No caption yet'; fig.classList.toggle('is-empty', !data.caption); }
+      toast(editorDirty(ed) ? 'Picture and caption saved.' : 'Caption saved.', 'success');
+    }
+    closeEditor();
   });
 }
 
@@ -460,16 +805,30 @@ async function saveRotation(button) {
 let dragSlot = null;
 const hasFiles = e => Array.from(e.dataTransfer?.types || []).includes('Files');
 
+// Click a picture to select it (its settings show on the right); double-click,
+// or click its pen badge, to open the photo editor. Empty slots open the file picker.
 listen(document, 'click', e => {
   const slot = e.target.closest('.yb-slot');
   if (!slot || slot.classList.contains('is-busy')) return;
   e.preventDefault();
-  if (slot.dataset.add || !slot.classList.contains('has-photo')) pickFor(slot);
-  else openEditor(slot);
+  if (slot.dataset.add || !slot.classList.contains('has-photo')) { pickFor(slot); return; }
+  if (e.target.closest('.yb-slot-edit')) { openEditor(slot); return; }
+  selectSlot(slot);
+});
+
+listen(document, 'dblclick', e => {
+  const slot = e.target.closest('.yb-slot.has-photo:not([data-add])');
+  if (slot && !slot.classList.contains('is-busy')) openEditor(slot);
 });
 
 listen(document, 'keydown', e => {
+  if (e.key === 'Escape' && $('ybLightbox')) { closeLightbox(); return; }
   if (e.key === 'Escape' && editor) { closeEditor(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !$('ybApp').hidden) {
+    e.preventDefault();
+    saveCurrent();
+    return;
+  }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('yb-slot')) {
     e.preventDefault();
     e.target.click();
@@ -540,30 +899,542 @@ listen(document, 'drop', async e => {
   }
 });
 
-// ─── Steps ────────────────────────────────────────────────────────────────────
+// ─── Editor: pages, navigation, page preview ──────────────────────────────────
+// The yearbook is edited page by page. Each page lists the builder panel that
+// edits it, the sections of the print template it previews, and the page
+// pictures / wording that belong to it ("design").
 
-window.goToStep = function (step) {
-  if (step > 1 && !requireYear()) return;
+const MSG_DESIGN = { images: ['messages_bg'], text: ['messages_banner'] };
 
-  for (let i = 1; i <= 4; i++) {
-    const panel = $(`step-${i}`);
-    if (panel) panel.style.display = i === step ? 'block' : 'none';
+const PAGES = [
+  { group: 'Front Pages' },
+  { id: 'cover', label: 'Cover', icon: 'fa-book', sub: 'Front cover picture and title', sections: ['cover'],
+    design: { images: ['cover'], text: ['cover_title', 'cover_year_line'] } },
+  { id: 'vision', label: 'Vision & Mission', icon: 'fa-bullseye', sub: 'Vision, mission and core values', sections: ['vm'],
+    design: { images: ['vm_bg'], text: ['vm_vision_title', 'vm_vision_text', 'vm_mission_title', 'vm_mission_text', 'vm_values_title', 'vm_values'] } },
+  { id: 'hymn', label: 'School Hymn', icon: 'fa-music', sub: 'Printed once the lyrics are entered', sections: ['hymn'],
+    design: { images: ['hymn_bg'], text: ['hymn_title_small', 'hymn_title_script', 'hymn_attribution', 'hymn_text'] } },
+
+  { group: 'Messages' },
+  { id: 'secretary_message', label: "Secretary's Message", icon: 'fa-landmark', tab: 'secretary_message', sections: ['messages'], design: MSG_DESIGN },
+  { id: 'principal_message', label: "Principal's Message", icon: 'fa-user-tie', tab: 'principal_message', sections: ['messages'], design: MSG_DESIGN },
+  { id: 'mayor_message', label: "Mayor's Message", icon: 'fa-building-columns', tab: 'mayor_message', sections: ['messages'], design: MSG_DESIGN },
+  { id: 'adviser_message', label: "Class Adviser's Message", icon: 'fa-person-chalkboard', tab: 'adviser_message', sections: ['messages'], design: MSG_DESIGN },
+
+  { group: 'Programme & Honors' },
+  { id: 'commencement', label: 'Commencement', icon: 'fa-graduation-cap', tab: 'commencement', sub: 'Ceremony photos and programme', sections: ['comm'],
+    design: { text: ['comm_title', 'comm_subtitle', 'programme_title'] } },
+  { id: 'honors', label: 'Honor Students', icon: 'fa-award', tab: 'honors', sub: 'Honor students, their photos and messages', sections: ['honors'],
+    design: { images: ['honor_footer', 'grad_footer'] } },
+
+  { group: 'Graduates' },
+  { id: 'graduates', label: 'Our Class', icon: 'fa-user-graduate', tab: 'graduates', sub: 'Portraits, sections and details of every graduate', sections: ['grads'],
+    design: { images: ['grad_bg_left', 'grad_bg_right'], text: ['grad_side_text', 'grad_quote'] } },
+  { id: 'advisers', label: 'Sections & Advisers', icon: 'fa-layer-group', tab: 'advisers', sub: 'Class photos, advisers and their messages', sections: ['grads', 'secov'],
+    design: { text: ['classphoto_title', 'classphoto_adviser_label', 'sections_verse'] } },
+
+  { group: 'Memories' },
+  { id: 'words_heart', label: 'Words From The Heart', icon: 'fa-heart', tab: 'words_heart', sub: 'Handwritten message photos', sections: ['wfth'],
+    design: { images: ['wfth_border'] } },
+  { id: 'cover_story', label: 'Cover Story & Places', icon: 'fa-scroll', tab: 'cover_story', sections: ['memories'],
+    design: { images: ['cover_story'], text: ['memories_title', 'memories_lines', 'places_title', 'cover_story_title'] } },
+  { id: 'staff', label: 'Staff', icon: 'fa-users', tab: 'staff', sub: 'Yearbook staff, poem and moderators', sections: ['staff'],
+    design: { text: ['staff_title', 'staff_subtitle', 'staff_poem_title'] } },
+  { id: 'verses', label: 'Verses', icon: 'fa-feather', tab: 'verses', sub: 'Two side-by-side poems or songs', sections: ['verses'] },
+  { id: 'faculty_list', label: 'Faculty & Staff List', icon: 'fa-chalkboard-user', tab: 'faculty_list', sections: ['faculty'],
+    design: { images: ['faculty'], text: ['faculty_label', 'faculty_title', 'footer_text'] } },
+
+  { group: 'Extras' },
+  { id: 'events', label: 'Events Album', icon: 'fa-camera-retro', tab: 'events', sub: 'Its own PDF; each event is shared once published', album: true },
+];
+
+// Reached from "Add Content": whole-book views that are not a single page.
+const TOOL_PAGES = {
+  page_text:   { id: 'page_text', label: 'All Page Text', icon: 'fa-font', tab: 'page_text', sub: 'Every heading, label and fixed paragraph in the book' },
+  page_images: { id: 'page_images', label: 'Backgrounds & Artwork', icon: 'fa-panorama', tab: 'page_images', sub: 'Every cover, background and frame picture' },
+};
+
+const findPage = id => PAGES.find(p => p.id === id) || TOOL_PAGES[id] || null;
+
+state.page    = 'cover';
+state.mode    = 'edit';
+state.gradKey = '';
+
+// Pages are grouped (Front Pages, Messages, ...); a group folds open and closed,
+// and the group of the page being edited is always open.
+function pageGroups() {
+  const groups = [];
+  PAGES.forEach(p => { if (p.group) groups.push({ name: p.group, pages: [] }); else groups[groups.length - 1].pages.push(p); });
+  return groups;
+}
+
+const groupOf = id => pageGroups().find(g => g.pages.some(p => p.id === id))?.name || null;
+
+function renderPages() {
+  if (!state.openGroups) {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('yb_open_groups') || 'null'); } catch (e) { /* ignore */ }
+    state.openGroups = new Set(Array.isArray(saved) ? saved : []);
   }
-  document.querySelectorAll('.ybw-step').forEach(el => {
-    const n = parseInt(el.dataset.step, 10);
-    el.classList.toggle('active', n === step);
-    el.classList.toggle('done', n < step);
+  const active = groupOf(state.page);
+  if (active) state.openGroups.add(active);
+
+  $('ybPages').innerHTML = pageGroups().map(g => {
+    const open = state.openGroups.has(g.name);
+    return `
+      <div class="yed-group${open ? ' open' : ''}" data-group="${esc(g.name)}">
+        <button type="button" class="yed-group-hd" onclick="toggleGroup(this.parentElement.dataset.group)" aria-expanded="${open}">
+          <i class="fa fa-chevron-right yed-group-chev" aria-hidden="true"></i>
+          <span class="yed-group-name">${esc(g.name)}</span>
+          <span class="yed-group-count">${g.pages.length}</span>
+          <span class="yed-dot yed-group-dot"></span>
+        </button>
+        <div class="yed-group-body">
+          ${g.pages.map(p => `
+            <button type="button" class="yed-page-item${p.id === state.page ? ' active' : ''}" data-page="${p.id}" onclick="openPage('${p.id}')">
+              <i class="fa ${p.icon}"></i><span>${esc(p.label)}</span><span class="yed-dot" id="ybDot-${p.id}"></span>
+            </button>`).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function rememberGroups() {
+  try { localStorage.setItem('yb_open_groups', JSON.stringify([...state.openGroups])); } catch (e) { /* ignore */ }
+}
+
+window.toggleGroup = function (name, forceOpen = false) {
+  const el = document.querySelector(`.yed-group[data-group="${CSS.escape(name)}"]`);
+  if (!el) return;
+  const open = forceOpen || !el.classList.contains('open');
+  el.classList.toggle('open', open);
+  el.querySelector('.yed-group-hd').setAttribute('aria-expanded', open);
+  open ? state.openGroups.add(name) : state.openGroups.delete(name);
+  rememberGroups();
+};
+
+// ── Right panel tabs: Style · Setup · Checklist ──────────────────────────────
+window.setRightTab = function (tab) {
+  document.querySelectorAll('.yed-rtabs [data-rtab]').forEach(b => {
+    const on = b.dataset.rtab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on);
   });
+  document.querySelectorAll('.yed-rpane').forEach(p => { p.hidden = p.dataset.rpane !== tab; });
+  try { localStorage.setItem('yb_right_tab', tab); } catch (e) { /* ignore */ }
+};
 
-  if (step === 2) loadGraduates();
-  if (step === 3) {
-    $('aiLabelBatch').textContent  = getYear() || '—';
-    $('aiLabelStrand').textContent = getStrand() || 'All Strands';
-    openTab(state.selectedType);
+window.openPage = async function (id) {
+  const page = findPage(id);
+  if (!page) return;
+  await saveMessageIfChanged();
+  // Leaving a page with unsaved edits saves them rather than dropping them.
+  if (state.dirty && state.page !== id) await saveCurrent({ quiet: true });
+  clearSelection();
+
+  state.page = id;
+  document.querySelectorAll('.yed-page-item').forEach(b => b.classList.toggle('active', b.dataset.page === id));
+  const group = groupOf(id);
+  if (group) toggleGroup(group, true);
+  $('ybPageTitle').textContent = page.label;
+  $('ybPageSub').textContent   = page.sub || (MESSAGE_TABS[page.tab]?.sub ?? '');
+
+  if (page.tab === 'graduates') {
+    document.querySelectorAll('.yb-tab-panel').forEach(p => { p.style.display = 'none'; });
+    $('messagePanel').style.display = 'none';
+    panel('graduates').style.display = 'block';
+    const key = `${getYear()}|${getStrand()}`;
+    if (state.gradKey !== key) { state.gradKey = key; loadGraduates(); }
+  } else if (page.tab) {
+    openTab(page.tab);
+  } else {
+    document.querySelectorAll('.yb-tab-panel').forEach(p => { p.style.display = 'none'; });
+    $('messagePanel').style.display = 'none';
   }
-  if (step === 4) loadBuildStep();
 
-  $('step-' + step)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  await renderDesign(page);
+  $('ybCanvas').scrollTop = 0;
+  // Stacked layout (tablet/phone): bring the page itself into view.
+  if (getComputedStyle(document.querySelector('.yed-body')).display !== 'grid') document.querySelector('.yed-canvas-bar')?.scrollIntoView({ block: 'start' });
+  if (state.mode === 'preview') renderPagePreview();
+};
+
+// ─── Page design: the pictures and wording printed on the current page ───────
+
+// The saved wording may still hold the old {year} / {ordinal} placeholders (the
+// shipped defaults use them). They are shown, and saved, as the real values of
+// the open batch, e.g. "CLASS OF 2024", so what you read is what prints.
+function printsAs(value) {
+  const map = state.content?.placeholders || { '{year}': getYear() };
+  return String(value).replace(/\{(year|ordinal)\}/g, m => map[m] ?? m);
+}
+
+async function renderDesign(page) {
+  const el = panel('design');
+  if (!page.design) { el.style.display = 'none'; el.innerHTML = ''; return; }
+
+  const content = await ensureContent();
+  if (!content || state.page !== page.id) return;
+
+  const fields = content.schema.flatMap(g => g.fields);
+  const images = (page.design.images || []).map(slot => content.page_images.find(p => p.slot === slot)).filter(Boolean);
+  const texts  = (page.design.text || []).map(key => fields.find(f => f.key === key)).filter(Boolean);
+  const onlyDesign = !page.tab;
+
+  const field = f => {
+    const value = printsAs(content.text[f.key] ?? '');
+    const input = f.type === 'textarea'
+      ? `<textarea class="ybw-content-textarea yb-boxed yed-design-input" data-key="${f.key}" rows="${Math.min(10, Math.max(3, value.split('\n').length + 1))}" maxlength="6000">${esc(value)}</textarea>`
+      : `<input type="text" class="ybw-select yed-design-input" data-key="${f.key}" value="${esc(value)}" maxlength="300">`;
+    return `
+      <div class="yb-text-field">
+        <div class="yb-text-label">
+          <label>${esc(f.label)}</label>
+          <button type="button" class="yb-link" onclick="resetDesignField('${f.key}')" title="Put back the original wording">Reset</button>
+        </div>
+        ${input}
+        ${f.help ? `<div class="ybw-hint" style="margin:4px 0 0;">${esc(f.help)}</div>` : ''}
+      </div>`;
+  };
+
+  el.innerHTML = `
+    ${onlyDesign ? '' : `<div class="yed-design-hd"><i class="fa fa-pen-ruler"></i> Page design <span>Pictures and wording printed on this page</span></div>`}
+    ${images.length ? `
+      <div class="yed-design-images">
+        ${images.map(p => `
+          <div class="yb-page-card">
+            ${slotHTML({ type: 'page', params: { slot: p.slot }, url: p.url, label: p.label, icon: 'fa-image', cls: 'yb-page-slot' })}
+            <div class="yb-page-name">${esc(p.label)}</div>
+            <div class="yb-page-hint">${esc(p.hint)}</div>
+            <span class="yb-page-tag${p.custom ? ' custom' : ''}">${p.custom ? 'This batch only' : (p.url ? 'Shared default' : 'Not set')}</span>
+          </div>`).join('')}
+      </div>` : ''}
+    ${texts.length ? `
+      <div class="yed-design-fields">${texts.map(field).join('')}</div>
+      <div class="ybw-cb-save-bar">
+        <button class="ybw-btn ybw-btn-primary" data-save onclick="saveDesign(this)"><i class="fa fa-floppy-disk"></i> Save Wording</button>
+      </div>` : ''}`;
+  el.classList.toggle('is-only', onlyDesign);
+  el.style.display = 'block';
+}
+
+window.resetDesignField = function (key) {
+  const field = state.content.schema.flatMap(g => g.fields).find(f => f.key === key);
+  const input = document.querySelector(`.yed-design-input[data-key="${key}"]`);
+  if (field && input) { input.value = printsAs(field.default); input.focus(); markDirty(); }
+};
+
+window.saveDesign = function (button) {
+  if (!requireYear()) return;
+  const text = {};
+  document.querySelectorAll('#ybPanel-design .yed-design-input').forEach(input => { text[input.dataset.key] = input.value; });
+
+  return busy(button, 'Saving…', async () => {
+    await api(R.content, { method: 'POST', body: { batch_year: getYear(), text } });
+    Object.assign(state.content.text, text);
+    toast('Page wording saved.', 'success');
+  });
+};
+
+// ─── Edit / Page Preview ──────────────────────────────────────────────────────
+
+window.setMode = async function (mode) {
+  state.mode = mode;
+  $('ybModeEdit').classList.toggle('active', mode === 'edit');
+  $('ybModePreview').classList.toggle('active', mode === 'preview');
+  $('ybModeEdit').setAttribute('aria-selected', mode === 'edit');
+  $('ybModePreview').setAttribute('aria-selected', mode === 'preview');
+  $('ybSheet').hidden        = mode === 'preview';
+  $('ybPagePreview').hidden  = mode !== 'preview';
+
+  if (mode === 'preview') {
+    clearSelection();
+    if (state.dirty) await saveCurrent({ quiet: true });   // the preview shows what is saved
+    renderPagePreview();
+  }
+};
+
+let previewSeq = 0;
+
+async function renderPagePreview() {
+  const page    = findPage(state.page);
+  const frame   = $('ybPagePreviewFrame');
+  const loading = $('ybPagePreviewLoading');
+  const seq     = ++previewSeq;
+
+  frame.hidden   = true;
+  loading.hidden = false;
+
+  if (!page?.sections && !page?.album) {
+    loading.innerHTML = '<i class="fa fa-circle-info"></i> This view covers the whole book. Use <strong>Preview</strong> at the top to see every page.';
+    return;
+  }
+  loading.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Rendering this page as it will print…';
+
+  try {
+    const res = page.album
+      ? await request(withQuery(R.eventsAlbum, { batch_year: getYear() }))
+      : await request(R.previewPage, { method: 'POST', body: { ...buildPayload(), sections: page.sections } });
+    const blob = await res.blob();
+    if (seq !== previewSeq) return;
+
+    if (state.pageUrl) URL.revokeObjectURL(state.pageUrl);
+    state.pageUrl = URL.createObjectURL(blob);
+    frame.onload = () => { if (seq === previewSeq) { loading.hidden = true; frame.hidden = false; } };
+    frame.src = state.pageUrl + '#toolbar=0&navpanes=0&view=Fit';
+  } catch (e) {
+    if (seq === previewSeq) loading.innerHTML = `<i class="fa fa-circle-exclamation"></i> ${esc(e.message)}`;
+  }
+}
+
+// ─── Save state ───────────────────────────────────────────────────────────────
+
+state.dirty = false;
+
+function setSaveState(kind) {
+  const el = $('ybSaveState');
+  if (!el) return;
+  state.dirty = kind === 'dirty';
+  if (kind !== 'dirty') state.sheetDirty = false;
+  const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const look = {
+    dirty:  ['is-dirty', 'fa-circle-dot', 'Unsaved changes on this page'],
+    saving: ['is-saving', 'fa-spinner fa-spin', 'Saving…'],
+    saved:  ['is-saved', 'fa-circle-check', `All changes saved · ${time}`],
+  }[kind];
+  el.className = `yed-save-state ${look[0]}`;
+  el.innerHTML = `<i class="fa ${look[1]}"></i> ${look[2]}`;
+}
+
+function markDirty() { if (!state.dirty) setSaveState('dirty'); }
+
+// Typing anywhere on the page (except graduate details, which save themselves) marks it unsaved.
+listen(document, 'input', e => {
+  if ($('ybApp')?.hidden) return;
+  if (!e.target.closest('#ybSheet, #ybPanel-design')) return;
+  if (e.target.closest('#ybPanel-graduates, .ybw-grad-details')) return;
+  state.sheetDirty = true;
+  markDirty();
+});
+
+/** Save everything on the current page: presses each visible Save button in turn. */
+window.saveCurrent = async function ({ quiet = false } = {}) {
+  if (!getYear()) return;
+  if (styleDirty()) await saveFonts();
+  const buttons = Array.from(document.querySelectorAll('#ybSheet [data-save], #ybSheet .ybw-cb-save-bar .ybw-btn-primary'))
+    .filter((b, i, all) => b.offsetParent !== null && !b.disabled && all.indexOf(b) === i);
+
+  if (!buttons.length) {
+    if (!quiet) toast(state.page === 'graduates' ? 'Graduate details save automatically as you type.' : 'Pictures on this page save as soon as you add them.', 'info');
+    setSaveState('saved');
+    return;
+  }
+
+  setSaveState('saving');
+  const errorsBefore = state.errorCount;
+  for (const button of buttons) {
+    // Handlers look like saveHonors(this) or saveEvent(12, this): call them and wait.
+    const call = (button.getAttribute('onclick') || '').match(/^\s*(\w+)\(([^)]*)\)\s*;?\s*$/);
+    if (!call || typeof window[call[1]] !== 'function') { button.click(); continue; }
+    const args = call[2].split(',').map(a => a.trim()).filter(Boolean).map(a =>
+      a === 'this' ? button : /^-?\d+(\.\d+)?$/.test(a) ? Number(a) : a.replace(/^['"]|['"]$/g, ''));
+    await window[call[1]](...args);
+  }
+  setSaveState(state.errorCount > errorsBefore ? 'dirty' : 'saved');
+};
+
+// ─── Photo Settings (the selected picture) ───────────────────────────────────
+
+let selected = null;
+
+function selectSlot(slot) {
+  clearSelection();
+  selected = slot;
+  slot.classList.add('is-selected');
+
+  const img = slot.querySelector('img');
+  const box = $('ybInspectPhoto');
+  $('ybInspectImg').src = img ? img.src : '';
+  $('ybInspectImg').parentElement.classList.toggle('is-empty', !img);
+  $('ybInspectName').textContent = slot.dataset.label;
+  box.querySelectorAll('[onclick*="crop"], [onclick*="adjust"], [onclick*="remove"]').forEach(b => { b.disabled = !img; });
+
+  const captionable = slot.dataset.type === 'event' && slot.dataset.caption !== undefined;
+  $('ybInspectCaptionWrap').hidden = !captionable;
+  if (captionable) $('ybInspectCaption').value = slot.dataset.caption || '';
+
+  // A graduate's details move into the inspector while their portrait is selected.
+  if (slot.dataset.type === 'graduate') {
+    const card    = slot.closest('.ybw-grad-card');
+    const details = card?.querySelector('.ybw-grad-details');
+    if (details) { details.dataset.home = card.id; $('ybInspectGrad').appendChild(details); }
+  }
+
+  box.hidden = false;
+  box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function clearSelection() {
+  selected?.classList.remove('is-selected');
+  const details = $('ybInspectGrad')?.querySelector('.ybw-grad-details');
+  if (details) {
+    const card = $(details.dataset.home);
+    if (card) card.appendChild(details); else details.remove();
+  }
+  selected = null;
+  if ($('ybInspectPhoto')) $('ybInspectPhoto').hidden = true;
+}
+
+window.selectGraduate = function (id) {
+  const slot = $(`grad-card-${id}`)?.querySelector('.yb-slot');
+  if (slot) selectSlot(slot);
+};
+
+// ─── Full-size photo viewer ───────────────────────────────────────────────────
+
+/** Show the selected picture (or any image URL) at full size over the page. */
+window.viewFullSize = function (src, title) {
+  src   = src   || selected?.querySelector('img')?.src;
+  title = title || selected?.dataset.label || 'Photo';
+  if (!src) { toast('This picture box is empty. Add a photo first.', 'info'); return; }
+
+  closeLightbox();
+  const el = document.createElement('div');
+  el.id = 'ybLightbox';
+  el.className = 'yed-lightbox';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', `Full size: ${title}`);
+  el.innerHTML = `
+    <div class="yed-lb-bar">
+      <div class="yed-lb-title"><strong>${esc(title)}</strong><span id="ybLbSize">Loading…</span></div>
+      <button type="button" class="yed-lb-btn" data-lb="zoom"><i class="fa fa-magnifying-glass-plus"></i> <span>Actual size</span></button>
+      <a class="yed-lb-btn" href="${esc(src)}" target="_blank" rel="noopener"><i class="fa fa-up-right-from-square"></i> Open original</a>
+      <button type="button" class="yed-lb-btn yed-lb-close" data-lb="close" aria-label="Close"><i class="fa fa-xmark"></i></button>
+    </div>
+    <div class="yed-lb-stage" data-lb="close"><img src="${esc(src)}" alt="${esc(title)}"></div>`;
+  document.body.appendChild(el);
+
+  const img = el.querySelector('img');
+  img.addEventListener('load', () => { $('ybLbSize').textContent = `${img.naturalWidth} × ${img.naturalHeight} px`; });
+
+  el.addEventListener('click', e => {
+    const action = e.target.closest('[data-lb]')?.dataset.lb;
+    if (e.target === img || action === 'zoom') toggleActualSize(el);   // click the photo to zoom
+    else if (action === 'close') closeLightbox();
+  });
+  el.querySelector('[data-lb="close"].yed-lb-btn').focus();
+};
+
+function toggleActualSize(el) {
+  const actual = el.classList.toggle('is-actual');
+  const btn = el.querySelector('[data-lb="zoom"]');
+  btn.innerHTML = actual
+    ? '<i class="fa fa-magnifying-glass-minus"></i> <span>Fit to screen</span>'
+    : '<i class="fa fa-magnifying-glass-plus"></i> <span>Actual size</span>';
+}
+
+function closeLightbox() { $('ybLightbox')?.remove(); }
+
+window.inspectAction = async function (action) {
+  const slot = selected;
+  if (!slot) return;
+  if (action === 'crop')    openEditor(slot, 'crop');
+  if (action === 'adjust')  openEditor(slot, 'light');
+  if (action === 'replace') pickFor(slot);
+  if (action === 'remove' && await removeSlotPhoto(slot)) clearSelection();
+};
+
+listen(document, 'change', async e => {
+  if (e.target.id !== 'ybInspectCaption' || !selected) return;
+  const slot    = selected;
+  const caption = e.target.value.trim();
+  try {
+    const data = await api(R.eventCaption.replace('__ID__', slotParams(slot).photo_id), { method: 'PATCH', body: { caption } });
+    slot.dataset.caption = data.caption;
+    const fig = slot.closest('.yb-event-photo')?.querySelector('figcaption');
+    if (fig) { fig.textContent = data.caption || 'No caption yet'; fig.classList.toggle('is-empty', !data.caption); }
+    toast('Caption saved.', 'success');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+});
+
+// ─── Add Content ──────────────────────────────────────────────────────────────
+
+window.addContent = function (kind) {
+  if (kind === 'text')        { openPage('page_text'); return; }
+  if (kind === 'backgrounds') { openPage('page_images'); return; }
+  if (kind === 'fonts') {
+    // Fonts live in the Text Style panel on the right: bring it into view and open the headings list.
+    const box = $('ybTextSettings');
+    setRightTab('style');
+    state.openFontList = 'script';
+    loadFontsPanel(true).then(() => {
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      box.classList.remove('yed-flash'); void box.offsetWidth; box.classList.add('yed-flash');
+    });
+    return;
+  }
+
+  // Photos: the current page's "add" tile, the graduates' bulk upload, or this page's pictures.
+  if (state.mode === 'preview') setMode('edit');
+  const tile = Array.from(document.querySelectorAll('#ybSheet .yb-slot[data-add]')).find(t => t.offsetParent !== null);
+  if (tile) { pickFor(tile); return; }
+  if (state.page === 'graduates') { $('bulkPhotoInput').click(); return; }
+  const slots = Array.from(document.querySelectorAll('#ybSheet .yb-slot:not([data-add])')).filter(s => s.offsetParent !== null);
+  if (slots.length) {
+    slots[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    slots.forEach(s => { s.classList.remove('yed-flash'); void s.offsetWidth; s.classList.add('yed-flash'); });
+    toast('Click a picture box on this page to add or change its photo.', 'info');
+    return;
+  }
+  toast('This page has no pictures. Try Our Class, Commencement or Words From The Heart.', 'info');
+};
+
+// ─── Open / leave the editor ──────────────────────────────────────────────────
+
+window.enterEditor = async function () {
+  if (!requireYear()) return;
+  $('ybTitle').textContent = `Yearbook ${getYear()}${getStrand() ? ' · ' + getStrand() : ''}`;
+  $('ybStart').hidden = true;
+  $('ybApp').hidden   = false;
+  document.body.classList.add('yed-open');
+  window.scrollTo(0, 0);
+
+  renderPages();
+  let tab = 'style';
+  try { tab = localStorage.getItem('yb_right_tab') || 'style'; } catch (e) { /* ignore */ }
+  setRightTab(['style', 'setup', 'check'].includes(tab) ? tab : 'style');
+  setSaveState('saved');
+  await ensureContent();
+  loadFontsPanel();
+  loadBuildStep();
+  await openPage(findPage(state.page) ? state.page : 'cover');
+};
+
+window.leaveEditor = async function () {
+  await saveMessageIfChanged();
+  if (state.dirty && !confirm('This page has unsaved changes. Leave the editor anyway?')) return;
+  clearSelection();
+  setMode('edit');
+  $('ybApp').hidden   = true;
+  $('ybStart').hidden = false;
+  document.body.classList.remove('yed-open');
+};
+
+window.publishFlow = async function () {
+  if (state.dirty) await saveCurrent({ quiet: true });
+  await buildPreview();
+};
+
+// Old step links (checklist "Fix", bookmarks) still land on the right place.
+window.goToStep = function (step) {
+  if (step <= 1) { leaveEditor(); return; }
+  enterEditor().then(() => {
+    if (step === 2) openPage('graduates');
+    if (step === 4) buildPreview();
+  });
 };
 
 async function loadContent() {
@@ -574,7 +1445,6 @@ async function loadContent() {
     const mode = $('sharedPrintMode');
     if (mode) mode.value = state.content.print_mode || 'duplex';
     updatePrintHint();
-    markSavedTabs();
   } catch (e) {
     toast(e.message, 'error');
   }
@@ -590,10 +1460,11 @@ window.onBatchYearChange = async function (year) {
   $('step1Next').disabled = !year;
   $('graduatesGrid').innerHTML = '';
   state.gradCount = 0;
+  state.gradKey   = '';
   $('ybGradBulkBar')?.remove();
 
   if (info) info.style.display = year ? 'flex' : 'none';
-  if (year) $('step1BatchInfoText').textContent = `Batch ${year} selected — everything you enter in the next steps is saved for this batch.`;
+  if (year) $('step1BatchInfoText').textContent = `Batch ${year} selected. Open the editor to work on its pages.`;
 
   await loadContent();
 };
@@ -601,6 +1472,7 @@ window.onBatchYearChange = async function (year) {
 window.onStrandChange = function () {
   $('graduatesGrid').innerHTML = '';
   $('ybGradBulkBar')?.remove();
+  state.gradKey = '';
 };
 
 // ─── Step 2 — graduates ───────────────────────────────────────────────────────
@@ -661,18 +1533,25 @@ function gradCardHTML(a) {
         <input type="checkbox" class="ybw-grad-check" value="${id}" onchange="ybUpdateGradBulk()">
       </label>
       ${slotHTML({ type: 'graduate', params: { alumni_id: id }, url: a.photo, label: a.name, icon: 'fa-user', cls: 'ybw-grad-photo-wrap' })}
-      <div class="ybw-grad-name">${esc(a.name)}</div>
-      <select class="ybw-grad-input" id="grad-section-${id}" aria-label="Section" onchange="saveGradInfo(${id})">
+      <button type="button" class="ybw-grad-name" onclick="selectGraduate(${id})" title="Edit ${esc(a.name)}'s details">${esc(a.name)}</button>
+      <select class="ybw-grad-input ybw-grad-section" id="grad-section-${id}" aria-label="Section of ${esc(a.name)}" onchange="saveGradInfo(${id})">
         ${sectionOptions(a.strand || '', a.section || '')}
       </select>
-      <textarea class="ybw-grad-caption" id="grad-caption-${id}" maxlength="200" placeholder="Quote or motto…" onchange="saveGradInfo(${id})">${esc(a.motto)}</textarea>
-      <div class="ybw-grad-extra-fields">
-        <input type="date" class="ybw-grad-input" id="grad-birthdate-${id}" value="${esc(a.birthdate)}" title="Birthdate" onchange="saveGradInfo(${id})">
-        <input type="text" class="ybw-grad-input" id="grad-address-${id}" value="${esc(a.address)}" maxlength="255" placeholder="Address" onchange="saveGradInfo(${id})">
-        <input type="text" class="ybw-grad-input" id="grad-parent-${id}" value="${esc(a.parent_guardian)}" maxlength="255" placeholder="Parent / Guardian" onchange="saveGradInfo(${id})">
-        <input type="text" class="ybw-grad-input" id="grad-ambition-${id}" value="${esc(a.ambition)}" maxlength="255" placeholder="Ambition" onchange="saveGradInfo(${id})">
-      </div>
       <div class="ybw-grad-status${a.photo ? ' saved' : ''}" id="grad-status-${id}">${a.photo ? 'Photo saved' : 'No photo yet'}</div>
+      <div class="ybw-grad-details">
+        <div class="yed-grad-title"><i class="fa fa-user-graduate"></i> ${esc(a.name)}</div>
+        <label class="yed-field"><span class="form-label">Quote or motto</span>
+          <textarea class="form-control" id="grad-caption-${id}" rows="2" maxlength="200" placeholder="Quote or motto…" onchange="saveGradInfo(${id})">${esc(a.motto)}</textarea></label>
+        <label class="yed-field"><span class="form-label">Birthdate</span>
+          <input type="date" class="form-control" id="grad-birthdate-${id}" value="${esc(a.birthdate)}" onchange="saveGradInfo(${id})"></label>
+        <label class="yed-field"><span class="form-label">Address</span>
+          <input type="text" class="form-control" id="grad-address-${id}" value="${esc(a.address)}" maxlength="255" onchange="saveGradInfo(${id})"></label>
+        <label class="yed-field"><span class="form-label">Parent / Guardian</span>
+          <input type="text" class="form-control" id="grad-parent-${id}" value="${esc(a.parent_guardian)}" maxlength="255" onchange="saveGradInfo(${id})"></label>
+        <label class="yed-field"><span class="form-label">Ambition</span>
+          <input type="text" class="form-control" id="grad-ambition-${id}" value="${esc(a.ambition)}" maxlength="255" onchange="saveGradInfo(${id})"></label>
+        <div class="yed-muted">Changes save automatically.</div>
+      </div>
     </div>`;
 }
 
@@ -801,7 +1680,6 @@ const TAB_LOADERS = {
   verses:       loadVersesPanel,
   events:       loadEventsPanel,
   page_text:    loadTextPanel,
-  fonts:        loadFontsPanel,
   page_images:  loadPageImagesPanel,
 };
 
@@ -824,7 +1702,7 @@ function openTab(type) {
     return;
   }
 
-  panel(type).style.display = 'block';
+  if (panel(type)) panel(type).style.display = 'block';
   TAB_LOADERS[type]?.();
 }
 
@@ -1395,15 +2273,17 @@ async function loadEventsPanel() {
       <div class="ybw-comm-section-title"><i class="fa fa-camera-retro"></i> Events Album ${esc(getYear())}</div>
       <div class="ybw-cb-builder">
         <div class="ybw-honors-hint">
-          One document for the year with the pictures of every event. Add each event, then drop its pictures in.
-          The album is a separate PDF: alumni of this batch can open it from <strong>My Yearbooks</strong>, and you can print it from here.
+          One document for the year with the pictures of every event. Add each event, drop its pictures in and give them captions.
+          <strong>New events are drafts.</strong> Alumni of this batch only see an event in their <strong>My Yearbooks</strong> album after you press <strong>Publish</strong>.
         </div>
         <div class="yb-event-new">
           <input type="text" id="ybEventTitle" class="ybw-select" maxlength="150" placeholder="Event name, e.g. Intramurals" aria-label="Event name">
           <input type="date" id="ybEventDate" class="ybw-select" aria-label="Event date">
+          <select id="ybEventCategory" class="ybw-select" aria-label="Event category"></select>
           <button class="ybw-btn ybw-btn-primary" onclick="addEvent(this)"><i class="fa fa-plus"></i> Add Event</button>
           <span style="flex:1;"></span>
-          <button class="ybw-btn ybw-btn-outline" onclick="openEventsAlbum(false)"><i class="fa fa-eye"></i> Preview Album</button>
+          <button class="ybw-btn ybw-btn-outline" onclick="openEventsAlbum(false)" title="Every event, drafts included"><i class="fa fa-eye"></i> Preview Album</button>
+          <button class="ybw-btn ybw-btn-outline" onclick="openEventsAlbum(false, true)" title="Exactly what the alumni receive"><i class="fa fa-user-graduate"></i> Alumni Copy</button>
           <button class="ybw-btn ybw-btn-outline" onclick="openEventsAlbum(true)"><i class="fa fa-download"></i> Download PDF</button>
         </div>
         <div id="ybEventsList"></div>
@@ -1413,31 +2293,53 @@ async function loadEventsPanel() {
   const list = $('ybEventsList');
   let events = [];
   try {
-    events = (await api(withQuery(R.events, { batch_year: getYear() }))).events || [];
+    const data = await api(withQuery(R.events, { batch_year: getYear() }));
+    events = data.events || [];
+    state.eventCategories = data.categories || {};
   } catch (e) {
     list.innerHTML = `<div class="yb-empty">${esc(e.message)}</div>`;
     return;
   }
+
+  const categoryOptions = selected => '<option value="">Category…</option>'
+    + Object.entries(state.eventCategories).map(([key, label]) => `<option value="${esc(key)}" ${key === selected ? 'selected' : ''}>${esc(label)}</option>`).join('');
+  const newCategory = $('ybEventCategory');
+  if (newCategory && !newCategory.options.length) newCategory.innerHTML = categoryOptions('');
 
   if (!events.length) {
     list.innerHTML = '<div class="yb-empty"><i class="fa fa-camera-retro"></i><strong>No events yet</strong>Add the first event of the year above.</div>';
     return;
   }
 
-  list.innerHTML = events.map(ev => `
-    <div class="yb-event" data-id="${ev.id}">
+  list.innerHTML = events.map(ev => {
+    const published = ev.status === 'published';
+    return `
+    <div class="yb-event ${published ? 'is-published' : 'is-draft'}" data-id="${ev.id}">
+      <div class="yb-event-status">
+        ${published
+          ? `<span class="yb-status yb-status-pub"><i class="fa fa-circle-check"></i> Published${ev.published_at ? ' · ' + esc(ev.published_at) : ''}</span>
+             <button class="ybw-btn ybw-btn-outline ybw-btn-sm" onclick="setEventStatus(${ev.id}, 'draft', this)"><i class="fa fa-eye-slash"></i> Unpublish</button>`
+          : `<span class="yb-status yb-status-draft"><i class="fa fa-pen-to-square"></i> Draft — not visible to alumni</span>
+             <button class="ybw-btn ybw-btn-primary ybw-btn-sm" onclick="setEventStatus(${ev.id}, 'published', this)" ${ev.photos.length ? '' : 'disabled title="Add a picture first"'}><i class="fa fa-upload"></i> Publish</button>`}
+      </div>
       <div class="yb-event-fields">
         <input type="text" class="ybw-select yb-event-title" value="${esc(ev.title)}" maxlength="150" aria-label="Event name">
         <input type="date" class="ybw-select yb-event-date" value="${esc(ev.event_date)}" aria-label="Event date">
-        <button class="ybw-btn ybw-btn-outline ybw-btn-sm" onclick="saveEvent(${ev.id}, this)"><i class="fa fa-floppy-disk"></i> Save</button>
+        <select class="ybw-select yb-event-category" aria-label="Event category">${categoryOptions(ev.category)}</select>
+        <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-save onclick="saveEvent(${ev.id}, this)"><i class="fa fa-floppy-disk"></i> Save</button>
         <button class="ybw-btn ybw-btn-danger ybw-btn-sm" onclick="deleteEvent(${ev.id}, this)" aria-label="Delete event"><i class="fa fa-trash"></i></button>
       </div>
       <textarea class="ybw-honor-message yb-event-desc" maxlength="1000" placeholder="Short description (optional)…" aria-label="Event description">${esc(ev.description)}</textarea>
       <div class="yb-gallery" data-gallery="event-${ev.id}">
-        ${ev.photos.map((p, n) => slotHTML({ type: 'event', params: { photo_id: p.id }, url: p.url, label: `${ev.title} — picture ${n + 1}`, swap: `event-${ev.id}` })).join('')}
+        ${ev.photos.map((p, n) => `
+          <figure class="yb-event-photo">
+            ${slotHTML({ type: 'event', params: { photo_id: p.id }, url: p.url, label: `${ev.title} — picture ${n + 1}`, swap: `event-${ev.id}`, caption: p.caption ?? '' })}
+            <figcaption class="${p.caption ? '' : 'is-empty'}">${esc(p.caption || 'No caption yet')}</figcaption>
+          </figure>`).join('')}
         ${slotHTML({ type: 'event', params: { event_id: ev.id }, add: true, label: 'Add pictures', icon: 'fa-plus', cls: 'yb-slot-add' })}
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 
 window.addEvent = function (button) {
@@ -1446,9 +2348,10 @@ window.addEvent = function (button) {
   if (!title) { toast('Type the event name first.', 'error'); $('ybEventTitle').focus(); return; }
 
   return busy(button, 'Adding…', async () => {
-    const data = await api(R.events, { method: 'POST', body: { batch_year: getYear(), title, event_date: val('ybEventDate') || null } });
-    $('ybEventTitle').value = '';
-    $('ybEventDate').value  = '';
+    const data = await api(R.events, { method: 'POST', body: { batch_year: getYear(), title, event_date: val('ybEventDate') || null, category: val('ybEventCategory') || null } });
+    $('ybEventTitle').value    = '';
+    $('ybEventDate').value     = '';
+    $('ybEventCategory').value = '';
     toast(data.message || 'Event added.', 'success');
     await loadEventsPanel();
   });
@@ -1462,10 +2365,21 @@ window.saveEvent = function (id, button) {
       body: {
         title:       card.querySelector('.yb-event-title').value.trim(),
         event_date:  card.querySelector('.yb-event-date').value || null,
+        category:    card.querySelector('.yb-event-category').value || null,
         description: card.querySelector('.yb-event-desc').value,
       },
     });
     toast(data.message || 'Event saved.', 'success');
+  });
+};
+
+// Publishing is a separate, deliberate action: saving never publishes.
+window.setEventStatus = function (id, status, button) {
+  if (status === 'draft' && !confirm('Unpublish this event? Alumni will no longer see it in their events album.')) return;
+  return busy(button, status === 'published' ? 'Publishing…' : 'Unpublishing…', async () => {
+    const data = await api(`${R.events}/${id}/status`, { method: 'PATCH', body: { status } });
+    toast(data.message, 'success');
+    await loadEventsPanel();
   });
 };
 
@@ -1478,15 +2392,16 @@ window.deleteEvent = function (id, button) {
   });
 };
 
-window.openEventsAlbum = async function (download) {
+window.openEventsAlbum = async function (download, publishedOnly = false) {
   if (!requireYear()) return;
   const query = { batch_year: getYear() };
   if (download) query.download = 1;
+  if (publishedOnly) query.published = 1;
   const url = withQuery(R.eventsAlbum, query);
 
   if (download) { window.location.href = url; return; }
 
-  showPreview(`Events Album ${getYear()}`, 'Compiling the event pictures…', false);
+  showPreview(`Events Album ${getYear()} — ${publishedOnly ? 'alumni copy' : 'staff preview'}`, 'Compiling the event pictures…', false);
   try {
     const res = await request(url);
     setPreviewPdf(await res.blob());
@@ -1504,7 +2419,7 @@ async function loadTextPanel() {
   if (!content) return;
 
   const field = f => {
-    const value = content.text[f.key] ?? '';
+    const value = printsAs(content.text[f.key] ?? '');
     const input = f.type === 'textarea'
       ? `<textarea class="ybw-content-textarea yb-boxed yb-text-input" data-key="${f.key}" rows="${Math.min(12, Math.max(3, value.split('\n').length + 1))}" maxlength="6000">${esc(value)}</textarea>`
       : `<input type="text" class="ybw-select yb-text-input" data-key="${f.key}" value="${esc(value)}" maxlength="300">`;
@@ -1523,8 +2438,8 @@ async function loadTextPanel() {
     <div class="ybw-comm-section-title"><i class="fa fa-font"></i> Page Text</div>
     <div class="ybw-cb-builder">
       <div class="ybw-honors-hint">
-        Every heading, label and fixed paragraph in the yearbook can be reworded here.
-        Write <code>{year}</code> where the batch year should appear and <code>{ordinal}</code> for the commencement number.
+        Every heading, label and fixed paragraph in the yearbook can be reworded here. The wording is saved for
+        <strong>Batch ${esc(getYear())}</strong> only.
       </div>
       ${content.schema.map((group, n) => `
         <details class="yb-text-group" ${n === 0 ? 'open' : ''}>
@@ -1540,7 +2455,7 @@ async function loadTextPanel() {
 window.resetTextField = function (key) {
   const field = state.content.schema.flatMap(g => g.fields).find(f => f.key === key);
   const input = document.querySelector(`.yb-text-input[data-key="${key}"]`);
-  if (field && input) { input.value = field.default; input.focus(); }
+  if (field && input) { input.value = printsAs(field.default); input.focus(); }
 };
 
 window.saveText = function (button) {
@@ -1557,67 +2472,244 @@ window.saveText = function (button) {
 
 // ─── Step 3 — fonts & style ───────────────────────────────────────────────────
 
-async function loadFontsPanel() {
-  const el      = panel('fonts');
-  const content = await ensureContent();
-  if (!content) return;
+// ─── Text Style (right panel) ─────────────────────────────────────────────────
+// Word-style: the fonts, sizes and colour sit beside the page you are editing.
+// Click into any text box and the card of the font it prints in lights up.
+// Changes are a draft (with a live sample) until "Apply to Yearbook".
 
-  const { style, fonts } = content;
-  const picker = (role, label, help) => `
-    <div class="ybw-field" style="flex:1 1 240px;">
-      <label class="ybw-label" for="ybFont-${role}">${label}</label>
-      <select id="ybFont-${role}" class="ybw-select">
-        ${Object.entries(fonts[role]).map(([key, name]) => `<option value="${esc(key)}" ${key === style[`font_${role}`] ? 'selected' : ''}>${esc(name)}</option>`).join('')}
-      </select>
-      <div class="ybw-hint" style="margin:4px 0 0;">${help}</div>
-    </div>`;
-
-  el.innerHTML = `
-    <div class="ybw-comm-section-title"><i class="fa fa-palette"></i> Fonts &amp; Style</div>
-    <div class="ybw-cb-builder">
-      <div class="ybw-honors-hint">Choose the typefaces, text size and accent colour of the yearbook. Use <strong>Build &amp; Preview</strong> in Step 4 to see the result.</div>
-      <div class="ybw-field-row">
-        ${picker('script', 'Decorative headings', 'Cover title, page titles, section names.')}
-        ${picker('serif', 'Names & quotations', 'Graduate names, poems, verses, cover story.')}
-        ${picker('sans', 'Body text', 'Messages, programme, lists and captions.')}
-      </div>
-      <div class="ybw-field-row" style="margin-top:14px;">
-        <div class="ybw-field" style="flex:1 1 240px;">
-          <label class="ybw-label" for="ybFontScale">Reading text size — <strong id="ybFontScaleValue">${style.font_scale}%</strong></label>
-          <input type="range" id="ybFontScale" min="90" max="110" step="1" value="${style.font_scale}"
-                 oninput="document.getElementById('ybFontScaleValue').textContent = this.value + '%'">
-          <div class="ybw-hint" style="margin:4px 0 0;">Applies to paragraphs and lists. Headings keep their size so pages stay within one sheet.</div>
-        </div>
-        <div class="ybw-field" style="flex:0 0 200px;">
-          <label class="ybw-label" for="ybAccent">Accent colour</label>
-          <div style="display:flex;gap:10px;align-items:center;">
-            <input type="color" id="ybAccent" value="${esc(style.accent_color)}" style="width:54px;height:42px;padding:2px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;">
-            <button type="button" class="yb-link" onclick="document.getElementById('ybAccent').value = '#9b1c1c'">School maroon</button>
-          </div>
-        </div>
-      </div>
-      <div class="ybw-cb-save-bar">
-        <button class="ybw-btn ybw-btn-primary" onclick="saveFonts(this)"><i class="fa fa-floppy-disk"></i> Save Fonts &amp; Style</button>
-      </div>
-    </div>`;
+// Browser copies of the yearbook fonts, so every sample is drawn in its font.
+function injectFontFaces(samples) {
+  if ($('ybFontFaces')) return;
+  const rules = [];
+  Object.values(samples).forEach(role => Object.values(role).forEach(f => {
+    if (f.family && f.url) rules.push(`@font-face { font-family: '${f.family}'; src: url('${f.url}') format('truetype'); font-display: swap; }`);
+  }));
+  const style = document.createElement('style');
+  style.id = 'ybFontFaces';
+  style.textContent = rules.join('\n');
+  document.head.appendChild(style);
 }
 
-window.saveFonts = function (button) {
-  if (!requireYear()) return;
-  const style = {
-    font_script:  val('ybFont-script'),
-    font_serif:   val('ybFont-serif'),
-    font_sans:    val('ybFont-sans'),
-    font_scale:   parseInt(val('ybFontScale'), 10),
-    accent_color: val('ybAccent'),
-  };
+const FONT_ROLES = [
+  { role: 'script', title: 'Headings',           hint: 'Titles and section names', scale: 'heading_scale' },
+  { role: 'serif',  title: 'Names & quotations', hint: 'Graduate names, poems, verses', scale: 'name_scale' },
+  { role: 'sans',   title: 'Body text',          hint: 'Messages, lists, captions', scale: 'font_scale' },
+];
 
-  return busy(button, 'Saving…', async () => {
+const SCALE_LIMITS = { font_scale: [90, 110], heading_scale: [85, 115], name_scale: [90, 112] };
+
+const STYLE_SWATCHES = [['#9b1c1c', 'School maroon'], ['#1e3a8a', 'Navy'], ['#166534', 'Green'], ['#a16207', 'Gold'], ['#6b21a8', 'Purple'], ['#111827', 'Black']];
+
+// Ready-made pairings for people who are not sure which fonts go together.
+const STYLE_PRESETS = [
+  { name: 'Classic',  font_script: 'classic',     font_serif: 'dejavu-serif', font_sans: 'dejavu-sans', accent_color: '#9b1c1c' },
+  { name: 'Elegant',  font_script: 'great-vibes', font_serif: 'spectral',     font_sans: 'lato',        accent_color: '#9b1c1c' },
+  { name: 'Modern',   font_script: 'cinzel',      font_serif: 'spectral',     font_sans: 'fira-sans',   accent_color: '#1e3a8a' },
+  { name: 'Formal',   font_script: 'pinyon',      font_serif: 'cardo',        font_sans: 'pt-sans',     accent_color: '#111827' },
+  { name: 'Playful',  font_script: 'playball',    font_serif: 'alice',        font_sans: 'poppins',     accent_color: '#166534' },
+];
+
+const STYLE_KEYS = ['font_script', 'font_serif', 'font_sans', 'font_scale', 'heading_scale', 'name_scale', 'accent_color'];
+
+function fontStack(role, key) {
+  const f = state.content?.font_samples?.[role]?.[key];
+  if (!f) return 'inherit';
+  return f.family ? `'${f.family}', ${f.stack}` : f.stack;
+}
+
+const fontName  = (role, key) => (state.content?.fonts?.[role]?.[key] || key).replace(/\s*\((.*)\)$/, '');
+const fontNote  = (role, key) => ((state.content?.fonts?.[role]?.[key] || '').match(/\((.*)\)$/) || [])[1] || '';
+const styleDirty = () => !!state.styleDraft && !!state.content && STYLE_KEYS.some(k => String(state.styleDraft[k]) !== String(state.content.style[k] ?? ''));
+
+/** Draw the whole Text Style panel from the current draft. */
+async function loadFontsPanel(keepDraft = false) {
+  const el      = $('ybTextSettings');
+  const content = await ensureContent();
+  if (!content || !el) return;
+  injectFontFaces(content.font_samples || {});
+
+  if (!keepDraft || !state.styleDraft) {
+    state.styleDraft = Object.fromEntries(STYLE_KEYS.map(k => [k, content.style[k] ?? (k.endsWith('scale') ? 100 : '')]));
+  }
+  const d = state.styleDraft;
+  const openList = state.openFontList || null;
+
+  el.innerHTML = `
+    <p class="yed-pane-intro">How text looks across the whole yearbook. Try a look, then press <strong>Apply</strong>.</p>
+
+    <div class="yed-specimen" style="--acc:${esc(d.accent_color)}" aria-hidden="true">
+      <div class="yed-spec-title" style="font-family:${esc(fontStack('script', d.font_script))};font-size:${(26 * d.heading_scale / 100).toFixed(1)}px">Handumanan ${esc(getYear())}</div>
+      <div class="yed-spec-name" style="font-family:${esc(fontStack('serif', d.font_serif))};font-size:${(15 * d.name_scale / 100).toFixed(1)}px">Juan Dela Cruz</div>
+      <div class="yed-spec-body" style="font-family:${esc(fontStack('sans', d.font_sans))};font-size:${(11.5 * d.font_scale / 100).toFixed(1)}px">Congratulations to the graduates of Batch ${esc(getYear())}. Carry the values you learned here wherever you go.</div>
+    </div>
+
+    <div class="yed-subtitle">Quick looks <span>One click sets all fonts</span></div>
+    <div class="yed-presets">
+      ${STYLE_PRESETS.map((p, i) => {
+        const on = ['font_script', 'font_serif', 'font_sans', 'accent_color'].every(k => String(d[k]).toLowerCase() === String(p[k]).toLowerCase());
+        return `<button type="button" class="yed-preset${on ? ' active' : ''}" onclick="applyPreset(${i})" style="--acc:${p.accent_color}">
+          <span class="yed-preset-aa" style="font-family:${esc(fontStack('script', p.font_script))}">Aa</span>
+          <span class="yed-preset-name">${p.name}</span>
+        </button>`;
+      }).join('')}
+    </div>
+
+    ${FONT_ROLES.map(({ role, title, hint, scale }) => {
+      const [min, max] = SCALE_LIMITS[scale];
+      const value = d[scale];
+      return `
+      <div class="yed-role" data-role="${role}">
+        <div class="yed-role-hd">
+          <span class="yed-role-title">${esc(title)}</span>
+          <span class="yed-role-ctx"><i class="fa fa-i-cursor"></i> This text</span>
+        </div>
+        <div class="yed-role-hint">${esc(hint)}</div>
+        <button type="button" class="yed-role-font${openList === role ? ' open' : ''}" onclick="toggleFontList('${role}')" aria-expanded="${openList === role}" aria-controls="ybFontList-${role}">
+          <span class="yed-role-font-name" style="font-family:${esc(fontStack(role, d[`font_${role}`]))}">${esc(fontName(role, d[`font_${role}`]))}</span>
+          <span class="yed-role-font-note">${esc(fontNote(role, d[`font_${role}`]))}</span>
+          <i class="fa fa-chevron-down"></i>
+        </button>
+        <div class="yed-font-list" id="ybFontList-${role}" ${openList === role ? '' : 'hidden'} role="listbox" aria-label="${esc(title)} fonts">
+          ${Object.keys(content.fonts[role]).map(key => `
+            <button type="button" class="yed-font-option${key === d[`font_${role}`] ? ' active' : ''}" role="option" aria-selected="${key === d[`font_${role}`]}" onclick="chooseFont('${role}', '${esc(key)}')">
+              <span style="font-family:${esc(fontStack(role, key))}">${esc(fontName(role, key))}</span>
+              <small>${esc(fontNote(role, key))}</small>
+            </button>`).join('')}
+        </div>
+        <div class="yed-size" title="Text size (kept within safe limits so pages do not overflow)">
+          <button type="button" class="yed-size-btn" onclick="stepScale('${scale}', -1)" aria-label="Smaller" ${value <= min ? 'disabled' : ''}><i class="fa fa-minus"></i></button>
+          <input type="range" min="${min}" max="${max}" step="1" value="${value}" aria-label="${esc(title)} size" oninput="setScale('${scale}', this.value)">
+          <button type="button" class="yed-size-btn" onclick="stepScale('${scale}', 1)" aria-label="Bigger" ${value >= max ? 'disabled' : ''}><i class="fa fa-plus"></i></button>
+          <span class="yed-size-val">${value}%</span>
+        </div>
+      </div>`;
+    }).join('')}
+
+    <div class="yed-subtitle">Accent colour <span>Titles, bands and borders</span></div>
+    <div class="yed-swatches">
+      ${STYLE_SWATCHES.map(([hex, name]) => `<button type="button" class="yed-swatch${hex.toLowerCase() === String(d.accent_color).toLowerCase() ? ' active' : ''}" style="--sw:${hex}" title="${name}" aria-label="${name}" onclick="pickAccent('${hex}')"></button>`).join('')}
+      <label class="yed-swatch-custom" title="Pick any colour"><input type="color" value="${esc(d.accent_color)}" aria-label="Custom accent colour" onchange="pickAccent(this.value)"><i class="fa fa-eye-dropper"></i></label>
+    </div>
+
+    <div class="yed-style-actions${styleDirty() ? ' is-dirty' : ''}">
+      <span class="yed-style-status">${styleDirty() ? '<i class="fa fa-circle-dot"></i> Not applied yet' : '<i class="fa fa-circle-check"></i> Applied to the yearbook'}</span>
+      <div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="undoStyle()" ${styleDirty() ? '' : 'disabled'}><i class="fa fa-rotate-left"></i> Undo</button>
+        <button type="button" class="btn btn-primary btn-sm" id="ybApplyStyle" onclick="saveFonts(this)" ${styleDirty() ? '' : 'disabled'} title="Use this style for the whole yearbook"><i class="fa fa-check"></i> Apply</button>
+      </div>
+    </div>`;
+
+  highlightContextRole(state.contextRole);
+}
+
+function styleChanged() {
+  if (styleDirty()) markDirty();
+  loadFontsPanel(true);
+}
+
+window.toggleFontList = function (role) {
+  state.openFontList = state.openFontList === role ? null : role;
+  loadFontsPanel(true);
+  if (state.openFontList) $(`ybFontList-${role}`)?.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+};
+
+window.chooseFont = function (role, key) {
+  state.styleDraft[`font_${role}`] = key;
+  state.openFontList = null;
+  styleChanged();
+};
+
+window.applyPreset = function (i) {
+  const p = STYLE_PRESETS[i];
+  ['font_script', 'font_serif', 'font_sans', 'accent_color'].forEach(k => { state.styleDraft[k] = p[k]; });
+  state.openFontList = null;
+  styleChanged();
+};
+
+window.setScale = function (key, value) {
+  const [min, max] = SCALE_LIMITS[key];
+  state.styleDraft[key] = Math.max(min, Math.min(max, parseInt(value, 10) || 100));
+  // Update in place while dragging (redrawing would drop the slider grab).
+  const card = document.querySelector(`.yed-role [oninput*="'${key}'"]`)?.closest('.yed-role');
+  if (card) card.querySelector('.yed-size-val').textContent = `${state.styleDraft[key]}%`;
+  const spec = { heading_scale: ['.yed-spec-title', 26], name_scale: ['.yed-spec-name', 15], font_scale: ['.yed-spec-body', 11.5] }[key];
+  const el = document.querySelector(`#ybTextSettings ${spec[0]}`);
+  if (el) el.style.fontSize = `${(spec[1] * state.styleDraft[key] / 100).toFixed(1)}px`;
+  clearTimeout(state.scaleTimer);
+  state.scaleTimer = setTimeout(styleChanged, 350);
+};
+
+window.stepScale = function (key, delta) {
+  setScale(key, (state.styleDraft[key] || 100) + delta);
+  clearTimeout(state.scaleTimer);
+  styleChanged();
+};
+
+window.pickAccent = function (hex) {
+  state.styleDraft.accent_color = hex;
+  styleChanged();
+};
+
+window.undoStyle = function () {
+  state.styleDraft = null;
+  state.openFontList = null;
+  loadFontsPanel();
+  if (!state.sheetDirty) setSaveState('saved');   // the style was the only unsaved change
+};
+
+window.saveFonts = function (button) {
+  if (!requireYear() || !state.styleDraft) return;
+  const style = Object.fromEntries(STYLE_KEYS.map(k => [k, k.endsWith('scale') ? parseInt(state.styleDraft[k], 10) : state.styleDraft[k]]));
+
+  return busy(button || $('ybApplyStyle'), 'Applying…', async () => {
     await api(R.content, { method: 'POST', body: { batch_year: getYear(), style } });
     Object.assign(state.content.style, style);
-    toast('Fonts and style saved.', 'success');
+    toast('Text style applied to the yearbook.', 'success');
+    loadFontsPanel(true);
+    if (state.mode === 'preview') renderPagePreview();
   });
 };
+
+// ─── Which font does the focused text print in? ───────────────────────────────
+
+const HEADING_KEYS = new Set(['cover_title', 'vm_vision_title', 'vm_mission_title', 'vm_values_title', 'hymn_title_script', 'messages_banner',
+  'comm_title', 'grad_quote', 'classphoto_adviser_label', 'memories_title', 'places_title', 'cover_story_title', 'staff_title', 'staff_poem_title']);
+const NAME_KEYS = new Set(['grad_side_text', 'classphoto_title', 'sections_verse', 'memories_lines']);
+
+function fieldRole(el) {
+  if (!el?.closest?.('#ybSheet, #ybInspectGrad')) return null;
+  const key = el.dataset?.key;
+  if (key) return HEADING_KEYS.has(key) ? 'script' : NAME_KEYS.has(key) ? 'serif' : 'sans';
+  if (el.id === 'contentTextarea') return state.page === 'cover_story' ? 'serif' : 'sans';
+  if (el.closest('.ybw-grad-details, #ybPanel-verses, #ybPanel-graduates')) return 'serif';
+  return 'sans';
+}
+
+function highlightContextRole(role) {
+  state.contextRole = role;
+  document.querySelectorAll('#ybTextSettings .yed-role').forEach(card => card.classList.toggle('is-context', card.dataset.role === role));
+}
+
+listen(document, 'focusin', e => {
+  if (!e.target.matches?.('input[type="text"], input:not([type]), textarea')) return;
+  const role = fieldRole(e.target);
+  if (!role) return;
+  highlightContextRole(role);
+  // Bring the matching card into view in the side panel (three-column layout only).
+  const card = document.querySelector(`#ybTextSettings .yed-role[data-role="${role}"]`);
+  if (card && getComputedStyle(document.querySelector('.yed-body')).display === 'grid') card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});
+
+listen(document, 'keydown', e => {
+  if (e.key === 'Escape' && state.openFontList) { state.openFontList = null; loadFontsPanel(true); }
+});
+
+listen(document, 'click', e => {
+  if (state.openFontList && !e.target.closest('.yed-role-font, .yed-font-list') && !e.target.closest('.yed-tool')) {
+    state.openFontList = null;
+    loadFontsPanel(true);
+  }
+});
 
 // ─── Step 3 — page pictures ───────────────────────────────────────────────────
 
@@ -1670,61 +2762,87 @@ window.onPrintModeChange = async function (mode) {
   }
 };
 
-async function loadBuildStep() {
-  $('bsBatch').textContent  = getYear() || '—';
-  $('bsStrand').textContent = getStrand() || 'All Strands';
-  $('bsGrads').textContent  = '…';
-  $('bsReady').textContent  = '…';
-  updatePrintHint();
+// Which editor page fixes a checklist item.
+const CHECK_PAGE_BY_LABEL = { 'Front cover': 'cover', 'Vision & Mission background': 'vision', 'School hymn': 'hymn' };
+const checkPage = item => CHECK_PAGE_BY_LABEL[item.label] || (item.tab === 'step2' ? 'graduates' : item.tab);
 
+/** The "Ready to Publish" checklist on the right, and the status dot of every page. */
+async function loadBuildStep() {
+  updatePrintHint();
   const el = $('ybChecklist');
-  el.innerHTML = '<div class="yb-loading"><i class="fa fa-spinner fa-spin"></i> Checking the yearbook contents…</div>';
+  if (!el || !getYear()) return;
+  if (!el.querySelector('.yed-check')) el.innerHTML = '<div class="yed-muted"><i class="fa fa-spinner fa-spin"></i> Checking the yearbook…</div>';
 
   try {
     const query = { batch_year: getYear() };
     if (getStrand()) query.strand = getStrand();
-    const [check, grads] = await Promise.all([
-      api(withQuery(R.checklist, query)),
-      api(withQuery(R.graduates, query)),
-    ]);
+    const items = (await api(withQuery(R.checklist, query))).items || [];
 
-    state.gradCount = grads.total || 0;
-    $('bsGrads').textContent = `${state.gradCount} graduate${state.gradCount === 1 ? '' : 's'}`;
+    const done = items.filter(i => i.status === 'ok').length;
+    $('bsReady').textContent    = `${done}/${items.length}`;
+    $('ybProgress').textContent = `${done}/${items.length} ready`;
 
-    const items = check.items || [];
-    const done  = items.filter(i => i.status === 'ok').length;
-    $('bsReady').textContent = `${done} / ${items.length}`;
+    // A page shows its worst status: needs attention > optional > ready.
+    const rank = { ok: 0, optional: 1, missing: 2 };
+    const pageStatus = {};
+    items.forEach(i => {
+      const page = checkPage(i);
+      if (!(page in pageStatus) || rank[i.status] > rank[pageStatus[page]]) pageStatus[page] = i.status;
+    });
+    const label = { ok: 'Ready', missing: 'Needs work', optional: 'Optional (left out if empty)' };
+    document.querySelectorAll('.yed-page-item .yed-dot').forEach(dot => {
+      const status = pageStatus[dot.id.replace('ybDot-', '')];
+      dot.className = 'yed-dot' + (status ? ` is-${status}` : '');
+      dot.title     = label[status] || '';
+    });
+    // Each folded group shows the most urgent status of its pages.
+    document.querySelectorAll('.yed-group').forEach(group => {
+      const statuses = [...group.querySelectorAll('.yed-page-item .yed-dot')].map(d => (d.className.match(/is-(\w+)/) || [])[1]).filter(Boolean);
+      const worst = statuses.sort((a, b) => rank[b] - rank[a])[0];
+      const dot = group.querySelector('.yed-group-dot');
+      dot.className = 'yed-dot yed-group-dot' + (worst ? ` is-${worst}` : '');
+      dot.title = label[worst] || '';
+    });
+    const missing = items.filter(i => i.status === 'missing').length;
+    $('ybCheckBadge').hidden = !missing;
+    $('ybCheckBadge').textContent = missing;
 
     const icon = { ok: 'fa-circle-check', missing: 'fa-circle-exclamation', optional: 'fa-circle-minus' };
+    const row  = i => `
+      <button type="button" class="yed-check is-${i.status}" data-tab="${esc(i.tab)}" data-label="${esc(i.label)}" onclick="ybFix(this.dataset.tab, this.dataset.label)">
+        <i class="fa ${icon[i.status] || icon.optional}"></i>
+        <span><strong>${esc(i.label)}</strong><small>${esc(i.detail)}</small></span>
+        <i class="fa fa-chevron-right yed-check-go" aria-hidden="true"></i>
+      </button>`;
+    const group = (status, title, open) => {
+      const list = items.filter(i => i.status === status);
+      if (!list.length) return '';
+      return `
+        <details class="yed-check-group is-${status}" ${open ? 'open' : ''}>
+          <summary><span>${title}</span><span class="yed-check-count">${list.length}</span></summary>
+          ${list.map(row).join('')}
+        </details>`;
+    };
+    const pct = items.length ? Math.round(done / items.length * 100) : 0;
+
     el.innerHTML = `
-      <div class="yb-checklist-hd">
-        <span><i class="fa fa-list-check"></i> Contents checklist</span>
-        <span class="yb-checklist-legend">
-          <span class="ok"><i class="fa fa-circle-check"></i> ready</span>
-          <span class="missing"><i class="fa fa-circle-exclamation"></i> needs attention</span>
-          <span class="optional"><i class="fa fa-circle-minus"></i> optional page, left out</span>
-        </span>
+      <div class="yed-check-progress" title="${done} of ${items.length} ready">
+        <div class="yed-check-bar"><span style="width:${pct}%"></span></div>
+        <span>${pct}% ready</span>
       </div>
-      <div class="yb-checklist-grid">
-        ${items.map(i => `
-          <div class="yb-check ${i.status}">
-            <i class="fa ${icon[i.status] || icon.optional}"></i>
-            <div class="yb-check-text"><strong>${esc(i.label)}</strong><span>${esc(i.detail)}</span></div>
-            ${i.status === 'ok' ? '' : `<button type="button" class="yb-link" onclick="ybFix('${esc(i.tab)}')">Fix</button>`}
-          </div>`).join('')}
-      </div>`;
+      ${group('missing', 'Needs attention', true)}
+      ${group('optional', 'Optional pages (left out if empty)', true)}
+      ${group('ok', 'Ready', false)}`;
   } catch (e) {
-    el.innerHTML = `<div class="yb-empty">${esc(e.message)}</div>`;
-    $('bsGrads').textContent = '—';
-    $('bsReady').textContent = '—';
+    el.innerHTML = `<div class="yed-muted">${esc(e.message)}</div>`;
   }
 }
 
-// Jump from a checklist item to the place that fixes it.
-window.ybFix = function (tab) {
-  if (tab === 'step2') { goToStep(2); return; }
-  state.selectedType = tab;
-  goToStep(3);
+// Jump from a checklist item to the page that fixes it.
+window.ybFix = function (tab, label = '') {
+  const page = checkPage({ tab, label });
+  if ($('ybApp').hidden) { state.page = findPage(page) ? page : state.page; enterEditor(); return; }
+  openPage(findPage(page) ? page : 'cover');
 };
 
 const BUILD_STAGES = [
@@ -1961,8 +3079,8 @@ window.editYearbook = async function (year, strand) {
   strandSelect.value = [...strandSelect.options].some(o => o.value === strand) ? strand : '';
 
   await onBatchYearChange(String(year));
-  goToStep(3);
-  toast(`Editing Batch ${year}. Change any picture or text, then use Step 4 to publish again — the published copy is replaced.`, 'info');
+  await enterEditor();
+  toast(`Editing Batch ${year}. Change any page, then press Publish to replace the published copy.`, 'info');
 };
 
 // ─── Start-up ─────────────────────────────────────────────────────────────────
@@ -1971,5 +3089,25 @@ listen($('previewModal'), 'click', e => { if (e.target === $('previewModal')) cl
 
 ybUpdateBulk();
 updatePrintHint();
+
+// Deep link (e.g. from the Event Archive): /yearbook?batch=2024&tab=events
+// opens that batch straight on the requested page.
+(async function openFromLink() {
+  const params = new URLSearchParams(window.location.search);
+  const year   = params.get('batch');
+  if (!/^\d{4}$/.test(year || '')) return;
+
+  const yearSelect = $('sharedBatchYear');
+  if (![...yearSelect.options].some(o => o.value === year)) {
+    // A school year can have events before it has alumni records.
+    yearSelect.add(new Option(`${year} (no alumni records yet)`, year));
+  }
+  yearSelect.value = year;
+  await onBatchYearChange(year);
+
+  const tab = params.get('tab');
+  if (tab && findPage(tab)) state.page = tab;
+  await enterEditor();
+})();
 
 })();

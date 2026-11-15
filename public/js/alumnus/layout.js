@@ -65,3 +65,39 @@ window.addEventListener('pageshow', function (e) {
     document.body.classList.add('al-page-enter-replay');
   }
 });
+// ─── Phone navigation: "Me" sheet and the Chat tab ───────────────────────────
+function openAlSheet() {
+  document.getElementById('alSheet')?.classList.add('open');
+  document.getElementById('alSheet')?.setAttribute('aria-hidden', 'false');
+  document.getElementById('alSheetBackdrop')?.classList.add('active');
+}
+
+function closeAlSheet() {
+  document.getElementById('alSheet')?.classList.remove('open');
+  document.getElementById('alSheet')?.setAttribute('aria-hidden', 'true');
+  document.getElementById('alSheetBackdrop')?.classList.remove('active');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAlSheet(); });
+
+// The Chat tab mirrors the chat panel (highlighted while open) and its unread count.
+(function () {
+  const navChat  = document.getElementById('alNavChat');
+  const navBadge = document.getElementById('alNavChatBadge');
+  const panel    = document.getElementById('alChatPanel');
+  const badge    = document.getElementById('alChatBadge');
+  if (!navChat) return;
+
+  if (panel) new MutationObserver(() => navChat.classList.toggle('active', panel.classList.contains('open')))
+    .observe(panel, { attributes: true, attributeFilter: ['class'] });
+
+  if (badge && navBadge) {
+    const sync = () => {
+      const shown = badge.style.display !== 'none' && badge.textContent.trim() !== '0' && badge.textContent.trim() !== '';
+      navBadge.hidden = !shown;
+      navBadge.textContent = badge.textContent.trim();
+    };
+    new MutationObserver(sync).observe(badge, { attributes: true, childList: true, characterData: true, subtree: true });
+    sync();
+  }
+})();

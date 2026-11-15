@@ -11,8 +11,9 @@ class SettingsController extends Controller
 {
     public function index()
     {
-        $settings = Setting::allAsArray();
-        return view('admin.settings', compact('settings'));
+        $settings  = Setting::allAsArray();
+        $aiVisible = Setting::aiAssistantVisible(Auth::id());
+        return view('admin.settings', compact('settings', 'aiVisible'));
     }
 
     public function update(Request $request)
@@ -45,6 +46,11 @@ class SettingsController extends Controller
         Setting::set('notif_new_alumni', $request->has('notif_new_alumni') ? '1' : '0');
         Setting::set('notif_pending',    $request->has('notif_pending')    ? '1' : '0');
         Setting::set('notif_weekly',     $request->has('notif_weekly')     ? '1' : '0');
+
+        // Personal preference of the signed-in admin.
+        if ($request->has('ai_assistant_form')) {
+            Setting::setAiAssistantVisible(Auth::id(), $request->has('ai_assistant_visible'));
+        }
 
         if ($changePassword) {
             Auth::user()->update(['password' => Hash::make($request->new_password)]);

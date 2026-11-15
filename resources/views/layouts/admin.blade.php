@@ -4,13 +4,15 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <link rel="icon" href="{{ asset('favicon.ico') }}">
-  <title>NAVS Alumni – @yield('title', 'Admin Portal')</title>
+  <link rel="icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}" sizes="any">
+  <link rel="icon" type="image/png" href="{{ asset('images/icons/favicon-32.png') }}" sizes="32x32">
+  <link rel="apple-touch-icon" href="{{ asset('images/icons/apple-touch-icon.png') }}">
+  <title>@yield('title', 'Admin') · Digital Archive &amp; NAVS Alumni Communication System</title>
 
-  <script src="{{ asset('js/admin/theme-init.js') }}"></script>
+  <script src="{{ asset('js/admin/theme-init.js') }}?v={{ filemtime(public_path('js/admin/theme-init.js')) }}"></script>
 
-  <link rel="stylesheet" href="{{ asset('css/admin/dashboard.css') }}">
-  <link rel="stylesheet" href="{{ asset('css/admin/modal-fix.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/admin/dashboard.css') }}?v={{ filemtime(public_path('css/admin/dashboard.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/admin/modal-fix.css') }}?v={{ filemtime(public_path('css/admin/modal-fix.css')) }}">
   @stack('styles')
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
   <script src="{{ asset('js/turbo.js') }}" defer></script>
@@ -32,11 +34,16 @@
   </div>
 
   <nav class="sidebar-nav">
-    <span class="nav-section-label">Main</span>
     <a href="{{ route('dashboard') }}"
        class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
       <span class="nav-icon"><i class="fa fa-chart-line"></i></span>
       <span class="nav-label">Dashboard</span>
+      <span class="nav-indicator"></span>
+    </a>
+    <a href="{{ route('announcements.index') }}"
+       class="nav-item {{ request()->routeIs('announcements.*') ? 'active' : '' }}">
+      <span class="nav-icon"><i class="fa fa-bullhorn"></i></span>
+      <span class="nav-label">Announcements</span>
       <span class="nav-indicator"></span>
     </a>
     <a href="{{ route('pending.index') }}"
@@ -48,10 +55,18 @@
       @endif
       <span class="nav-indicator"></span>
     </a>
-    <a href="{{ route('announcements.index') }}"
-       class="nav-item {{ request()->routeIs('announcements.*') ? 'active' : '' }}">
-      <span class="nav-icon"><i class="fa fa-bullhorn"></i></span>
-      <span class="nav-label">Announcements</span>
+
+    <span class="nav-section-label">Digital Archive</span>
+    <a href="{{ route('yearbook.index') }}"
+       class="nav-item {{ request()->routeIs('yearbook.*') ? 'active' : '' }}">
+      <span class="nav-icon"><i class="fa fa-book"></i></span>
+      <span class="nav-label">Yearbooks</span>
+      <span class="nav-indicator"></span>
+    </a>
+    <a href="{{ route('events.index') }}"
+       class="nav-item {{ request()->routeIs('events.*') ? 'active' : '' }}">
+      <span class="nav-icon"><i class="fa fa-calendar-days"></i></span>
+      <span class="nav-label">Event Archive</span>
       <span class="nav-indicator"></span>
     </a>
 
@@ -59,19 +74,13 @@
     <a href="{{ route('alumni.index') }}"
        class="nav-item {{ request()->routeIs('alumni.*') ? 'active' : '' }}">
       <span class="nav-icon"><i class="fa fa-users"></i></span>
-      <span class="nav-label">Alumni Records</span>
+      <span class="nav-label">Alumni</span>
       <span class="nav-indicator"></span>
     </a>
     <a href="{{ route('strands.index') }}"
        class="nav-item {{ request()->routeIs('strands.*') ? 'active' : '' }}">
       <span class="nav-icon"><i class="fa fa-graduation-cap"></i></span>
       <span class="nav-label">Strands</span>
-      <span class="nav-indicator"></span>
-    </a>
-    <a href="{{ route('yearbook.index') }}"
-       class="nav-item {{ request()->routeIs('yearbook.*') ? 'active' : '' }}">
-      <span class="nav-icon"><i class="fa fa-book"></i></span>
-      <span class="nav-label">Yearbook Files</span>
       <span class="nav-indicator"></span>
     </a>
 
@@ -98,7 +107,7 @@
       @csrf
       <button type="submit" class="btn-logout">
         <i class="fa fa-right-from-bracket"></i>
-        <span>Logout</span>
+        <span>Log Out</span>
       </button>
     </form>
   </div>
@@ -108,11 +117,12 @@
 
   <header class="topbar">
     <div class="topbar-left">
-      <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+      <button class="hamburger" id="hamburger" aria-label="Show or hide the menu" title="Show or hide the menu">
         <span></span><span></span><span></span>
       </button>
+      <img src="{{ asset('images/navslogo.png') }}" alt="" class="topbar-logo">
       <nav class="breadcrumb">
-        <span class="bc-home"><i class="fa fa-house"></i> Admin</span>
+        <span class="bc-home">Admin</span>
         <i class="fa fa-chevron-right bc-sep"></i>
         <span class="bc-current">@yield('page-title', 'Dashboard')</span>
       </nav>
@@ -192,7 +202,7 @@
             <span class="user-name">{{ auth()->user()->name ?? 'Admin User' }}</span>
             <span class="user-role">Administrator</span>
           </div>
-          <i class="fa fa-chevron-down" style="font-size:10px;color:var(--muted);margin-left:4px;"></i>
+          <i class="fa fa-chevron-down" style="font-size:10px;color:var(--muted);margin-left:2px;"></i>
         </button>
         <div class="topbar-dropdown user-dropdown" id="userDropdown">
           <a href="{{ route('settings.index') }}" class="user-drop-item">
@@ -227,7 +237,41 @@
 
 </div>
 
-{{-- Admin AI Panel --}}
+{{-- Phones and small tablets: all navigation sits in this bottom bar (no top menu). --}}
+@php $inMore = request()->routeIs('announcements.*', 'pending.*', 'events.*', 'strands.*', 'settings.*'); @endphp
+<nav class="mb-nav" aria-label="Admin (mobile)">
+  <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}"><i class="fa fa-chart-line"></i><span>Home</span></a>
+  <a href="{{ route('yearbook.index') }}" class="{{ request()->routeIs('yearbook.*') ? 'active' : '' }}"><i class="fa fa-book"></i><span>Yearbooks</span></a>
+  <a href="{{ route('alumni.index') }}" class="{{ request()->routeIs('alumni.*') ? 'active' : '' }}"><i class="fa fa-users"></i><span>Alumni</span></a>
+  <a href="{{ route('admin.chat.index') }}" class="{{ request()->routeIs('admin.chat.*') ? 'active' : '' }}">
+    <span class="mb-nav-icon"><i class="fa fa-comments"></i>@if(($chatUnread ?? 0) > 0)<span class="mb-nav-badge">{{ $chatUnread > 9 ? '9+' : $chatUnread }}</span>@endif</span><span>Messages</span>
+  </a>
+  <button type="button" onclick="openMoreSheet()" class="{{ $inMore ? 'active' : '' }}" aria-haspopup="dialog" aria-controls="mbSheet">
+    <span class="mb-nav-icon"><i class="fa fa-grip"></i>@if(($pendingCount ?? 0) > 0)<span class="mb-nav-badge">{{ $pendingCount > 9 ? '9+' : $pendingCount }}</span>@endif</span><span>More</span>
+  </button>
+</nav>
+
+<div class="mb-sheet-backdrop" id="mbSheetBackdrop" onclick="closeMoreSheet()"></div>
+<div class="mb-sheet" id="mbSheet" role="dialog" aria-modal="true" aria-label="More pages" aria-hidden="true">
+  <div class="mb-sheet-handle" aria-hidden="true"></div>
+  <div class="mb-sheet-title">More</div>
+  <div class="mb-sheet-grid">
+    <a href="{{ route('announcements.index') }}" class="mb-tile {{ request()->routeIs('announcements.*') ? 'active' : '' }}"><i class="fa fa-bullhorn"></i><span>Announcements</span></a>
+    <a href="{{ route('pending.index') }}" class="mb-tile {{ request()->routeIs('pending.*') ? 'active' : '' }}"><i class="fa fa-clock"></i><span>Pending Requests</span>@if(($pendingCount ?? 0) > 0)<b class="mb-tile-badge">{{ $pendingCount }}</b>@endif</a>
+    <a href="{{ route('events.index') }}" class="mb-tile {{ request()->routeIs('events.*') ? 'active' : '' }}"><i class="fa fa-calendar-days"></i><span>Event Archive</span></a>
+    <a href="{{ route('strands.index') }}" class="mb-tile {{ request()->routeIs('strands.*') ? 'active' : '' }}"><i class="fa fa-graduation-cap"></i><span>Strands</span></a>
+    <a href="{{ route('settings.index') }}" class="mb-tile {{ request()->routeIs('settings.*') ? 'active' : '' }}"><i class="fa fa-gear"></i><span>Settings</span></a>
+    <a href="{{ route('admin.chat.assistant') }}" class="mb-tile"><i class="fa fa-robot"></i><span>AI Assistant</span></a>
+  </div>
+  <form method="POST" action="{{ route('logout') }}" data-turbo="false">
+    @csrf
+    <button type="submit" class="mb-sheet-logout"><i class="fa fa-right-from-bracket"></i> Log Out</button>
+  </form>
+</div>
+
+{{-- Admin AI Panel (each admin can hide it: Settings → AI Assistant; its chat is also under Messages) --}}
+@php $showAiAssistant = \App\Models\Setting::aiAssistantVisible(auth()->id()) && !request()->routeIs('admin.chat.assistant'); @endphp
+@if($showAiAssistant)
 <div id="adminAiPanel" style="
   position:fixed; bottom:90px; right:28px;
   width:380px; height:520px;
@@ -249,7 +293,9 @@
         Online · Admin Mode
       </div>
     </div>
-    <button onclick="toggleAdminAI()" style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:13px;cursor:pointer;display:grid;place-items:center;"><i class="fa fa-xmark"></i></button>
+    <a href="{{ route('admin.chat.assistant') }}" title="Open the full conversation in Messages" aria-label="Open in Messages" style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.15);color:#fff;font-size:12px;display:grid;place-items:center;text-decoration:none;"><i class="fa fa-up-right-from-square"></i></a>
+    <button onclick="hideAdminAI()" title="Hide the assistant button (turn it back on in Settings)" aria-label="Hide assistant" style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:12px;cursor:pointer;display:grid;place-items:center;"><i class="fa fa-eye-slash"></i></button>
+    <button onclick="toggleAdminAI()" title="Close" aria-label="Close" style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:13px;cursor:pointer;display:grid;place-items:center;"><i class="fa fa-xmark"></i></button>
   </div>
   <div id="aiQuickActions" style="padding:10px 12px;background:#f9fafb;border-bottom:1px solid rgba(0,0,0,0.06);display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
     <button onclick="aiQuickSend('How many alumni are registered?')"
@@ -296,9 +342,11 @@
   <i class="fa fa-robot" id="adminAiFabIcon"></i>
 </button>
 
-<script src="{{ asset('js/admin/admin-ai.js') }}"></script>
+<script>window.__AI_ROUTES__ = { history: '{{ route('admin.ai.history') }}', visibility: '{{ route('admin.ai.visibility') }}', messages: '{{ route('admin.chat.assistant') }}' };</script>
+<script src="{{ asset('js/admin/admin-ai.js') }}?v={{ filemtime(public_path('js/admin/admin-ai.js')) }}"></script>
+@endif
 
-<script src="{{ asset('js/admin/dashboard.js') }}"></script>
+<script src="{{ asset('js/admin/dashboard.js') }}?v={{ filemtime(public_path('js/admin/dashboard.js')) }}"></script>
 
 @stack('modals')
 @stack('scripts')

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\GeminiClient;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -37,7 +39,14 @@ class ChatController extends Controller
 
         $totalUnread = $conversations->sum('unread');
 
-        return view('admin.chat', compact('conversations', 'totalUnread'));
+        $aiLast = AdminAiMessage::where('user_id', Auth::id())->latest('id')->first();
+        $assistant = [
+            'count'        => AdminAiMessage::where('user_id', Auth::id())->count(),
+            'last_message' => $aiLast ? \Illuminate\Support\Str::limit($aiLast->content, 60) : 'Ask about alumni, announcements or yearbook writing.',
+            'last_time'    => $aiLast?->created_at?->diffForHumans() ?? '',
+        ];
+
+        return view('admin.chat', compact('conversations', 'totalUnread', 'assistant'));
     }
 
     public function adminShow($id)
@@ -159,7 +168,7 @@ class ChatController extends Controller
     {
         $request->validate(['message' => 'required|string|max:2000']);
 
-        $apiKey       = config('services.groq.key');
+        $gemini       = app(GeminiClient::class);
         $totalAlumni  = \App\Models\Alumni::count();
         $pendingCount = Schema::hasTable('yearbook_requests')
             ? \App\Models\YearbookRequest::where('status', 'pending')->count()
@@ -173,13 +182,13 @@ class ChatController extends Controller
             'content' => $request->message,
         ]);
 
-        if (!$apiKey) {
+        if (!$gemini->configured()) {
             $fallback = $this->adminFallbackReply($request->message);
             AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
             return response()->json([
                 'reply' => $fallback,
                 'used_fallback' => true,
-                'debug' => ['reason' => 'GROQ_API_KEY is empty/not configured'],
+                'debug' => ['reason' => 'GEMINI_API_KEY is empty/not configured'],
             ]);
         }
 
@@ -189,57 +198,48 @@ class ChatController extends Controller
             ->map(fn($m) => ['role' => $m->role, 'content' => $m->content])
             ->toArray();
 
-        try {
-            $response = Http::withHeaders([
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Content-Type'  => 'application/json',
-            ])->timeout(20)->post('https://api.groq.com/openai/v1/chat/completions', [
-                'model'       => 'openai/gpt-oss-120b',
-                'max_tokens'  => 800,
-                'temperature' => 0.7,
-                'messages'    => array_merge(
-                    [['role' => 'system', 'content' => $systemPrompt]],
-                    $history
-                ),
-            ]);
+        $aiReply = $gemini->chat($systemPrompt, $history, ['max_tokens' => 800, 'temperature' => 0.7, 'timeout' => 25]);
+        $reply   = $aiReply ?? $this->adminFallbackReply($request->message);
+        AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $reply]);
 
-            if ($response->successful()) {
-                $aiReply    = $response->json('choices.0.message.content');
-                $usedFallback = !$aiReply;
-                $reply      = $aiReply ?? $this->adminFallbackReply($request->message);
-                AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $reply]);
-                return response()->json([
-                    'reply' => $reply,
-                    'used_fallback' => $usedFallback,
-                    'debug' => $usedFallback ? ['reason' => 'Groq responded 200 but choices.0.message.content was empty', 'raw' => $response->json()] : null,
-                ]);
-            }
+        return response()->json([
+            'reply'         => $reply,
+            'used_fallback' => $aiReply === null,
+            'debug'         => $aiReply === null ? ['reason' => 'Gemini did not answer; see storage/logs/laravel.log'] : null,
+        ]);
+    }
 
-            Log::error('Admin AI HTTP error: ' . $response->status() . ' ' . $response->body());
-            $fallback = $this->adminFallbackReply($request->message);
-            AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
-            return response()->json([
-                'reply' => $fallback,
-                'used_fallback' => true,
-                'debug' => ['status' => $response->status(), 'body' => $response->body()],
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Admin AI error: ' . $e->getMessage());
-            $fallback = $this->adminFallbackReply($request->message);
-            AdminAiMessage::create(['user_id' => Auth::id(), 'role' => 'assistant', 'content' => $fallback]);
-            return response()->json([
-                'reply' => $fallback,
-                'used_fallback' => true,
-                'debug' => ['exception' => $e->getMessage()],
-            ]);
-        }
+    /** The AI Assistant conversation, shown on the Messages page next to the alumni chats. */
+    public function adminAssistant()
+    {
+        $messages = AdminAiMessage::where('user_id', Auth::id())->orderBy('id')->get();
+
+        return view('admin.chat-assistant', [
+            'messages'  => $messages,
+            'aiVisible' => \App\Models\Setting::aiAssistantVisible(Auth::id()),
+        ]);
+    }
+
+    /** Show or hide the floating AI Assistant button for the signed-in admin. */
+    public function adminAiVisibility(Request $request)
+    {
+        $data = $request->validate(['visible' => 'required|boolean']);
+        \App\Models\Setting::setAiAssistantVisible(Auth::id(), (bool) $data['visible']);
+
+        $message = $data['visible']
+            ? 'The AI Assistant button is shown again.'
+            : 'The AI Assistant button is hidden. Turn it back on in Settings → AI Assistant, or chat with it under Messages.';
+
+        return $request->expectsJson()
+            ? response()->json(['success' => true, 'visible' => (bool) $data['visible'], 'message' => $message])
+            : back()->with('success', $message);
     }
 
     public function adminAiHistory()
     {
         $messages = AdminAiMessage::where('user_id', Auth::id())
-            ->orderBy('id')->take(40)->get()
-            ->map(fn($m) => ['role' => $m->role, 'content' => $m->content]);
+            ->orderByDesc('id')->take(40)->get()->reverse()->values()
+            ->map(fn($m) => ['id' => $m->id, 'role' => $m->role, 'content' => $m->content, 'time' => $m->created_at?->format('M d, g:i A')]);
         return response()->json(['messages' => $messages]);
     }
 
@@ -612,8 +612,8 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
 
     private function getAIReply(string $userMessage, $alumni, Conversation $conversation, bool $yearbookDetected = false): string
     {
-        $apiKey = config('services.groq.key');
-        if (!$apiKey) return $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
+        $gemini = app(GeminiClient::class);
+        if (!$gemini->configured()) return $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
 
         $availableYearbooks = Schema::hasTable('yearbooks')
             ? \App\Models\Yearbook::orderByDesc('batch_year')->get(['title', 'batch_year'])
@@ -673,32 +673,13 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
                 'content' => $m->body,
             ])->toArray();
 
-        try {
-            $response = Http::withHeaders([
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Content-Type'  => 'application/json',
-            ])->timeout(15)->post('https://api.groq.com/openai/v1/chat/completions', [
-                'model'       => 'openai/gpt-oss-120b',
-                'max_tokens'  => 300,
-                'temperature' => 0.7,
-                'messages'    => array_merge(
-                    [['role' => 'system', 'content' => $systemPrompt]],
-                    $history,
-                    [['role' => 'user', 'content' => $userMessage]]
-                ),
-            ]);
+        $reply = $gemini->chat(
+            $systemPrompt,
+            array_merge($history, [['role' => 'user', 'content' => $userMessage]]),
+            ['max_tokens' => 400, 'temperature' => 0.7, 'timeout' => 20]
+        );
 
-            if ($response->successful()) {
-                return $response->json('choices.0.message.content')
-                    ?? $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
-            }
-
-            Log::error('Groq Alumnus AI HTTP error: ' . $response->status() . ' ' . $response->body());
-        } catch (\Exception $e) {
-            Log::error('Groq Alumnus AI error: ' . $e->getMessage());
-        }
-
-        return $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
+        return $reply ?? $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
     }
 
     private function adminFallbackReply(string $message): string

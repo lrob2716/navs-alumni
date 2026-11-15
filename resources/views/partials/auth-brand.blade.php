@@ -9,7 +9,7 @@
     <div>
       <p class="auth-school">Northern Antique Vocational School</p>
       <div class="auth-rule"></div>
-      <p class="auth-portal">Alumni Portal</p>
+      <p class="auth-portal">Digital Archive &amp; Alumni Communication System</p>
       <p class="auth-lede">{{ $lede }}</p>
       <ul class="auth-points">
         <li><i class="fa fa-book-open"></i> Your batch yearbook, ready to view and download</li>
@@ -21,6 +21,6 @@
 
   <div class="auth-brand-foot">
     <span>Culasi, Antique &middot; Philippines</span>
-    <span>&copy; {{ date('Y') }} NAVS Alumni Portal</span>
+    <span>&copy; {{ date('Y') }} Digital Archive &amp; NAVS Alumni Communication System</span>
   </div>
 </aside>

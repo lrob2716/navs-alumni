@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class YearbookEventPhoto extends Model
 {
-    protected $fillable = ['yearbook_event_id', 'path', 'sort'];
+    protected $fillable = ['yearbook_event_id', 'path', 'caption', 'sort'];
 
     public function event()
     {

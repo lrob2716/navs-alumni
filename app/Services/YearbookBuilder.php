@@ -249,10 +249,37 @@ class YearbookBuilder
         return array_merge($blank, $stored, $written);
     }
 
+    /**
+     * The messages as they stand right now, for the editor's page preview:
+     * nothing is written by AI and nothing is saved.
+     */
+    public function draftMessages(int $batchYear): array
+    {
+        $stored = array_filter(
+            array_intersect_key(YearbookText::stored($batchYear)['messages'], array_flip(YearbookText::MESSAGE_KEYS)),
+            fn($v) => is_string($v) && trim($v) !== ''
+        );
+
+        $draft = array_merge(array_fill_keys(YearbookText::MESSAGE_KEYS, ''), [
+            'secretary_title' => 'Secretary, Department of Education',
+            'principal_title' => 'School Principal',
+            'mayor_title'     => 'Municipal Mayor',
+            'adviser_title'   => 'Class Adviser',
+        ], $stored);
+
+        foreach (['secretary_message', 'principal_message', 'mayor_message', 'adviser_message', 'faculty_list'] as $key) {
+            if (trim($draft[$key]) === '') {
+                $draft[$key] = '(Not written yet — type it in the editor, or use Write with AI.)';
+            }
+        }
+
+        return $draft;
+    }
+
     private function writeWithAi(int $year, string $strand, Collection $graduates): array
     {
-        $apiKey = config('services.groq.key');
-        if (!$apiKey) {
+        $gemini = app(GeminiClient::class);
+        if (!$gemini->configured()) {
             return [];
         }
 
@@ -271,29 +298,18 @@ class YearbookBuilder
             "  \"adviser_message\": \"exactly 3 paragraphs, max 2 sentences each, under 120 words total, congratulatory message from the Class Adviser\"\n" .
             "}";
 
-        try {
-            $response = Http::withHeaders([
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Content-Type'  => 'application/json',
-            ])->timeout(30)->post('https://api.groq.com/openai/v1/chat/completions', [
-                'model'       => 'llama-3.3-70b-versatile',
-                'max_tokens'  => 1800,
-                'temperature' => 0.8,
-                'messages'    => [
-                    ['role' => 'system', 'content' => 'You are a yearbook content writer. Always respond with valid JSON only, no markdown.'],
-                    ['role' => 'user',   'content' => $prompt],
-                ],
-            ]);
+        $text = $gemini->chat(
+            'You are a yearbook content writer. Always respond with valid JSON only, no markdown.',
+            [['role' => 'user', 'content' => $prompt]],
+            ['max_tokens' => 2500, 'temperature' => 0.8, 'json' => true, 'timeout' => 45]
+        );
 
-            if ($response->successful()) {
-                $text    = preg_replace('/```json|```/', '', $response->json('choices.0.message.content') ?? '');
-                $decoded = json_decode(trim($text), true);
-                if (is_array($decoded)) {
-                    return $decoded;
-                }
-            }
-        } catch (\Exception $e) {
-            Log::error('Groq yearbook content error: ' . $e->getMessage());
+        $decoded = json_decode(trim(preg_replace('/```json|```/', '', (string) $text)), true);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+        if ($text !== null) {
+            Log::warning('Gemini yearbook content was not valid JSON.');
         }
 
         return [];
@@ -426,7 +442,7 @@ class YearbookBuilder
             'duplex'       => $printMode === 'duplex',
             't'            => YearbookText::resolved($batchYear),
             'styleCss'     => YearbookText::styleCss($style),
-            'fontScale'    => $style['font_scale'],
+            'fontScale'    => $style,   // all text sizes (see YearbookText::scaleCss)
             'logoImage'    => YearbookPhotos::pathData(public_path('images/navslogo.png')),
             'pageImages'   => $pageImages,
             'personPhotos' => $personPhotos,
@@ -463,6 +479,49 @@ class YearbookBuilder
      */
     public function render(string $view, array $data, string $paperSize, bool $duplex): \Barryvdh\DomPDF\PDF
     {
+        return $this->renderHtml(view($view, $data)->render(), $paperSize, $duplex);
+    }
+
+    /**
+     * Only some sections of the yearbook (the editor's page preview): the other
+     * top-level pages are removed from the HTML before it is laid out, so the
+     * preview is quick and has no stray blank pages.
+     */
+    public function renderSections(string $view, array $data, array $keep, string $paperSize): \Barryvdh\DomPDF\PDF
+    {
+        $html = view($view, $data)->render();
+
+        $doc = new \DOMDocument();
+        libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_PARSEHUGE | LIBXML_NONET);
+        libxml_clear_errors();
+
+        $body = $doc->getElementsByTagName('body')->item(0);
+        foreach (iterator_to_array($body?->childNodes ?? []) as $node) {
+            if (!$node instanceof \DOMElement) {
+                continue;
+            }
+            preg_match('/\bsec-([a-z]+)\b/', $node->getAttribute('class'), $m);
+            if (!$m || !in_array($m[1], $keep, true)) {
+                $body->removeChild($node);
+            } else {
+                $last = $node;
+            }
+        }
+
+        // No page break after the last page shown (the cover has no such rule of its own).
+        if (isset($last)) {
+            $last->setAttribute('style', trim($last->getAttribute('style') . '; page-break-after: avoid', '; '));
+        }
+
+        // Drop the encoding hint added above; left in, it blanks the PDF.
+        $out = str_replace('<?xml encoding="utf-8" ?>', '', $doc->saveHTML());
+
+        return $this->renderHtml($out, $paperSize, false);
+    }
+
+    private function renderHtml(string $html, string $paperSize, bool $duplex): \Barryvdh\DomPDF\PDF
+    {
         @set_time_limit(300);
         @ini_set('memory_limit', '1024M');
 
@@ -471,7 +530,7 @@ class YearbookBuilder
             @mkdir(storage_path('fonts'), 0755, true);
         }
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView($view, $data)->setPaper($paperSize, 'portrait');
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadHTML($html)->setPaper($paperSize, 'portrait');
         $pdf->render();
 
         if ($duplex) {
@@ -489,9 +548,10 @@ class YearbookBuilder
 
     // ─── Events album (one document per year with the pictures of every event) ─
 
-    public function events(int $batchYear): Collection
+    public function events(int $batchYear, bool $publishedOnly = false): Collection
     {
         return YearbookEvent::where('batch_year', $batchYear)
+            ->when($publishedOnly, fn($q) => $q->published())
             ->with('photos')
             ->orderByRaw('event_date IS NULL')->orderBy('event_date')->orderBy('sort')->orderBy('id')
             ->get();
@@ -500,10 +560,13 @@ class YearbookBuilder
     /**
      * Path of the year's events album PDF, rebuilt only when its events, pictures
      * or styling changed. Null when the year has no event pictures yet.
+     *
+     * Alumni get the published events only; staff preview every event, drafts
+     * included, before publishing them.
      */
-    public function eventsAlbum(int $batchYear): ?string
+    public function eventsAlbum(int $batchYear, bool $publishedOnly = false): ?string
     {
-        $events = $this->events($batchYear);
+        $events = $this->events($batchYear, $publishedOnly);
         if ($events->sum(fn($e) => $e->photos->count()) === 0) {
             return null;
         }
@@ -511,16 +574,17 @@ class YearbookBuilder
         $style     = YearbookText::style($batchYear);
         $duplex    = YearbookText::stored($batchYear)['print_mode'] === 'duplex';
         $signature = md5(json_encode([
-            $events->map(fn($e) => [$e->id, $e->title, (string) $e->event_date, $e->description, $e->photos->pluck('path')]),
+            $events->map(fn($e) => [$e->id, $e->title, $e->category, (string) $e->event_date, $e->description, $e->photos->map(fn($p) => [$p->path, $p->caption, (string) $p->updated_at])]),
             $style, $duplex, filemtime(resource_path('views/admin/events-album-pdf.blade.php')),
         ]));
 
         $disk = Storage::disk('local');
-        $file = "events_albums/{$batchYear}-{$signature}.pdf";
+        $variant = $publishedOnly ? 'published' : 'all';
+        $file    = "events_albums/{$batchYear}-{$variant}-{$signature}.pdf";
 
         if (!$disk->exists($file)) {
             foreach ($disk->files('events_albums') as $old) {
-                if (str_starts_with(basename($old), "{$batchYear}-")) {
+                if (str_starts_with(basename($old), "{$batchYear}-{$variant}-") || preg_match("/^{$batchYear}-[0-9a-f]{32}\.pdf$/", basename($old))) {
                     $disk->delete($old);
                 }
             }
@@ -528,15 +592,16 @@ class YearbookBuilder
             $pdf = $this->render('admin.events-album-pdf', [
                 'batchYear' => $batchYear,
                 'styleCss'  => YearbookText::styleCss($style),
-                'fontScale' => $style['font_scale'],
+                'fontScale' => $style,
                 'logoImage' => YearbookPhotos::pathData(public_path('images/navslogo.png')),
                 'events'    => $events->map(fn($e) => [
                     'title'       => $e->title,
+                    'category'    => $e->category ? $e->category_label : '',
                     'date'        => $e->event_date?->format('F d, Y') ?? '',
                     'description' => (string) $e->description,
                     'photos'      => $e->photos
-                        ->map(fn($p) => YearbookPhotos::pathData(Storage::disk('public')->path($p->path)))
-                        ->filter()->values()->all(),
+                        ->map(fn($p) => ['src' => YearbookPhotos::pathData(Storage::disk('public')->path($p->path)), 'caption' => (string) $p->caption])
+                        ->filter(fn($p) => $p['src'])->values()->all(),
                 ])->filter(fn($e) => count($e['photos']) > 0)->values()->all(),
             ], 'letter', $duplex);
 
@@ -633,7 +698,7 @@ class YearbookBuilder
 
         $events = YearbookEvent::where('batch_year', $batchYear)->withCount('photos')->get();
         $add('Events album', $events->isNotEmpty() && $events->sum('photos_count') > 0,
-            $events->isEmpty() ? 'No events added for this year.' : "{$events->count()} event(s), {$events->sum('photos_count')} photo(s).", 'events', true);
+            $events->isEmpty() ? 'No events added for this year.' : "{$events->count()} event(s), {$events->sum('photos_count')} photo(s), {$events->where('status', 'published')->count()} published.", 'events', true);
 
         return $items;
     }

@@ -29,6 +29,10 @@
               onclick="settingsSwitchTab('notifications')">
         <i class="fa fa-bell"></i> Notifications
       </button>
+      <button type="button" class="set-tab" data-tab="assistant"
+              onclick="settingsSwitchTab('assistant')">
+        <i class="fa fa-robot"></i> AI Assistant
+      </button>
       <button type="button" class="set-tab" data-tab="security"
               onclick="settingsSwitchTab('security')">
         <i class="fa fa-shield-halved"></i> Security
@@ -121,6 +125,33 @@
               </div>
             </label>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-section" id="tab-assistant">
+      <div class="panel" style="--delay:.10s">
+        <div class="panel-header">
+          <h2 class="panel-title"><i class="fa fa-robot"></i> AI Assistant</h2>
+        </div>
+        <div class="set-body">
+          <p class="set-desc">The NAVS AI Assistant helps you with alumni numbers, announcements and yearbook writing. This choice only affects your own account.</p>
+          <input type="hidden" name="ai_assistant_form" value="1">
+          <div class="set-checks">
+            <label class="set-check-label">
+              <input type="checkbox" name="ai_assistant_visible" value="1" class="set-checkbox" {{ $aiVisible ? 'checked' : '' }}/>
+              <span class="set-check-custom"></span>
+              <div class="set-check-text">
+                <span class="set-check-title">Show the AI Assistant button</span>
+                <span class="set-check-sub">The round robot button in the corner of every admin page. Untick to hide it.</span>
+              </div>
+            </label>
+          </div>
+          <p class="set-desc" style="margin-top:14px;">
+            <i class="fa fa-comments"></i> Your conversation with the assistant is always available under
+            <a href="{{ route('admin.chat.assistant') }}" style="color:var(--primary);font-weight:600;">Messages → NAVS AI Assistant</a>,
+            even when the button is hidden.
+          </p>
         </div>
       </div>
     </div>

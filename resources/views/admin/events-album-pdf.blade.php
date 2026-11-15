@@ -45,6 +45,10 @@
     .grid { width: 7.3in; margin: 0.22in 0.6in 0; border-collapse: separate; border-spacing: 0.1in; }
     .grid td { width: 50%; vertical-align: top; }
     .shot { width: 3.45in; height: 2.45in; object-fit: cover; display: block; border: 4px solid #fff; outline: 1px solid #cfcfcf; }
+    .grid.captioned .shot { height: 2.2in; }
+    .caption { font-size: 9px; line-height: 1.35; color: #555; text-align: center; padding: 4px 6px 0; height: 0.25in; overflow: hidden; }
+    .event-cat { display: inline-block; margin-left: 8px; padding: 1px 7px; border: 1px solid #f1dca0; border-radius: 8px; font-size: 8px; letter-spacing: 1.5px; color: #f6e9c3; }
+    .toc-cat { display: block; font-family: var(--yb-sans); font-weight: 400; font-size: 9px; color: #888; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
     .folio { position: absolute; left: 0.75in; bottom: 0.35in; width: 7in; border-top: 1px solid #ddd; padding-top: 6px; font-size: 8.5px; color: #999; }
     .folio-right { float: right; }
 CSS;
@@ -85,7 +89,7 @@ CSS;
       @foreach($events as $i => $event)
       <tr>
         <td class="toc-no">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</td>
-        <td class="toc-title">{{ $event['title'] }}</td>
+        <td class="toc-title">{{ $event['title'] }}@if($event['category'] !== '')<span class="toc-cat">{{ $event['category'] }}</span>@endif</td>
         <td class="toc-date">{{ $event['date'] }}</td>
         <td class="toc-count">{{ count($event['photos']) }} {{ count($event['photos']) === 1 ? 'picture' : 'pictures' }}</td>
       </tr>
@@ -99,7 +103,7 @@ CSS;
   @foreach($pagesFor($event['photos'], trim($event['description']) !== '') as $pageIdx => $photos)
   <div class="page">
     <div class="event-band">
-      <div class="event-no">Event {{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}{{ $pageIdx > 0 ? ' — continued' : '' }}</div>
+      <div class="event-no">Event {{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}{{ $pageIdx > 0 ? ' — continued' : '' }}@if($event['category'] !== '')<span class="event-cat">{{ $event['category'] }}</span>@endif</div>
       <div class="event-title">{{ $event['title'] }}</div>
       @if($event['date'] !== '')
         <div class="event-date">{{ $event['date'] }}</div>
@@ -110,11 +114,15 @@ CSS;
       <div class="event-desc">{!! nl2br(e(trim($event['description']))) !!}</div>
     @endif
 
-    <table class="grid">
+    @php $captioned = collect($photos)->contains(fn($p) => trim($p['caption']) !== ''); @endphp
+    <table class="grid{{ $captioned ? ' captioned' : '' }}">
       @foreach(array_chunk($photos, 2) as $row)
       <tr>
         @foreach($row as $photo)
-          <td><img src="{{ $photo }}" class="shot" alt="{{ $event['title'] }}"/></td>
+          <td>
+            <img src="{{ $photo['src'] }}" class="shot" alt="{{ $photo['caption'] ?: $event['title'] }}"/>
+            @if($captioned)<div class="caption">{{ $photo['caption'] }}</div>@endif
+          </td>
         @endforeach
         @if(count($row) === 1)<td></td>@endif
       </tr>

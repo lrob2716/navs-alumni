@@ -36,7 +36,10 @@ return [
         'key' => env('OPENAI_API_KEY', ''),
     ],
 
-    'groq' => [
-        'key' => env('GROQ_API_KEY', ''),
+    // Google Gemini: every AI feature (admin assistant, alumni chat, yearbook writer).
+    'gemini' => [
+        'key'            => env('GEMINI_API_KEY', ''),
+        'model'          => env('GEMINI_MODEL', 'gemini-3.8-flash'),
+        'fallback_model' => env('GEMINI_FALLBACK_MODEL', 'gemini-3.5-flash-lite'),
     ],
 ];

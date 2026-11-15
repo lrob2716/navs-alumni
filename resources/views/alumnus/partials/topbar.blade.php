@@ -3,9 +3,10 @@
     <button class="al-hamburger" id="alHamburger" onclick="toggleSidebar()" aria-label="Menu">
       <span></span><span></span><span></span>
     </button>
-    <div>
+    <img src="{{ asset('images/navslogo.png') }}" alt="" class="al-header-logo">
+    <div style="min-width:0;">
       <div class="al-page-title">@yield('page-title', 'Dashboard')</div>
-      <div class="al-page-sub">NAVS Alumni Portal</div>
+      <div class="al-page-sub">Digital Archive &amp; NAVS Alumni Communication System</div>
     </div>
   </div>
   <div class="al-header-right">
@@ -29,7 +30,10 @@
           {{ strtoupper(substr($alumni->name ?? 'G', 0, 1)) }}
         @endif
       </div>
-      <span class="al-header-uname">{{ $alumni->name ?? 'Guest' }}</span>
+      <div>
+        <span class="al-header-uname">{{ $alumni->name ?? 'Guest' }}</span>
+        <span class="al-header-urole">Alumni · {{ $alumni->year_graduated ?? '—' }}</span>
+      </div>
     </a>
   </div>
 </header>

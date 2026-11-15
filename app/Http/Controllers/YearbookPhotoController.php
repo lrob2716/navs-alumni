@@ -136,9 +136,11 @@ class YearbookPhotoController extends Controller
             $b = YearbookEventPhoto::findOrFail($data['b']);
             abort_unless($a->yearbook_event_id === $b->yearbook_event_id, 422, 'Pictures belong to different events.');
 
+            // A caption describes its picture, so it moves with it.
             [$pathA, $pathB] = [$a->path, $b->path];
-            $a->update(['path' => $pathB]);
-            $b->update(['path' => $pathA]);
+            [$capA, $capB]   = [$a->caption, $b->caption];
+            $a->update(['path' => $pathB, 'caption' => $capB]);
+            $b->update(['path' => $pathA, 'caption' => $capA]);
 
             return response()->json([
                 'success' => true,

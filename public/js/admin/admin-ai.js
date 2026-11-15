@@ -1,8 +1,58 @@
-window.adminAiOpen    = window.adminAiOpen    ?? false;
-window.adminAiHistory = window.adminAiHistory ?? [];
+window.adminAiOpen    = false;   // every page starts with the panel closed
+window.adminAiHistory = [];      // reloaded from the server when the panel opens
+
+// Load the saved conversation once, so the panel shows the same chat as Messages.
+window.loadAdminAiHistory = async function () {
+  const container = document.getElementById('adminAiMessages');
+  if (!container || container.dataset.loaded || !window.__AI_ROUTES__) return;
+  container.dataset.loaded = '1';
+  try {
+    const res  = await fetch(window.__AI_ROUTES__.history, { headers: { Accept: 'application/json' } });
+    const data = await res.json();
+    const list = (data.messages || []).slice(-20);
+    if (!list.length) return;
+    const qa = document.getElementById('aiQuickActions');
+    if (qa) qa.style.display = 'none';
+    list.forEach(m => window.appendAiMessage(m.content, m.role));
+    window.adminAiHistory = list.map(m => ({ role: m.role, content: m.content }));
+  } catch (e) { /* the panel still works without the history */ }
+};
+
+// A small notice in the corner (admin pages have no shared toast).
+window.adminAiNotice = function (text) {
+  document.getElementById('adminAiNotice')?.remove();
+  const el = document.createElement('div');
+  el.id = 'adminAiNotice';
+  el.setAttribute('role', 'status');
+  el.style.cssText = 'position:fixed;right:24px;bottom:24px;z-index:10001;max-width:360px;padding:12px 16px;border-radius:12px;background:#1f2430;color:#fff;font-size:13px;line-height:1.5;box-shadow:0 12px 32px rgba(0,0,0,.25);';
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 6000);
+};
+
+// Hide the assistant button for this admin (Settings → AI Assistant brings it back).
+window.hideAdminAI = async function () {
+  if (!window.__AI_ROUTES__) return;
+  try {
+    const res = await fetch(window.__AI_ROUTES__.visibility, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+      body: JSON.stringify({ visible: false }),
+    });
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    document.getElementById('adminAiPanel')?.remove();
+    document.getElementById('adminAiFab')?.remove();
+    window.adminAiOpen = false;
+    window.adminAiNotice(data.message);
+  } catch (e) {
+    window.adminAiNotice('The assistant could not be hidden. Please try again.');
+  }
+};
 
 window.toggleAdminAI = function() {
   window.adminAiOpen = !window.adminAiOpen;
+  if (window.adminAiOpen) window.loadAdminAiHistory();
   const panel = document.getElementById('adminAiPanel');
   const icon  = document.getElementById('adminAiFabIcon');
   if (window.adminAiOpen) {

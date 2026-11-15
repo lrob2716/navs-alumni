@@ -398,10 +398,16 @@ class YearbookGeneratorController extends Controller
             'text'          => YearbookText::editable($batchYear),
             'style'         => YearbookText::style($batchYear),
             'fonts'         => YearbookText::fontChoices(),
+            'font_samples'  => YearbookText::fontSamples(),
             'messages'      => (object) $stored['messages'],
             'print_mode'    => $stored['print_mode'],
             'page_images'   => $pageImages,
             'person_photos' => $personPhotos,
+            // What {year} and {ordinal} turn into when this batch is printed.
+            'placeholders'  => [
+                '{year}'    => (string) $batchYear,
+                '{ordinal}' => YearbookText::commencementOrdinal($batchYear),
+            ],
         ]);
     }
 
@@ -415,7 +421,9 @@ class YearbookGeneratorController extends Controller
             'style.font_script'  => 'nullable|string|max:40',
             'style.font_serif'   => 'nullable|string|max:40',
             'style.font_sans'    => 'nullable|string|max:40',
-            'style.font_scale'   => 'nullable|integer|min:90|max:110',
+            'style.font_scale'    => 'nullable|integer|min:90|max:110',
+            'style.heading_scale' => 'nullable|integer|min:85|max:115',
+            'style.name_scale'    => 'nullable|integer|min:90|max:112',
             'style.accent_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'messages'           => 'nullable|array',
             'messages.*'         => 'nullable|string|max:6000',
@@ -512,6 +520,50 @@ class YearbookGeneratorController extends Controller
     }
 
     /** Build and stream the PDF for the preview / print dialog. */
+    /** Every section of the printed yearbook, as tagged in admin/yearbook-pdf.blade.php. */
+    private const SECTIONS = ['cover', 'vm', 'hymn', 'messages', 'comm', 'honors', 'grads', 'wfth', 'secov', 'memories', 'staff', 'verses', 'faculty'];
+
+    /**
+     * One page of the yearbook as it will print, for the editor's preview pane.
+     * Only the requested sections are laid out, so it renders in a second or two,
+     * and draft messages are shown as they are (no AI, nothing saved).
+     */
+    public function previewPage(Request $request)
+    {
+        $data = $request->validate([
+            'batch_year' => self::YEAR_RULE,
+            'strand'     => 'nullable|string|max:50',
+            'paper_size' => 'nullable|in:' . implode(',', YearbookBuilder::PAPER_SIZES),
+            'print_mode' => 'nullable|in:' . implode(',', YearbookText::PRINT_MODES),
+            'sections'   => 'required|array|min:1',
+            'sections.*' => 'in:' . implode(',', self::SECTIONS),
+        ]);
+
+        $batchYear = (int) $data['batch_year'];
+        $strand    = ($data['strand'] ?? null) ?: null;
+        $paperSize = ($data['paper_size'] ?? null) ?: 'letter';
+        $printMode = ($data['print_mode'] ?? null) ?: YearbookText::stored($batchYear)['print_mode'];
+        $graduates = $this->builder->graduates($batchYear, $strand);
+
+        $needsGraduates = array_intersect($data['sections'], ['grads', 'secov']);
+        if ($needsGraduates && $graduates->isEmpty()) {
+            return response()->json(['error' => "There are no graduates for Batch {$batchYear}" . ($strand ? " – {$strand}" : '') . ' yet.'], 404);
+        }
+        if ($needsGraduates && ($missing = $this->builder->unassigned($graduates))->isNotEmpty()) {
+            return response()->json(['error' => 'Assign a section to these graduates first: ' . $missing->implode(', ')], 422);
+        }
+
+        try {
+            $view = $this->builder->viewData($batchYear, $strand, $graduates, $this->builder->draftMessages($batchYear), $paperSize, $printMode);
+
+            return $this->builder->renderSections('admin.yearbook-pdf', $view, $data['sections'], $paperSize)
+                ->stream("yearbook_{$batchYear}_preview.pdf");
+        } catch (\Throwable $e) {
+            Log::error('Yearbook page preview error: ' . $e->getMessage());
+            return response()->json(['error' => 'The page preview could not be built: ' . $e->getMessage()], 500);
+        }
+    }
+
     public function printPdf(Request $request)
     {
         $pdf = $this->build($request);

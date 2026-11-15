@@ -8,43 +8,14 @@
 
 @section('content')
 
-  <section class="al-hero-banner">
-    <div class="al-hero-inner">
-      <div class="al-hero-left">
-        <div class="al-hero-avatar" id="heroAvatar">
-          @if($profile?->photo)
-            <img src="{{ asset('storage/'.$profile->photo) }}" alt="Photo"/>
-          @else
-            <i class="fa fa-user"></i>
-          @endif
-        </div>
-        <div>
-          <div class="al-hero-name">{{ $alumni->name ?? 'Guest Alumni' }}</div>
-          <div class="al-hero-tags">
-            <span class="al-hero-tag"><i class="fa fa-graduation-cap"></i> {{ $alumni->strand ?? '—' }}</span>
-            <span class="al-hero-tag"><i class="fa fa-calendar"></i> Class of {{ $alumni->year_graduated ?? '—' }}</span>
-            <span class="al-hero-tag"><i class="fa fa-envelope"></i> {{ $alumni->email ?? '—' }}</span>
-          </div>
-        </div>
-      </div>
-      <div class="al-hero-stats">
-        <div class="al-hero-stat">
-          <span class="al-hero-stat-val">{{ $alumni->year_graduated ?? '—' }}</span>
-          <span class="al-hero-stat-lbl">Grad Year</span>
-        </div>
-        <div class="al-hero-stat">
-          <span class="al-hero-stat-val">{{ $alumni->strand ?? '—' }}</span>
-          <span class="al-hero-stat-lbl">Strand</span>
-        </div>
-        <div class="al-hero-stat">
-          <span class="al-hero-stat-val">{{ count($announcements) }}</span>
-          <span class="al-hero-stat-lbl">Announcements</span>
-        </div>
+  <main class="al-content">
+
+    <div class="al-page-hd">
+      <div>
+        <h1>Announcements</h1>
+        <p>School and alumni news from the NAVS alumni office.</p>
       </div>
     </div>
-  </section>
-
-  <main class="al-content">
 
     @include('alumnus.partials.flash')
 

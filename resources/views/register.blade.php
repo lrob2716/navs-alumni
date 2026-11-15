@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Create Account – NAVS Alumni Portal</title>
-  <link rel="icon" href="{{ asset('favicon.ico') }}">
+  <title>Register · Digital Archive &amp; NAVS Alumni Communication System</title>
+  <link rel="icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}" sizes="any">
+  <link rel="icon" type="image/png" href="{{ asset('images/icons/favicon-32.png') }}" sizes="32x32">
+  <link rel="apple-touch-icon" href="{{ asset('images/icons/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v={{ filemtime(public_path('css/auth.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
 </head>
@@ -21,6 +23,8 @@
 
   <main class="auth-panel">
     <div class="auth-form-wrap is-wide">
+      <a href="{{ route('home') }}" class="auth-home-link"><i class="fa fa-arrow-left"></i> Back to home</a>
+
 
       <p class="auth-eyebrow">Alumni Registration</p>
       <h1 class="auth-title">Create your account</h1>
@@ -122,6 +126,11 @@
               </select>
             </div>
             <p class="auth-error">Please choose your strand.</p>
+            @if(empty($strandCodes))
+              <p class="auth-hint" role="alert" style="color: var(--danger);">
+                No strands have been set up yet, so accounts can't be created. Please contact the school's alumni office.
+              </p>
+            @endif
           </div>
 
           <div class="auth-field">
@@ -140,7 +149,7 @@
             <button type="button" class="auth-btn auth-btn-ghost" id="regBack">
               <i class="fa fa-arrow-left"></i> Back
             </button>
-            <button type="submit" class="auth-btn auth-btn-primary" id="regSubmit">
+            <button type="submit" class="auth-btn auth-btn-primary" id="regSubmit" @disabled(empty($strandCodes))>
               <span>Create Account</span>
               <i class="fa fa-user-plus"></i>
             </button>

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AlumniController;
 use App\Http\Controllers\AnnouncementController;
@@ -16,7 +17,7 @@ use App\Http\Controllers\SectionController;
 use App\Http\Controllers\Alumnus\AlumnusDashboardController;
 use App\Http\Controllers\ChatController;
 
-Route::get('/', fn() => redirect()->route('login'));
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::middleware('guest')->group(function () {
     Route::get ('/login',    [AuthController::class, 'showLogin'])   ->name('login');
@@ -62,6 +63,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     // Yearbook builder
     Route::post('/yearbook/print',            [YearbookGeneratorController::class, 'printPdf'])         ->name('yearbook.print');
+    Route::post('/yearbook/preview-page',     [YearbookGeneratorController::class, 'previewPage'])      ->name('yearbook.preview.page');
     Route::post('/yearbook/generate',         [YearbookGeneratorController::class, 'generate'])         ->name('yearbook.generate');
     Route::get ('/yearbook/checklist',        [YearbookGeneratorController::class, 'checklist'])        ->name('yearbook.checklist');
     Route::get ('/yearbook/alumni-for-batch', [YearbookGeneratorController::class, 'getAlumniForBatch'])->name('yearbook.alumni.batch');
@@ -85,11 +87,16 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/yearbook/photo/delete', [YearbookPhotoController::class, 'destroy'])->name('yearbook.photo.delete');
     Route::post('/yearbook/photo/swap',   [YearbookPhotoController::class, 'swap'])   ->name('yearbook.photo.swap');
 
+    // Event archive: every school year's events, searchable, with publishing
+    Route::get('/events', [YearbookEventController::class, 'archive'])->name('events.index');
+
     // Events album (one document per year)
     Route::get   ('/yearbook/events',       [YearbookEventController::class, 'index'])  ->name('yearbook.events.index');
     Route::post  ('/yearbook/events',       [YearbookEventController::class, 'store'])  ->name('yearbook.events.store');
     Route::get   ('/yearbook/events/album', [YearbookEventController::class, 'album'])  ->name('yearbook.events.album');
     Route::put   ('/yearbook/events/{id}',  [YearbookEventController::class, 'update']) ->name('yearbook.events.update')->whereNumber('id');
+    Route::patch ('/yearbook/events/{id}/status',      [YearbookEventController::class, 'status']) ->name('yearbook.events.status')->whereNumber('id');
+    Route::patch ('/yearbook/events/photos/{id}',      [YearbookEventController::class, 'caption'])->name('yearbook.events.caption')->whereNumber('id');
     Route::delete('/yearbook/events/{id}',  [YearbookEventController::class, 'destroy'])->name('yearbook.events.destroy')->whereNumber('id');
 
     Route::get   ('/yearbook/{id}/download', [YearbookController::class, 'download'])->name('yearbook.download')->whereNumber('id');
@@ -105,14 +112,16 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::delete('/sections/{id}', [SectionController::class, 'destroy'])->name('sections.destroy');
 
     Route::get  ('/chat',             [ChatController::class, 'adminIndex'])       ->name('admin.chat.index');
-    Route::get  ('/chat/{id}',        [ChatController::class, 'adminShow'])        ->name('admin.chat.show');
+    Route::get  ('/chat/assistant',   [ChatController::class, 'adminAssistant'])   ->name('admin.chat.assistant');
+    Route::patch('/admin/ai-visibility', [ChatController::class, 'adminAiVisibility'])->name('admin.ai.visibility');
+    Route::get  ('/chat/{id}',        [ChatController::class, 'adminShow'])        ->name('admin.chat.show')->whereNumber('id');
     Route::post ('/chat/{id}/send',   [ChatController::class, 'adminSend'])        ->name('admin.chat.send');
     Route::get  ('/chat/{id}/poll',   [ChatController::class, 'adminPoll'])        ->name('admin.chat.poll');
     Route::patch('/chat/{id}/toggle', [ChatController::class, 'adminToggleStatus'])->name('admin.chat.toggle');
 });
 
 Route::middleware(['auth', 'role:alumnus'])->prefix('alumnus')->name('alumnus.')->group(function () {
-    Route::get('/dashboard',     [AlumnusDashboardController::class, 'announcements'])->name('dashboard');
+    Route::get('/dashboard',     [AlumnusDashboardController::class, 'dashboard'])    ->name('dashboard');
     Route::get('/announcements', [AlumnusDashboardController::class, 'announcements'])->name('announcements');
     Route::get('/yearbooks',     [AlumnusDashboardController::class, 'yearbooks'])    ->name('yearbooks');
     Route::get('/profile',       [AlumnusDashboardController::class, 'profile'])      ->name('profile');

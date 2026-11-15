@@ -3,6 +3,61 @@ if (!window.__DASHBOARD_LISTENERS_BOUND__) {
   document.addEventListener('DOMContentLoaded', initAdminPage);
   document.addEventListener('turbo:load',       initAdminPage);
   document.addEventListener('turbo:render',     initAdminPage);
+
+  // Changing pages must never animate the sidebar: freeze transitions while the
+  // new page is swapped in, then allow them again once it has been drawn.
+  var releaseSidebar = function () {
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { document.documentElement.classList.remove('sb-preload'); });
+    });
+  };
+  document.addEventListener('turbo:before-render', function () { document.documentElement.classList.add('sb-preload'); });
+  document.addEventListener('turbo:load', releaseSidebar);
+  document.addEventListener('DOMContentLoaded', releaseSidebar);
+
+  // Phones: the "More" sheet of the bottom bar.
+  window.openMoreSheet = function () {
+    var sheet = document.getElementById('mbSheet');
+    if (!sheet) return;
+    sheet.classList.add('open');
+    sheet.setAttribute('aria-hidden', 'false');
+    document.getElementById('mbSheetBackdrop')?.classList.add('active');
+  };
+  window.closeMoreSheet = function () {
+    document.getElementById('mbSheet')?.classList.remove('open');
+    document.getElementById('mbSheet')?.setAttribute('aria-hidden', 'true');
+    document.getElementById('mbSheetBackdrop')?.classList.remove('active');
+  };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') window.closeMoreSheet(); });
+  document.addEventListener('turbo:before-render', function () { window.closeMoreSheet(); });
+
+  // Icon rail: show each icon's name beside it on hover / keyboard focus.
+  var tip = null;
+  var railItem = function (target) {
+    if (!document.documentElement.classList.contains('sb-collapsed') || window.innerWidth <= 900) return null;
+    return target.closest && target.closest('.sidebar .nav-item, .sidebar .btn-logout');
+  };
+  var showTip = function (item) {
+    var label = item.querySelector('.nav-label') || item.querySelector('span');
+    if (!label) return;
+    if (!tip || !document.body.contains(tip)) {
+      tip = document.createElement('div');
+      tip.className = 'sb-tip';
+      tip.setAttribute('role', 'tooltip');
+      document.body.appendChild(tip);
+    }
+    var badge = item.querySelector('.nav-badge');
+    tip.textContent = label.textContent.trim() + (badge ? ' (' + badge.textContent.trim() + ')' : '');
+    var r = item.getBoundingClientRect();
+    tip.style.left = (r.right + 12) + 'px';
+    tip.style.top  = (r.top + r.height / 2 - 15) + 'px';
+    tip.classList.add('show');
+  };
+  var hideTip = function () { if (tip) tip.classList.remove('show'); };
+  document.addEventListener('mouseover', function (e) { var item = railItem(e.target); item ? showTip(item) : hideTip(); });
+  document.addEventListener('focusin',   function (e) { var item = railItem(e.target); item ? showTip(item) : hideTip(); });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('turbo:before-render', hideTip);
 }
 
 function initAdminPage() {
@@ -57,6 +112,17 @@ function initAdminPage() {
     hamburger._hambBound = true;
     hamburger.addEventListener('click', function (e) {
       e.stopPropagation();
+
+      // Desktop: show / hide the sidebar and remember the choice.
+      if (window.innerWidth > 900) {
+        document.documentElement.classList.remove('sb-preload');
+        var collapsed = document.documentElement.classList.toggle('sb-collapsed');
+        hamburger.setAttribute('aria-expanded', String(!collapsed));
+        try { localStorage.setItem('navs_sidebar', collapsed ? 'collapsed' : 'open'); } catch (err) {}
+        return;
+      }
+
+      // Phone / tablet: slide the sidebar in over the page.
       sidebar.classList.toggle('open');
       let overlay = document.getElementById('sidebarOverlay');
       if (!overlay) {

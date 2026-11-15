@@ -25,7 +25,7 @@
 
 {{-- Cover Page --}}
 @php $pageNo++; @endphp
-<div class="cover {{ $pageClass }}">
+<div class="cover sec-cover {{ $pageClass }}">
   @if($pageImages['cover'])
     <img src="{{ $pageImages['cover'] }}" class="cover-bg" alt="Cover"/>
   @endif
@@ -37,7 +37,7 @@
 
 {{-- Vision / Mission / Core Values --}}
 @php $pageNo++; @endphp
-<div class="page vm-page {{ $pageClass }}">
+<div class="page sec-vm vm-page {{ $pageClass }}">
   @if($pageImages['vm_bg'])
     <img src="{{ $pageImages['vm_bg'] }}" class="vm-bg" alt="School"/>
   @else
@@ -85,7 +85,7 @@
 {{-- School Hymn (left out until the lyrics are entered) --}}
 @if(trim($t['hymn_text']) !== '')
 @php $pageNo++; @endphp
-<div class="page hymn-page {{ $pageClass }}">
+<div class="page sec-hymn hymn-page {{ $pageClass }}">
   @if($pageImages['hymn_bg'])
     <img src="{{ $pageImages['hymn_bg'] }}" class="hymn-bg" alt="NAVS"/>
   @else
@@ -126,7 +126,7 @@
 {{-- Messages Pages: Secretary + Principal, then Mayor + Class Adviser --}}
 @foreach($messagePages as $pair)
 @php $pageNo++; @endphp
-<div class="page messages-page {{ $pageClass }}">
+<div class="page sec-messages messages-page {{ $pageClass }}">
   @if($pageImages['messages_bg'])
     <img src="{{ $pageImages['messages_bg'] }}" class="messages-page-bg" alt="Background"/>
   @endif
@@ -170,7 +170,7 @@
 
 {{-- Commencement Exercises Photos --}}
 @php $pageNo++; @endphp
-<div class="page comm-page {{ $pageClass }}">
+<div class="page sec-comm comm-page {{ $pageClass }}">
   <div class="comm-header">
     <div class="comm-header-title">{{ $t['comm_title'] }}</div>
     @if(!empty($commExtras['date_time']))
@@ -223,7 +223,7 @@
 
 {{-- Commencement Exercises Programme --}}
 @php $pageNo++; @endphp
-<div class="page comm-prog-page {{ $pageClass }}">
+<div class="page sec-comm comm-prog-page {{ $pageClass }}">
   <div class="comm-header">
     <div class="comm-header-title">{{ $t['comm_title'] }}</div>
     @if(!empty($commExtras['date_time']))
@@ -292,7 +292,7 @@
     $pageNo++;
     $footerImg = $hPageIdx === 0 ? $pageImages['honor_footer'] : $pageImages['grad_footer'];
   @endphp
-  <div class="page grad-page {{ $pageClass }}">
+  <div class="page sec-honors grad-page {{ $pageClass }}">
     <table class="grad-layout">
       <tr>
         <td class="grad-layout-body">
@@ -366,7 +366,7 @@
                : ($tabLength > 12 ? 'font-size:14px;letter-spacing:2px;'
                : ($tabLength > 8  ? 'font-size:18px;letter-spacing:3px;' : ''));
 @endphp
-<div class="page gradgrid-page {{ $pageClass }}">
+<div class="page sec-grads gradgrid-page {{ $pageClass }}">
   @if($bgImg)
     <img src="{{ $bgImg }}" class="gradgrid-bg" alt="bg"/>
   @endif
@@ -431,7 +431,7 @@
 {{-- Section Class Photo Page (rotated landscape, full-bleed) --}}
 @if($isLastOfGroup && $classPhoto)
 @php $pageNo++; @endphp
-<div class="page classphoto-page {{ $pageClass }}">
+<div class="page sec-grads classphoto-page {{ $pageClass }}">
   <div style="visibility:hidden;height:0.01in;">.</div>
   <div class="classphoto-rot">
     <img src="{{ $classPhoto }}" class="classphoto-img" alt="Class photo"/>
@@ -454,7 +454,7 @@
 {{-- Words From The Heart Pages (10 message photos per page, inside the border frame) --}}
 @foreach(array_chunk($wordsHeartPhotos, 10) as $wfthPage)
 @php $pageNo++; @endphp
-<div class="page wfth-page {{ $pageClass }}">
+<div class="page sec-wfth wfth-page {{ $pageClass }}">
   @if($pageImages['wfth_border'])
     <img src="{{ $pageImages['wfth_border'] }}" class="wfth-border" alt=""/>
   @endif
@@ -485,7 +485,7 @@
 @foreach($secovByStrand as $secovStrand => $secovSections)
   @foreach(array_chunk($secovSections, 10) as $secovPage)
   @php $pageNo++; @endphp
-  <div class="page secov-page {{ $pageClass }}">
+  <div class="page sec-secov secov-page {{ $pageClass }}">
     <table class="secov-frame"><tr><td class="secov-frame-cell">
     <div class="secov-title">{{ $secovStrand }}</div>
     <table class="secov-grid">
@@ -515,7 +515,7 @@
       $coverStory = 'Education is a journey where resilience and determination shape who we become. Along the way, students face countless challenges that test their strength, character, and resolve. Graduation stands as a testament to the enduring Filipino spirit that despite every obstacle, students rise, adapt, and overcome. After years of perseverance, the graduates now step beyond the portals of their Alma Mater, equipped with the competencies and values they have gained. The institution looks forward to the day they return, with pride and honour, to the place where their story began.';
   }
 @endphp
-<div class="page mem-page {{ $pageClass }}">
+<div class="page sec-memories mem-page {{ $pageClass }}">
   <table class="mem-frame"><tr><td class="mem-frame-cell">
   <table class="mem-grid">
     <tr>
@@ -560,7 +560,7 @@
 {{-- Staff Page (poem + individual staff photos + moderators) --}}
 @if($staffList || trim($staffPoem) !== '' || $staffModerator1 !== '' || $staffModerator2 !== '')
 @php $pageNo++; @endphp
-<div class="page staff-page {{ $pageClass }}">
+<div class="page sec-staff staff-page {{ $pageClass }}">
   <table class="staff-frame"><tr><td class="staff-frame-cell">
   <div class="staff-title">{{ $t['staff_title'] }}</div>
   <div class="staff-subtitle">{{ $t['staff_subtitle'] }}</div>
@@ -612,7 +612,7 @@
 {{-- Verses Page (two side-by-side text blocks) --}}
 @if(trim($versesLeftText) !== '' || trim($versesRightText) !== '')
 @php $pageNo++; @endphp
-<div class="page verses-page {{ $pageClass }}">
+<div class="page sec-verses verses-page {{ $pageClass }}">
   <table class="verses-frame"><tr><td class="verses-frame-cell">
   <table class="verses-table">
     <tr>
@@ -632,7 +632,7 @@
 
 {{-- Faculty / Administrative Personnel Page --}}
 @php $pageNo++; @endphp
-<div class="page faculty-page {{ $pageClass }}">
+<div class="page sec-faculty faculty-page {{ $pageClass }}">
   <div class="faculty-inner">
   <div class="section-label">{{ $t['faculty_label'] }}</div>
   <div class="section-title">{{ $t['faculty_title'] }}</div>

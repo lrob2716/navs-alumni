@@ -24,6 +24,19 @@
     </div>
 
     <div class="chat-list" id="convList">
+      {{-- Your conversation with the AI Assistant, pinned above the alumni chats --}}
+      <a href="{{ route('admin.chat.assistant') }}" class="chat-conv-item chat-conv-ai" data-pinned="1">
+        <div class="chat-full-avatar chat-ai-avatar"><i class="fa fa-robot"></i></div>
+        <div style="flex:1;min-width:0;">
+          <div class="chat-full-name">NAVS AI Assistant <span class="chat-ai-pill">Assistant</span></div>
+          <div class="chat-full-preview">{{ $assistant['last_message'] }}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
+          <span style="font-size:10px;color:var(--muted);">{{ $assistant['last_time'] }}</span>
+          <i class="fa fa-thumbtack" style="font-size:10px;color:var(--muted);" title="Pinned"></i>
+        </div>
+      </a>
+
       @forelse($conversations as $conv)
       <a href="{{ route('admin.chat.show', $conv['id']) }}"
          class="chat-conv-item {{ $conv['unread'] > 0 ? 'chat-conv-row unread' : '' }}">

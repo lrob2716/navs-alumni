@@ -4,10 +4,12 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <link rel="icon" href="{{ asset('favicon.ico') }}">
-  <title>NAVS Alumni – @yield('page-title', 'Dashboard')</title>
-  <link rel="stylesheet" href="{{ asset('css/alumnus/layout.css') }}">
-  <link rel="stylesheet" href="{{ asset('css/alumnus/chat.css') }}">
+  <link rel="icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}" sizes="any">
+  <link rel="icon" type="image/png" href="{{ asset('images/icons/favicon-32.png') }}" sizes="32x32">
+  <link rel="apple-touch-icon" href="{{ asset('images/icons/apple-touch-icon.png') }}">
+  <title>@yield('page-title', 'Dashboard') · Digital Archive &amp; NAVS Alumni Communication System</title>
+  <link rel="stylesheet" href="{{ asset('css/alumnus/layout.css') }}?v={{ filemtime(public_path('css/alumnus/layout.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/alumnus/chat.css') }}?v={{ filemtime(public_path('css/alumnus/chat.css')) }}">
   @stack('styles')
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
 </head>
@@ -25,6 +27,41 @@
 
   @yield('content')
 
+</div>
+
+{{-- Phones: all navigation sits in this bottom bar (no top menu). --}}
+<nav class="al-bottom-nav" aria-label="Alumni (mobile)">
+  <a href="{{ route('alumnus.dashboard') }}" class="{{ request()->routeIs('alumnus.dashboard') ? 'active' : '' }}"><i class="fa fa-house"></i><span>Home</span></a>
+  <a href="{{ route('alumnus.yearbooks') }}" class="{{ request()->routeIs('alumnus.yearbooks') ? 'active' : '' }}"><i class="fa fa-book-open"></i><span>Yearbooks</span></a>
+  <button type="button" id="alNavChat" onclick="document.getElementById('alChatFab').click()" aria-label="Support chat">
+    <span class="al-nav-icon"><i class="fa fa-comments"></i><span class="al-nav-badge" id="alNavChatBadge" hidden></span></span><span>Chat</span>
+  </button>
+  <a href="{{ route('alumnus.announcements') }}" class="{{ request()->routeIs('alumnus.announcements') ? 'active' : '' }}"><i class="fa fa-bullhorn"></i><span>News</span></a>
+  <button type="button" onclick="openAlSheet()" class="{{ request()->routeIs('alumnus.profile', 'alumnus.settings') ? 'active' : '' }}" aria-haspopup="dialog" aria-controls="alSheet"><i class="fa fa-circle-user"></i><span>Me</span></button>
+</nav>
+
+<div class="al-sheet-backdrop" id="alSheetBackdrop" onclick="closeAlSheet()"></div>
+<div class="al-sheet" id="alSheet" role="dialog" aria-modal="true" aria-label="My account" aria-hidden="true">
+  <div class="al-sheet-handle" aria-hidden="true"></div>
+  <div class="al-sheet-me">
+    <div class="al-sb-avatar">
+      @if($profile?->photo)
+        <img src="{{ asset('storage/'.$profile->photo) }}" alt="Photo"/>
+      @else
+        {{ strtoupper(substr($alumni->name ?? 'G', 0, 1)) }}
+      @endif
+    </div>
+    <div>
+      <div class="al-sheet-name">{{ $alumni->name ?? 'Alumni' }}</div>
+      <div class="al-sheet-sub">{{ $alumni->strand ?? '—' }} · Class of {{ $alumni->year_graduated ?? '—' }}</div>
+    </div>
+  </div>
+  <a href="{{ route('alumnus.profile') }}" class="al-sheet-item"><i class="fa fa-circle-user"></i> My Profile <i class="fa fa-chevron-right"></i></a>
+  <a href="{{ route('alumnus.settings') }}" class="al-sheet-item"><i class="fa fa-shield-halved"></i> Security <i class="fa fa-chevron-right"></i></a>
+  <form method="POST" action="{{ route('logout') }}">
+    @csrf
+    <button type="submit" class="al-sheet-item al-sheet-logout"><i class="fa fa-right-from-bracket"></i> Log Out</button>
+  </form>
 </div>
 
 {{-- Chat widget: shared on every alumnus page, lives in the layout itself

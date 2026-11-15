@@ -2,11 +2,11 @@
 
   <div class="al-sb-brand">
     <div class="al-sb-logo">
-      <img src="{{ asset('images/navslogo.png') }}" alt="NAVS"/>
+      <img src="{{ asset('images/navslogo.png') }}" alt="NAVS logo"/>
     </div>
     <div>
-      <div class="al-sb-title">NAVS Alumni</div>
-      <div class="al-sb-sub">Alumni Portal</div>
+      <div class="al-sb-title">Digital Archive &amp; NAVS</div>
+      <div class="al-sb-sub">Alumni Communication System</div>
     </div>
   </div>
 
@@ -20,17 +20,19 @@
     </div>
     <div>
       <div class="al-sb-name">{{ $alumni->name ?? 'Guest Alumni' }}</div>
-      <div class="al-sb-role">{{ $alumni->strand ?? '—' }} · {{ $alumni->year_graduated ?? '—' }}</div>
+      <div class="al-sb-role">{{ $alumni->strand ?? '—' }} · Class of {{ $alumni->year_graduated ?? '—' }}</div>
     </div>
   </div>
 
-  <nav class="al-sb-nav">
-    <div class="al-sb-section">Main</div>
-    <a href="{{ route('alumnus.announcements') }}" class="al-sb-item {{ request()->routeIs('alumnus.announcements') || request()->routeIs('alumnus.dashboard') ? 'active' : '' }}">
+  <nav class="al-sb-nav" aria-label="Alumni">
+    <a href="{{ route('alumnus.dashboard') }}" class="al-sb-item {{ request()->routeIs('alumnus.dashboard') ? 'active' : '' }}">
+      <i class="fa fa-table-columns"></i> Dashboard
+    </a>
+    <a href="{{ route('alumnus.announcements') }}" class="al-sb-item {{ request()->routeIs('alumnus.announcements') ? 'active' : '' }}">
       <i class="fa fa-bullhorn"></i> Announcements
     </a>
     <a href="{{ route('alumnus.yearbooks') }}" class="al-sb-item {{ request()->routeIs('alumnus.yearbooks') ? 'active' : '' }}">
-      <i class="fa fa-book-open"></i> My Yearbooks
+      <i class="fa fa-book-open"></i> Yearbooks &amp; Events
     </a>
 
     <div class="al-sb-section">Account</div>
@@ -46,7 +48,7 @@
     <form method="POST" action="{{ route('logout') }}">
       @csrf
       <button type="submit" class="al-sb-logout">
-        <i class="fa fa-right-from-bracket"></i> Logout
+        <i class="fa fa-right-from-bracket"></i> Log Out
       </button>
     </form>
   </div>

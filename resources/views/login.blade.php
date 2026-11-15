@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Sign In – NAVS Alumni Portal</title>
-  <link rel="icon" href="{{ asset('favicon.ico') }}">
+  <title>Sign In · Digital Archive &amp; NAVS Alumni Communication System</title>
+  <link rel="icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}" sizes="any">
+  <link rel="icon" type="image/png" href="{{ asset('images/icons/favicon-32.png') }}" sizes="32x32">
+  <link rel="apple-touch-icon" href="{{ asset('images/icons/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v={{ filemtime(public_path('css/auth.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
 </head>
@@ -16,6 +18,8 @@
 
   <main class="auth-panel">
     <div class="auth-form-wrap">
+      <a href="{{ route('home') }}" class="auth-home-link"><i class="fa fa-arrow-left"></i> Back to home</a>
+
 
       <p class="auth-eyebrow">Alumni &amp; Staff</p>
       <h1 class="auth-title">Sign in</h1>

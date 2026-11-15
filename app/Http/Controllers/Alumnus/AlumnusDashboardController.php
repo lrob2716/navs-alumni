@@ -44,6 +44,34 @@ class AlumnusDashboardController extends Controller
         return $alumni;
     }
 
+    public function dashboard()
+    {
+        $alumni  = $this->ensureAlumni();
+        $profile = AlumnusProfile::where('alumni_id', $alumni->id)->first();
+        $year    = $alumni->year_graduated;
+
+        $yearbooks = Yearbook::where('batch_year', $year)->latest('updated_at')->get();
+        $events    = YearbookEvent::where('batch_year', $year)->published()->withCount('photos')->get()->where('photos_count', '>', 0);
+
+        $latest = Announcement::where('status', 'published')->latest()->take(4)->get();
+
+        $stats = [
+            'yearbooks'     => $yearbooks->count(),
+            'events'        => $events->count(),
+            'batchmates'    => Alumni::where('year_graduated', $year)->count(),
+            'announcements' => Announcement::where('status', 'published')->where('created_at', '>=', now()->subDays(30))->count(),
+        ];
+
+        return view('alumnus.dashboard', [
+            'alumni'      => $alumni,
+            'profile'     => $profile,
+            'stats'       => $stats,
+            'latest'      => $latest,
+            'yearbooks'   => $yearbooks,
+            'eventsAlbum' => $events->isNotEmpty() ? ['events' => $events->count(), 'photos' => $events->sum('photos_count')] : null,
+        ]);
+    }
+
     public function announcements()
     {
         $alumni  = $this->ensureAlumni();
@@ -86,7 +114,7 @@ class AlumnusDashboardController extends Controller
             ->latest()->value('status');
 
         // The year's events album (a separate document with the pictures of every event).
-        $events      = YearbookEvent::where('batch_year', $year)->withCount('photos')->get()->where('photos_count', '>', 0);
+        $events      = YearbookEvent::where('batch_year', $year)->published()->withCount('photos')->get()->where('photos_count', '>', 0);
         $eventsAlbum = $events->isNotEmpty()
             ? ['events' => $events->count(), 'photos' => $events->sum('photos_count')]
             : null;
@@ -248,7 +276,7 @@ class AlumnusDashboardController extends Controller
     public function eventsAlbum(Request $request, YearbookBuilder $builder)
     {
         $year = (int) $this->ensureAlumni()->year_graduated;
-        $path = $year ? $builder->eventsAlbum($year) : null;
+        $path = $year ? $builder->eventsAlbum($year, publishedOnly: true) : null;
 
         abort_unless($path, 404, 'No events album has been published for your batch yet.');
 

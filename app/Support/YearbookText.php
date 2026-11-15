@@ -26,8 +26,17 @@ class YearbookText
         'font_script'  => 'classic',
         'font_serif'   => 'dejavu-serif',
         'font_sans'    => 'dejavu-sans',
-        'font_scale'   => 100,
-        'accent_color' => '#9b1c1c',
+        'font_scale'    => 100,   // body text
+        'heading_scale' => 100,
+        'name_scale'    => 100,
+        'accent_color'  => '#9b1c1c',
+    ];
+
+    /** Allowed size range (percent) per kind of text: pages have fixed layouts, so text may only grow a little. */
+    public const SCALE_LIMITS = [
+        'font_scale'    => [90, 110],
+        'heading_scale' => [85, 115],
+        'name_scale'    => [90, 112],
     ];
 
     public const PRINT_MODES = ['duplex', 'single'];
@@ -68,7 +77,7 @@ class YearbookText
                 $f('adviser_header_2', 'Class Adviser – office', 'Office of the Class Adviser'),
             ]],
             ['group' => 'Commencement Pages', 'icon' => 'fa-graduation-cap', 'fields' => [
-                $f('comm_title', 'Page heading', 'The {ordinal} Annual Commencement Exercises', 'text', '{ordinal} becomes the commencement number, e.g. 79th.'),
+                $f('comm_title', 'Page heading', 'The {ordinal} Annual Commencement Exercises', 'text', 'Includes the commencement number for this batch, e.g. 79th.'),
                 $f('comm_subtitle', 'Photo page sub-heading', 'CLASS OF {year}'),
                 $f('programme_title', 'Programme page sub-heading', 'Programme'),
             ]],
@@ -155,7 +164,9 @@ class YearbookText
                 $style["font_{$role}"] = self::STYLE_DEFAULTS["font_{$role}"];
             }
         }
-        $style['font_scale'] = max(90, min(110, (int) $style['font_scale']));
+        foreach (self::SCALE_LIMITS as $key => [$min, $max]) {
+            $style[$key] = max($min, min($max, (int) $style[$key]));
+        }
         if (!preg_match('/^#[0-9a-fA-F]{6}$/', (string) $style['accent_color'])) {
             $style['accent_color'] = self::STYLE_DEFAULTS['accent_color'];
         }
@@ -181,8 +192,18 @@ class YearbookText
      */
     public static function fonts(): array
     {
-        $bundled = fn(string $file) => resource_path('fonts/yearbook/' . $file);
-        $public  = fn(string $file) => public_path('css/' . $file);
+        // Every bundled font is a static TTF under the SIL Open Font License
+        // (licence files sit next to the fonts in public/fonts/yearbook).
+        $yb     = fn(string $file) => public_path('fonts/yearbook/' . $file);
+        $public = fn(string $file) => public_path('css/' . $file);
+
+        // A bundled font: label, family name, fallback generic family, files by style.
+        $font = fn(string $label, string $family, string $fallback, array $files) => [
+            'label'  => $label,
+            'family' => 'YB ' . $family,
+            'stack'  => "'YB {$family}', " . ($fallback === 'sans' ? "'DejaVu Sans', sans-serif" : "'DejaVu Serif', serif"),
+            'files'  => array_map($yb, $files),
+        ];
 
         $cinzel = [
             'label'  => 'Cinzel (engraved capitals)',
@@ -192,44 +213,83 @@ class YearbookText
         ];
 
         return [
+            // Cover title, page titles, section names.
             'script' => [
-                'classic'     => ['label' => 'Classic Italic Serif (default)', 'stack' => "'DejaVu Serif', serif", 'files' => []],
-                'great-vibes' => ['label' => 'Great Vibes (flowing script)', 'family' => 'YB Great Vibes', 'stack' => "'YB Great Vibes', 'DejaVu Serif', serif", 'files' => ['normal' => $bundled('GreatVibes-Regular.ttf')]],
-                'pinyon'      => ['label' => 'Pinyon Script (formal script)', 'family' => 'YB Pinyon', 'stack' => "'YB Pinyon', 'DejaVu Serif', serif", 'files' => ['normal' => $bundled('PinyonScript-Regular.ttf')]],
-                'alex-brush'  => ['label' => 'Alex Brush (brush script)', 'family' => 'YB Alex Brush', 'stack' => "'YB Alex Brush', 'DejaVu Serif', serif", 'files' => ['normal' => $bundled('AlexBrush-Regular.ttf')]],
-                'cinzel'      => $cinzel,
+                'classic'      => ['label' => 'Classic Italic Serif (default)', 'stack' => "'DejaVu Serif', serif", 'files' => []],
+                'great-vibes'  => $font('Great Vibes (flowing script)', 'Great Vibes', 'serif', ['normal' => 'GreatVibes-Regular.ttf']),
+                'pinyon'       => $font('Pinyon Script (formal script)', 'Pinyon', 'serif', ['normal' => 'PinyonScript-Regular.ttf']),
+                'alex-brush'   => $font('Alex Brush (brush script)', 'Alex Brush', 'serif', ['normal' => 'AlexBrush-Regular.ttf']),
+                'parisienne'   => $font('Parisienne (graceful script)', 'Parisienne', 'serif', ['normal' => 'Parisienne-Regular.ttf']),
+                'allura'       => $font('Allura (calligraphy)', 'Allura', 'serif', ['normal' => 'Allura-Regular.ttf']),
+                'tangerine'    => $font('Tangerine (fine calligraphy)', 'Tangerine', 'serif', ['normal' => 'Tangerine-Regular.ttf', 'bold' => 'Tangerine-Bold.ttf']),
+                'sacramento'   => $font('Sacramento (handwritten)', 'Sacramento', 'serif', ['normal' => 'Sacramento-Regular.ttf']),
+                'playball'     => $font('Playball (sporty script)', 'Playball', 'serif', ['normal' => 'Playball-Regular.ttf']),
+                'kaushan'      => $font('Kaushan Script (bold brush)', 'Kaushan', 'serif', ['normal' => 'KaushanScript-Regular.ttf']),
+                'cinzel'       => $cinzel,
+                'cinzel-deco'  => $font('Cinzel Decorative (ornate capitals)', 'Cinzel Decorative', 'serif', ['normal' => 'CinzelDecorative-Regular.ttf', 'bold' => 'CinzelDecorative-Bold.ttf']),
+                'abril'        => $font('Abril Fatface (bold display)', 'Abril Fatface', 'serif', ['normal' => 'AbrilFatface-Regular.ttf']),
             ],
+            // Graduate names, poems, verses, cover story.
             'serif' => [
                 'dejavu-serif' => ['label' => 'DejaVu Serif (default)', 'stack' => "'DejaVu Serif', serif", 'files' => []],
-                'crimson'      => ['label' => 'Crimson Text (book serif)', 'family' => 'YB Crimson', 'stack' => "'YB Crimson', 'DejaVu Serif', serif", 'files' => [
-                    'normal' => $bundled('CrimsonText-Regular.ttf'), 'bold' => $bundled('CrimsonText-Bold.ttf'),
-                    'italic' => $bundled('CrimsonText-Italic.ttf'),  'bold_italic' => $bundled('CrimsonText-BoldItalic.ttf'),
-                ]],
+                'crimson'      => $font('Crimson Text (book serif)', 'Crimson', 'serif', ['normal' => 'CrimsonText-Regular.ttf', 'bold' => 'CrimsonText-Bold.ttf', 'italic' => 'CrimsonText-Italic.ttf', 'bold_italic' => 'CrimsonText-BoldItalic.ttf']),
+                'cardo'        => $font('Cardo (classic book)', 'Cardo', 'serif', ['normal' => 'Cardo-Regular.ttf', 'bold' => 'Cardo-Bold.ttf', 'italic' => 'Cardo-Italic.ttf']),
+                'old-standard' => $font('Old Standard (vintage print)', 'Old Standard', 'serif', ['normal' => 'OldStandard-Regular.ttf', 'bold' => 'OldStandard-Bold.ttf', 'italic' => 'OldStandard-Italic.ttf']),
+                'spectral'     => $font('Spectral (elegant serif)', 'Spectral', 'serif', ['normal' => 'Spectral-Regular.ttf', 'bold' => 'Spectral-Bold.ttf', 'italic' => 'Spectral-Italic.ttf', 'bold_italic' => 'Spectral-BoldItalic.ttf']),
+                'goudy'        => $font('Sorts Mill Goudy (old-style)', 'Goudy', 'serif', ['normal' => 'SortsMillGoudy-Regular.ttf', 'italic' => 'SortsMillGoudy-Italic.ttf']),
+                'quattrocento' => $font('Quattrocento (formal serif)', 'Quattrocento', 'serif', ['normal' => 'Quattrocento-Regular.ttf', 'bold' => 'Quattrocento-Bold.ttf']),
+                'alice'        => $font('Alice (storybook serif)', 'Alice', 'serif', ['normal' => 'Alice-Regular.ttf']),
                 'cinzel'       => $cinzel,
                 'times'        => ['label' => 'Times', 'stack' => "'Times New Roman', Times, serif", 'files' => []],
             ],
+            // Messages, programme, lists and captions.
             'sans' => [
-                'dejavu-sans' => ['label' => 'DejaVu Sans (default)', 'stack' => "'DejaVu Sans', sans-serif", 'files' => []],
-                'poppins'     => ['label' => 'Poppins', 'family' => 'YB Poppins', 'stack' => "'YB Poppins', 'DejaVu Sans', sans-serif", 'files' => [
+                'dejavu-sans'  => ['label' => 'DejaVu Sans (default)', 'stack' => "'DejaVu Sans', sans-serif", 'files' => []],
+                'poppins'      => ['label' => 'Poppins', 'family' => 'YB Poppins', 'stack' => "'YB Poppins', 'DejaVu Sans', sans-serif", 'files' => [
                     'normal' => $public('Poppins/Poppins-Regular.ttf'), 'bold' => $public('Poppins/Poppins-Bold.ttf'),
                     'italic' => $public('Poppins/Poppins-Italic.ttf'),  'bold_italic' => $public('Poppins/Poppins-BoldItalic.ttf'),
                 ]],
-                'inter'       => ['label' => 'Inter', 'family' => 'YB Inter', 'stack' => "'YB Inter', 'DejaVu Sans', sans-serif", 'files' => [
+                'inter'        => ['label' => 'Inter', 'family' => 'YB Inter', 'stack' => "'YB Inter', 'DejaVu Sans', sans-serif", 'files' => [
                     'normal' => $public('Inter/static/Inter_18pt-Regular.ttf'), 'bold' => $public('Inter/static/Inter_18pt-Bold.ttf'),
                     'italic' => $public('Inter/static/Inter_18pt-Italic.ttf'),  'bold_italic' => $public('Inter/static/Inter_18pt-BoldItalic.ttf'),
                 ]],
-                'helvetica'   => ['label' => 'Helvetica', 'stack' => 'Helvetica, Arial, sans-serif', 'files' => []],
+                'lato'         => $font('Lato (friendly, clear)', 'Lato', 'sans', ['normal' => 'Lato-Regular.ttf', 'bold' => 'Lato-Bold.ttf', 'italic' => 'Lato-Italic.ttf', 'bold_italic' => 'Lato-BoldItalic.ttf']),
+                'pt-sans'      => $font('PT Sans (compact, readable)', 'PT Sans', 'sans', ['normal' => 'PT_Sans-Web-Regular.ttf', 'bold' => 'PT_Sans-Web-Bold.ttf', 'italic' => 'PT_Sans-Web-Italic.ttf', 'bold_italic' => 'PT_Sans-Web-BoldItalic.ttf']),
+                'fira-sans'    => $font('Fira Sans (modern)', 'Fira Sans', 'sans', ['normal' => 'FiraSans-Regular.ttf', 'bold' => 'FiraSans-Bold.ttf', 'italic' => 'FiraSans-Italic.ttf', 'bold_italic' => 'FiraSans-BoldItalic.ttf']),
+                'helvetica'    => ['label' => 'Helvetica', 'stack' => 'Helvetica, Arial, sans-serif', 'files' => []],
             ],
         ];
     }
 
-    /** {role: {key: label}} for the font pickers. */
+    /** Font names for the builder's pickers, by role. */
     public static function fontChoices(): array
     {
         return array_map(
             fn(array $role) => array_map(fn(array $font) => $font['label'], $role),
             self::fonts()
         );
+    }
+
+    /**
+     * What the builder needs to show a sample of each font in the browser: the
+     * regular file's public URL and a CSS fallback stack.
+     */
+    public static function fontSamples(): array
+    {
+        $root    = str_replace('\\', '/', public_path());
+        $samples = [];
+        foreach (self::fonts() as $role => $fonts) {
+            foreach ($fonts as $key => $font) {
+                $file = str_replace('\\', '/', $font['files']['normal'] ?? '');
+                $url  = $file !== '' && str_starts_with($file, $root) ? asset(ltrim(substr($file, strlen($root)), '/')) : null;
+                $samples[$role][$key] = [
+                    'family' => $url ? "YBP {$role} {$key}" : null,
+                    'url'    => $url,
+                    'stack'  => $font['stack'],
+                ];
+            }
+        }
+        return $samples;
     }
 
     /**
@@ -280,16 +340,33 @@ class YearbookText
     // Apply the text-size percentage to the body-copy sizes of the stylesheet
     // (the ones followed by a "scales" comment). Headings and tightly packed
     // layouts keep their designed size so a page can never overflow.
-    public static function scaleCss(string $css, int $percent): string
+    /**
+     * Apply the text sizes. Sizes marked "scales" are reading text (body size);
+     * other sizes in a rule set in the heading font follow the heading size, and
+     * those in the names font follow the names size. Everything else is fixed.
+     *
+     * @param int|array $scale body percent, or a style array with font_scale / heading_scale / name_scale
+     */
+    public static function scaleCss(string $css, int|array $scale): string
     {
-        if ($percent === 100) {
+        $pct = is_array($scale)
+            ? ['body' => (int) ($scale['font_scale'] ?? 100), 'heading' => (int) ($scale['heading_scale'] ?? 100), 'name' => (int) ($scale['name_scale'] ?? 100)]
+            : ['body' => $scale, 'heading' => 100, 'name' => 100];
+
+        if ($pct['body'] === 100 && $pct['heading'] === 100 && $pct['name'] === 100) {
             return $css;
         }
 
-        return preg_replace_callback(
-            '/font-size:\s*([\d.]+)px(?=;\s*\/\* scales)/',
-            fn($m) => 'font-size: ' . round((float) $m[1] * $percent / 100, 2) . 'px',
-            $css
-        );
+        return preg_replace_callback('/([^{}]*)\{([^{}]*)\}/', function ($rule) use ($pct) {
+            $role = str_contains($rule[2], 'var(--yb-script)') ? 'heading'
+                : (str_contains($rule[2], 'var(--yb-serif)') ? 'name' : null);
+
+            $body = preg_replace_callback('/font-size:\s*([\d.]+)px(\s*;\s*\/\* scales)?/', function ($f) use ($pct, $role) {
+                $percent = !empty($f[2]) ? $pct['body'] : ($role ? $pct[$role] : 100);
+                return $percent === 100 ? $f[0] : 'font-size: ' . round((float) $f[1] * $percent / 100, 2) . 'px' . ($f[2] ?? '');
+            }, $rule[2]);
+
+            return $rule[1] . '{' . $body . '}';
+        }, $css);
     }
 }
