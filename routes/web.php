@@ -51,6 +51,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get  ('/pending',              [PendingController::class, 'index'])  ->name('pending.index');
     Route::patch('/pending/{id}/approve', [PendingController::class, 'approve'])->name('pending.approve');
     Route::patch('/pending/{id}/reject',  [PendingController::class, 'reject']) ->name('pending.reject');
+    Route::patch('/accounts/{id}/approve', [PendingController::class, 'approveAccount'])->name('accounts.approve')->whereNumber('id');
+    Route::patch('/accounts/{id}/reject',  [PendingController::class, 'rejectAccount']) ->name('accounts.reject')->whereNumber('id');
 
     Route::get   ('/strands',      [StrandController::class, 'index'])  ->name('strands.index');
     Route::post  ('/strands',      [StrandController::class, 'store'])  ->name('strands.store');
@@ -102,6 +104,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::get   ('/yearbook/{id}/download', [YearbookController::class, 'download'])->name('yearbook.download')->whereNumber('id');
     Route::delete('/yearbook/{id}',          [YearbookController::class, 'destroy']) ->name('yearbook.destroy')->whereNumber('id');
+    Route::patch ('/yearbook/{id}/status',   [YearbookController::class, 'toggleStatus'])->name('yearbook.status')->whereNumber('id');
+
+    Route::get('/activity', [\App\Http\Controllers\ActivityLogController::class, 'index'])->name('activity.index');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');

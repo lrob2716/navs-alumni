@@ -5,6 +5,7 @@
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('css/admin/yearbook.css') }}?v={{ filemtime(public_path('css/admin/yearbook.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/pdf-pages.css') }}?v={{ filemtime(public_path('css/pdf-pages.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/admin/yearbook-editor.css') }}?v={{ filemtime(public_path('css/admin/yearbook-editor.css')) }}">
   <meta name="yb-routes" content="{{ json_encode([
     'ai'           => route('admin.ai.chat'),
@@ -31,6 +32,7 @@
     'eventCaption' => route('yearbook.events.caption', '__ID__'),
     'download'     => route('yearbook.download', '__ID__'),
     'destroy'      => route('yearbook.destroy', '__ID__'),
+    'status'       => route('yearbook.status', '__ID__'),
     'bulkDestroy'  => route('yearbook.bulk.destroy'),
   ]) }}">
 @endpush
@@ -117,11 +119,19 @@
 
       <div id="ybLibrary">
         @forelse($yearbooks as $yb)
-        <div class="ybw-lib-row" data-id="{{ $yb['id'] }}" data-title="{{ strtolower($yb['title']) }}">
+        @php $isPub = $yb['status'] === 'published'; @endphp
+        <div class="ybw-lib-row {{ $isPub ? '' : 'is-unpublished' }}" data-id="{{ $yb['id'] }}" data-title="{{ strtolower($yb['title']) }}">
           <input type="checkbox" class="ybw-lib-check" value="{{ $yb['id'] }}" onchange="ybUpdateBulk()" aria-label="Select {{ $yb['title'] }}">
           <div class="ybw-lib-icon"><i class="fa fa-file-pdf"></i></div>
           <div class="ybw-lib-info">
-            <div class="ybw-lib-title">{{ $yb['title'] }}</div>
+            <div class="ybw-lib-title">
+              {{ $yb['title'] }}
+              @if($isPub)
+                <span class="ybw-status ybw-status-pub" title="Alumni of this batch can open it"><i class="fa fa-circle-check"></i> Published</span>
+              @else
+                <span class="ybw-status ybw-status-off" title="Hidden from alumni; still kept here"><i class="fa fa-eye-slash"></i> Unpublished</span>
+              @endif
+            </div>
             <div class="ybw-lib-meta">Batch {{ $yb['batch_year'] }} &middot; {{ $yb['size'] }} &middot; {{ $yb['downloads'] }} download{{ $yb['downloads'] == 1 ? '' : 's' }} &middot; updated {{ $yb['updated'] }}</div>
           </div>
           <div class="ybw-lib-actions">
@@ -132,8 +142,15 @@
             <a href="{{ route('yearbook.download', $yb['id']) }}" class="ybw-btn ybw-btn-sm ybw-btn-outline" data-turbo="false">
               <i class="fa fa-download"></i> Download
             </a>
-            <form method="POST" action="{{ route('yearbook.destroy', $yb['id']) }}"
-                  onsubmit="return confirm('Delete this yearbook? Alumni will no longer be able to download it.')" style="display:inline">
+            <form method="POST" action="{{ route('yearbook.status', $yb['id']) }}" style="display:inline"
+                  onsubmit="return confirm('{{ $isPub ? 'Unpublish this yearbook? Alumni will stop seeing it, but it stays here and you can publish it again any time.' : 'Publish this yearbook again? Alumni of that batch will be able to open it.' }}')">
+              @csrf @method('PATCH')
+              <button type="submit" class="ybw-btn ybw-btn-sm ybw-btn-outline" title="{{ $isPub ? 'Hide from alumni without deleting' : 'Show to alumni again' }}">
+                <i class="fa {{ $isPub ? 'fa-eye-slash' : 'fa-eye' }}"></i> {{ $isPub ? 'Unpublish' : 'Publish' }}
+              </button>
+            </form>
+            <form method="POST" action="{{ route('yearbook.destroy', $yb['id']) }}""
+                  onsubmit="return confirm('Delete this yearbook for good? The PDF is removed. To only hide it from alumni, use Unpublish instead.')" style="display:inline">
               @csrf @method('DELETE')
               <button type="submit" class="ybw-btn ybw-btn-sm ybw-btn-danger" aria-label="Delete {{ $yb['title'] }}">
                 <i class="fa fa-trash"></i>
@@ -288,6 +305,7 @@
           <div class="yed-preview" id="ybPagePreview" hidden>
             <div class="yed-preview-loading" id="ybPagePreviewLoading"><i class="fa fa-spinner fa-spin"></i> Rendering this page…</div>
             <iframe id="ybPagePreviewFrame" title="Page preview" hidden></iframe>
+            <div id="ybPagePreviewPages" class="yed-preview-pages" hidden></div>
           </div>
         </div>
       </main>
@@ -382,6 +400,8 @@
     <div class="ybw-modal-body">
       <div id="previewLoading" class="yb-loading"></div>
       <iframe id="previewFrame" class="ybw-preview-frame" src="about:blank" title="PDF preview" style="display:none;"></iframe>
+      {{-- Phones can't show a PDF inside the page: the pages are drawn here instead --}}
+      <div id="previewPages" hidden></div>
     </div>
     <div class="ybw-modal-ft">
       <span id="previewHint" style="font-size:12px;color:var(--muted);"></span>
@@ -400,5 +420,6 @@
 @endsection
 
 @push('scripts')
+  <script src="{{ asset('js/pdf-pages.js') }}?v={{ filemtime(public_path('js/pdf-pages.js')) }}"></script>
   <script src="{{ asset('js/admin/yearbook.js') }}?v={{ filemtime(public_path('js/admin/yearbook.js')) }}"></script>
 @endpush

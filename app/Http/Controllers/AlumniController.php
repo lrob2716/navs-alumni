@@ -10,13 +10,14 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use App\Models\Alumni;
 use App\Models\AlumnusProfile;
+use App\Models\AuditLog;
 use App\Models\User;
 
 class AlumniController extends Controller
 {
     public function index()
     {
-        $alumni = Alumni::latest()->get()->map(function ($a) {
+        $alumni = Alumni::with('user:id,status')->latest()->get()->map(function ($a) {
             return [
                 'id'           => $a->id,
                 'name'         => $a->name,
@@ -27,6 +28,7 @@ class AlumniController extends Controller
                 'photo_url'    => $a->photo_url,
                 'initials'     => $a->initials,
                 'has_account'  => (bool) $a->user_id,
+                'account_status' => $a->user?->status,
             ];
         })->toArray();
 
@@ -63,7 +65,8 @@ class AlumniController extends Controller
             $data['photo'] = $request->file('photo')->store('alumni_photos', 'public');
         }
 
-        Alumni::create($data);
+        $record = Alumni::create($data);
+        AuditLog::record('alumni.created', "Added the alumni record of {$record->name} (Batch {$record->year_graduated}, {$record->strand})", $record);
 
         return redirect()->route('alumni.index')->with('success', 'Alumni record added successfully.');
     }
@@ -117,6 +120,7 @@ class AlumniController extends Controller
             }
         });
 
+        AuditLog::record('alumni.updated', "Edited the alumni record of {$alumni->name}", $alumni, ['email' => $data['email'], 'strand' => $data['strand'], 'year' => $data['year_graduated']]);
         $note = $alumni->user_id ? ' Their portal profile and sign-in email were updated too.' : '';
 
         return redirect()->route('alumni.index')->with('success', 'Alumni record updated successfully.' . $note);
@@ -137,6 +141,7 @@ class AlumniController extends Controller
 
         $temp = Str::upper(Str::random(4)) . '-' . random_int(1000, 9999) . '-' . Str::lower(Str::random(4));
         $user->update(['password' => Hash::make($temp)]);
+        AuditLog::record('account.password_reset', "Reset the password of {$alumni->name}", $user);
 
         return redirect()->route('alumni.index')
             ->with('sticky', "New temporary password for {$alumni->name}. Give it to them privately; they can change it under Security after signing in. It will not be shown again:")
@@ -154,6 +159,7 @@ class AlumniController extends Controller
 
         $userId = $alumni->user_id;
         $alumni->delete();
+        AuditLog::record('alumni.deleted', "Deleted the alumni record of {$alumni->name}" . ($userId ? ' and their portal account' : ''), $alumni, ['email' => $alumni->email]);
 
         // The portal account belongs to this record; left behind, its next login
         // would come back as an empty alumnus.

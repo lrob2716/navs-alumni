@@ -67,7 +67,8 @@ class StrandController extends Controller
 
     public function update(Request $request, $id)
     {
-        $strand = Strand::findOrFail($id);
+        $strand  = Strand::findOrFail($id);
+        $oldCode = $strand->code;
 
         $data = $request->validate([
             'code' => 'required|string|max:20|alpha_dash|unique:strands,code,' . $id,
@@ -86,6 +87,7 @@ class StrandController extends Controller
             }
             $strand->update($data);
         });
+        \App\Models\AuditLog::record('strand.updated', "Updated the strand {$data['code']}" . ($data['code'] !== $oldCode ? " (renamed from {$oldCode})" : ''), $strand);
 
         return redirect()->route('strands.index')
                          ->with('success', 'Strand updated successfully.');
@@ -102,6 +104,7 @@ class StrandController extends Controller
         }
 
         $strand->delete();
+        \App\Models\AuditLog::record('strand.deleted', "Deleted the strand {$strand->code}", $strand);
 
         return redirect()->route('strands.index')
                          ->with('success', 'Strand deleted successfully.');

@@ -1162,7 +1162,11 @@ async function renderPagePreview() {
   const loading = $('ybPagePreviewLoading');
   const seq     = ++previewSeq;
 
+  const pagesBox = $('ybPagePreviewPages');
+  state.pageView?.destroy();
+  state.pageView = null;
   frame.hidden   = true;
+  if (pagesBox) pagesBox.hidden = true;
   loading.hidden = false;
 
   if (!page?.sections && !page?.album) {
@@ -1180,6 +1184,14 @@ async function renderPagePreview() {
 
     if (state.pageUrl) URL.revokeObjectURL(state.pageUrl);
     state.pageUrl = URL.createObjectURL(blob);
+
+    // Phones: draw the page(s) ourselves; the browser can't show a PDF here.
+    if (pagesBox && window.PdfPages?.needed()) {
+      loading.hidden  = true;
+      pagesBox.hidden = false;
+      state.pageView  = PdfPages.render(pagesBox, blob, { fallbackUrl: state.pageUrl, loadingText: 'Drawing this page…' });
+      return;
+    }
     frame.onload = () => { if (seq === previewSeq) { loading.hidden = true; frame.hidden = false; } };
     frame.src = state.pageUrl + '#toolbar=0&navpanes=0&view=Fit';
   } catch (e) {
@@ -2863,6 +2875,9 @@ function showPreview(title, subtitle, withStages) {
   frame.onload = null;
   frame.style.display = 'none';
   frame.src = 'about:blank';
+  state.bookView?.destroy();
+  state.bookView = null;
+  $('previewPages').hidden = true;
 
   $('previewTitle').textContent     = title;
   $('previewActions').style.display = 'none';
@@ -2904,15 +2919,25 @@ function setPreviewPdf(blob) {
 
   const frame    = $('previewFrame');
   const yearbook = $('previewModal').dataset.kind === 'yearbook';
-  frame.onload = () => {
+  const ready = () => {
     $('previewLoading').style.display = 'none';
-    frame.style.display               = 'block';
     $('previewActions').style.display = 'flex';
     $('publishBtn').style.display     = yearbook ? '' : 'none';
     $('previewHint').innerHTML        = yearbook
       ? '<i class="fa fa-circle-info"></i> Review the pages, then print or publish.'
       : '<i class="fa fa-circle-info"></i> The album is shared with this batch automatically.';
   };
+
+  // Phones: draw the pages ourselves; the browser can't show a PDF in the modal.
+  if (window.PdfPages?.needed()) {
+    const box = $('previewPages');
+    box.hidden = false;
+    ready();
+    state.bookView = PdfPages.render(box, blob, { fallbackUrl: state.previewUrl, loadingText: 'Drawing the pages…' });
+    return;
+  }
+
+  frame.onload = () => { ready(); frame.style.display = 'block'; };
   frame.src = state.previewUrl + '#toolbar=0&navpanes=0&view=FitH';
 }
 
@@ -2920,6 +2945,9 @@ window.closePreviewModal = function () {
   clearInterval(buildTicker);
   $('previewModal').style.display = 'none';
   $('previewFrame').src = 'about:blank';
+  state.bookView?.destroy();
+  state.bookView = null;
+  $('previewPages').hidden = true;
 };
 
 const buildPayload = () => ({ batch_year: getYear(), strand: getStrand(), paper_size: getPaperSize(), print_mode: getPrintMode() });
@@ -2943,6 +2971,12 @@ window.buildPreview = async function () {
 
 window.printFromPreview = function () {
   const frame = $('previewFrame');
+  // Drawn pages (phones): open the PDF itself so the phone's viewer can print it.
+  if (state.previewUrl && state.bookView) {
+    window.open(state.previewUrl, '_blank');
+    toast('The PDF opened in a new tab. Print it from there.', 'info');
+    return;
+  }
   if (!state.previewUrl || frame.style.display === 'none') { toast('The preview is not ready yet.', 'error'); return; }
 
   try {
@@ -2996,13 +3030,18 @@ function libraryRowHTML(y) {
       <input type="checkbox" class="ybw-lib-check" value="${y.yearbook_id}" onchange="ybUpdateBulk()" aria-label="Select ${esc(y.title)}">
       <div class="ybw-lib-icon"><i class="fa fa-file-pdf"></i></div>
       <div class="ybw-lib-info">
-        <div class="ybw-lib-title">${esc(y.title)}</div>
+        <div class="ybw-lib-title">${esc(y.title)} <span class="ybw-status ybw-status-pub" title="Alumni of this batch can open it"><i class="fa fa-circle-check"></i> Published</span></div>
         <div class="ybw-lib-meta">Batch ${esc(y.batch_year)} &middot; ${esc(y.size)} &middot; ${y.downloads} download${y.downloads === 1 ? '' : 's'} &middot; updated just now</div>
       </div>
       <div class="ybw-lib-actions">
         <button type="button" class="ybw-btn ybw-btn-sm ybw-btn-outline" onclick="editYearbook('${esc(y.batch_year)}', '${esc(y.strand)}')"><i class="fa fa-pen-to-square"></i> Edit</button>
         <a href="${esc(y.download_url)}" class="ybw-btn ybw-btn-sm ybw-btn-outline" data-turbo="false"><i class="fa fa-download"></i> Download</a>
-        <form method="POST" action="${esc(destroy)}" onsubmit="return confirm('Delete this yearbook? Alumni will no longer be able to download it.')" style="display:inline">
+        <form method="POST" action="${esc(R.status.replace('__ID__', y.yearbook_id))}" onsubmit="return confirm('Unpublish this yearbook? Alumni will stop seeing it, but it stays here and you can publish it again any time.')" style="display:inline">
+          <input type="hidden" name="_token" value="${esc(meta('csrf-token'))}">
+          <input type="hidden" name="_method" value="PATCH">
+          <button type="submit" class="ybw-btn ybw-btn-sm ybw-btn-outline" title="Hide from alumni without deleting"><i class="fa fa-eye-slash"></i> Unpublish</button>
+        </form>
+        <form method="POST" action="${esc(destroy)}" onsubmit="return confirm('Delete this yearbook for good? The PDF is removed. To only hide it from alumni, use Unpublish instead.')" style="display:inline">
           <input type="hidden" name="_token" value="${esc(meta('csrf-token'))}">
           <input type="hidden" name="_method" value="DELETE">
           <button type="submit" class="ybw-btn ybw-btn-sm ybw-btn-danger" aria-label="Delete ${esc(y.title)}"><i class="fa fa-trash"></i></button>

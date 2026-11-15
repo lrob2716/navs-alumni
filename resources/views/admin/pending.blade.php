@@ -1,11 +1,80 @@
 @extends('layouts.admin')
 @section('title', 'Pending Requests')
 @section('page-title', 'Pending Requests')
-@section('page-sub', 'Alumni asking for their batch yearbook. Publishing the yearbook approves the waiting requests automatically.')
+@section('page-sub', 'New portal accounts to approve, and alumni asking for their batch yearbook.')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/admin/pending.css') }}?v={{ filemtime(public_path('css/admin/pending.css')) }}">
 @endpush
 @section('content')
+
+{{-- ── New accounts: registrations the school did not have on record ── --}}
+<div class="panel pr-accounts" style="--delay:.04s" id="newAccounts">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title"><i class="fa fa-user-clock"></i> New accounts
+        @if($accountsPending)<span class="panel-badge">{{ $accountsPending }} waiting</span>@endif
+      </h2>
+      <p class="pr-panel-sub">People who registered with an email the school does not have on record. Check that they really graduated from NAVS in that batch before approving; an account opens that batch's yearbook and classmates list.</p>
+    </div>
+  </div>
+
+  @if($accounts->isEmpty())
+    <div class="pr-accounts-empty"><i class="fa fa-circle-check"></i> No accounts waiting. Graduates whose email the school already has are let in automatically.</div>
+  @else
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Says they are</th><th>Registered</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        @foreach($accounts as $acc)
+        <tr>
+          <td>
+            <div class="pr-name-cell">
+              <div class="pr-avatar">{{ strtoupper(substr($acc['name'], 0, 1)) }}</div>
+              <span>{{ $acc['name'] }}</span>
+            </div>
+          </td>
+          <td><span class="pr-email">{{ $acc['email'] }}</span></td>
+          <td>
+            <strong>{{ $acc['strand'] }} · Batch {{ $acc['year'] }}</strong>
+            <div class="pr-hint">{{ $acc['batchmates'] }} other{{ $acc['batchmates'] == 1 ? '' : 's' }} on record for that batch</div>
+          </td>
+          <td><span class="pr-date">{{ $acc['date'] }}</span></td>
+          <td>
+            @if($acc['status'] === 'pending')
+              <span class="badge badge-pending">Waiting</span>
+            @else
+              <span class="badge badge-rejected">Rejected</span>
+            @endif
+          </td>
+          <td>
+            <div class="pr-actions">
+              <form method="POST" action="{{ route('accounts.approve', $acc['id']) }}" style="display:inline"
+                    onsubmit="return confirm('Approve {{ addslashes($acc['name']) }}? They can sign in and open the Batch {{ $acc['year'] }} yearbook.')">
+                @csrf @method('PATCH')
+                <button type="submit" class="pr-btn pr-btn-approve"><i class="fa fa-check"></i> Approve</button>
+              </form>
+              @if($acc['status'] === 'pending')
+              <form method="POST" action="{{ route('accounts.reject', $acc['id']) }}" style="display:inline"
+                    onsubmit="return confirm('Reject {{ addslashes($acc['name']) }}? They will be told their registration was not approved.')">
+                @csrf @method('PATCH')
+                <button type="submit" class="pr-btn pr-btn-reject"><i class="fa fa-xmark"></i> Reject</button>
+              </form>
+              @endif
+            </div>
+          </td>
+        </tr>
+        @endforeach
+      </tbody>
+    </table>
+  </div>
+  @endif
+</div>
+
+<h2 class="pr-section-title"><i class="fa fa-book-open"></i> Yearbook requests
+  <small>Publishing a batch's yearbook approves its waiting requests automatically.</small>
+</h2>
 
 <div class="pr-stats-grid">
   <div class="stat-card" style="--delay:.07s">

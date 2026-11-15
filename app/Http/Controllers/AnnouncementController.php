@@ -41,7 +41,9 @@ class AnnouncementController extends Controller
             'status'   => 'required|in:published,draft',
         ]);
 
-        Announcement::create($data);
+        $announcement = Announcement::create($data);
+        \App\Models\AuditLog::record($data['status'] === 'published' ? 'announcement.published' : 'announcement.drafted',
+            ($data['status'] === 'published' ? 'Published' : 'Saved a draft of') . " the announcement \"{$announcement->title}\"", $announcement);
 
         $msg = $data['status'] === 'published'
             ? 'Announcement published and visible to all alumni.'
@@ -63,6 +65,10 @@ class AnnouncementController extends Controller
 
         $wasPublished = $announcement->status === 'published';
         $announcement->update($data);
+        if ($wasPublished !== ($data['status'] === 'published')) {
+            \App\Models\AuditLog::record($data['status'] === 'published' ? 'announcement.published' : 'announcement.unpublished',
+                ($data['status'] === 'published' ? 'Published' : 'Moved back to drafts') . " the announcement \"{$announcement->title}\"", $announcement);
+        }
 
         $msg = $data['status'] === 'published'
             ? ($wasPublished ? 'Announcement updated and visible to alumni.' : 'Announcement published and now visible to alumni.')
@@ -73,7 +79,9 @@ class AnnouncementController extends Controller
 
     public function destroy($id)
     {
-        Announcement::findOrFail($id)->delete();
+        $announcement = Announcement::findOrFail($id);
+        $announcement->delete();
+        \App\Models\AuditLog::record('announcement.deleted', "Deleted the announcement \"{$announcement->title}\"", $announcement);
 
         return redirect()->route('announcements.index')
                          ->with('success', 'Announcement deleted.');

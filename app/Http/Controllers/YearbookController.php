@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Alumni;
+use App\Models\AuditLog;
 use App\Models\Strand;
 use App\Models\Yearbook;
 use App\Services\YearbookNotifier;
@@ -18,6 +19,7 @@ class YearbookController extends Controller
             'title'      => $yb->title,
             'batch_year' => $yb->batch_year,
             'strand'     => $yb->strand ?? '',
+            'status'     => $yb->status ?? Yearbook::PUBLISHED,
             'size'       => $yb->file_size_label,
             'downloads'  => $yb->downloads,
             'updated'    => $yb->updated_at?->format('M d, Y') ?? '—',
@@ -53,9 +55,12 @@ class YearbookController extends Controller
             'file_path'  => $path,
             'file_name'  => $fileName,
             'file_size'  => $file->getSize(),
+            'status'     => Yearbook::PUBLISHED,
+            'published_at' => now(),
         ]);
 
         $notified = YearbookNotifier::announce($year, $yearbook);
+        AuditLog::record('yearbook.uploaded', "Uploaded and published {$yearbook->title} (ready-made PDF)", $yearbook, ['file' => $fileName] + $notified);
 
         return redirect()->route('yearbook.index')
             ->with('success', "Yearbook {$year} uploaded successfully." . YearbookNotifier::summary($notified));
@@ -72,11 +77,35 @@ class YearbookController extends Controller
         return response()->download(Storage::disk('public')->path($yb->file_path), $yb->file_name);
     }
 
+    /**
+     * Withdraw a published yearbook from alumni, or put it back. The file stays
+     * in the library either way; nobody is messaged when it comes back.
+     */
+    public function toggleStatus($id)
+    {
+        $yb = Yearbook::findOrFail($id);
+
+        if ($yb->isPublished()) {
+            $yb->update(['status' => Yearbook::UNPUBLISHED]);
+            AuditLog::record('yearbook.unpublished', "Unpublished {$yb->title}: hidden from alumni", $yb);
+            $msg = "{$yb->title} is unpublished. Alumni can no longer see or download it; it stays here in the library.";
+        } else {
+            $yb->update(['status' => Yearbook::PUBLISHED, 'published_at' => now()]);
+            AuditLog::record('yearbook.republished', "Published {$yb->title} again", $yb);
+            $msg = "{$yb->title} is published again. Alumni of that batch can open it.";
+        }
+
+        return request()->expectsJson()
+            ? response()->json(['success' => true, 'status' => $yb->status, 'message' => $msg])
+            : redirect()->route('yearbook.index')->with('success', $msg);
+    }
+
     public function destroy($id)
     {
         $yb = Yearbook::findOrFail($id);
         Storage::disk('public')->delete($yb->file_path);
         $yb->delete();
+        AuditLog::record('yearbook.deleted', "Deleted {$yb->title} and its PDF", $yb, ['batch_year' => $yb->batch_year, 'file' => $yb->file_name]);
 
         return redirect()->route('yearbook.index')
                          ->with('success', $yb->title . ' deleted successfully.');
@@ -93,6 +122,7 @@ class YearbookController extends Controller
         foreach ($yearbooks as $yb) {
             Storage::disk('public')->delete($yb->file_path);
             $yb->delete();
+            AuditLog::record('yearbook.deleted', "Deleted {$yb->title} and its PDF (bulk delete)", $yb, ['batch_year' => $yb->batch_year, 'file' => $yb->file_name]);
         }
 
         $count = $yearbooks->count();

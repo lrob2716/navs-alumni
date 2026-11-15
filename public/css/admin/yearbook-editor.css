@@ -609,3 +609,10 @@ html.dark .yed-rtabs button.active { color: #f87171; }
   .yed-group-hd { display: none; }
   .yed-rtabs { position: static; }
 }
+
+
+/* Pages drawn by PdfPages on phones (whole-book modal and single-page preview) */
+#previewModal #previewPages:not([hidden]) { flex: 1; min-height: 0; height: 100%; }
+.yed-preview .yed-preview-pages:not([hidden]) {
+  width: min(100%, 860px); height: 100%; min-height: 520px; border-radius: 4px;
+}

@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use App\Models\YearbookRequest;
 use App\Models\Alumni;
 use App\Models\Yearbook;
+use App\Models\User;
+use App\Models\AuditLog;
 use App\Services\YearbookNotifier;
 
 class PendingController extends Controller
@@ -33,8 +35,27 @@ class PendingController extends Controller
         $approvedCount = collect($requests)->where('status', 'approved')->count();
         $rejectedCount = collect($requests)->where('status', 'rejected')->count();
 
+        // New portal accounts waiting for a decision (and the ones turned down,
+        // so a mistake can be undone).
+        $accounts = User::where('role', 'alumnus')->whereIn('status', ['pending', 'rejected'])
+            ->with('alumni')->orderByRaw("status = 'pending' desc")->latest()->get()
+            ->map(fn($u) => [
+                'id'     => $u->id,
+                'name'   => $u->name,
+                'email'  => $u->email,
+                'strand' => $u->alumni->strand ?? '—',
+                'year'   => $u->alumni->year_graduated ?? '—',
+                'status' => $u->status,
+                'date'   => $u->created_at?->format('M d, Y') ?? '—',
+                // How many others the school has on record for that batch.
+                'batchmates' => $u->alumni
+                    ? Alumni::where('year_graduated', $u->alumni->year_graduated)->where('id', '!=', $u->alumni->id)->count()
+                    : 0,
+            ]);
+        $accountsPending = $accounts->where('status', 'pending')->count();
+
         return view('admin.pending', compact(
-            'requests', 'pendingCount', 'approvedCount', 'rejectedCount'
+            'requests', 'pendingCount', 'approvedCount', 'rejectedCount', 'accounts', 'accountsPending'
         ));
     }
 
@@ -53,6 +74,7 @@ class PendingController extends Controller
                 . "You'll get a message here as soon as it's published.";
 
         YearbookNotifier::message($r->alumni_id, $body);
+        AuditLog::record('request.approved', 'Approved the yearbook request of ' . ($r->alumni->name ?? 'an alumnus') . " (Batch {$r->batch_year})", $r);
 
         return back()->with('success', 'Yearbook request approved for ' . ($r->alumni->name ?? 'the alumnus') . '.');
     }
@@ -68,9 +90,34 @@ class PendingController extends Controller
             . "If you think this is a mistake, please reach out here and we'll take another look."
         );
 
+        AuditLog::record('request.rejected', 'Rejected the yearbook request of ' . ($r->alumni->name ?? 'an alumnus') . " (Batch {$r->batch_year})", $r);
+
         return back()->with('success', 'Yearbook request rejected for ' . ($r->alumni->name ?? 'the alumnus') . '.');
     }
 
-    // Sends a system message to a specific alumnus, creating their conversation
-    // if they don't have one yet, and reopening it if it was closed.
+    /** Let a newly registered alumnus sign in. */
+    public function approveAccount($id)
+    {
+        $user = User::where('role', 'alumnus')->findOrFail($id);
+        $user->update(['status' => 'active']);
+
+        if ($user->alumni) {
+            YearbookNotifier::message($user->alumni->id,
+                'Welcome to the NAVS Alumni Portal, ' . explode(' ', $user->name)[0] . '! Your account has been approved. '
+                . 'Your batch yearbook and events album are under Yearbooks, and you can message the school here any time.');
+        }
+        AuditLog::record('account.approved', "Approved the portal account of {$user->name} ({$user->email})", $user);
+
+        return back()->with('success', "{$user->name} can now sign in.");
+    }
+
+    /** Turn down a registration; it can still be approved later from this page. */
+    public function rejectAccount($id)
+    {
+        $user = User::where('role', 'alumnus')->findOrFail($id);
+        $user->update(['status' => 'rejected']);
+        AuditLog::record('account.rejected', "Rejected the portal account of {$user->name} ({$user->email})", $user);
+
+        return back()->with('success', "{$user->name}'s registration was rejected. They are told so when they try to sign in.");
+    }
 }

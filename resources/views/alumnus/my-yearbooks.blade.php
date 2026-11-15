@@ -4,6 +4,7 @@
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('css/alumnus/my-yearbooks.css') }}?v={{ filemtime(public_path('css/alumnus/my-yearbooks.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/pdf-pages.css') }}?v={{ filemtime(public_path('css/pdf-pages.css')) }}">
 @endpush
 
 @section('content')
@@ -129,5 +130,6 @@
   <script>
     window.__YEARBOOKS__ = {!! $yearbookJson ?? '{}' !!};
   </script>
+  <script src="{{ asset('js/pdf-pages.js') }}?v={{ filemtime(public_path('js/pdf-pages.js')) }}"></script>
   <script src="{{ asset('js/alumnus/my-yearbooks.js') }}?v={{ filemtime(public_path('js/alumnus/my-yearbooks.js')) }}"></script>
 @endpush

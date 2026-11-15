@@ -752,3 +752,12 @@ select.auth-input {
 .auth-forgot-box strong { display: block; margin-bottom: 2px; }
 .auth-forgot-contact { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
 .auth-forgot-contact a { color: #9b1c1c; font-weight: 600; text-decoration: none; }
+
+/* Register: what happens after "Create Account" */
+.auth-approval-note {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin: 4px 0 18px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(155, 28, 28, .05); border: 1px solid rgba(155, 28, 28, .14);
+  font-size: 12px; line-height: 1.55; color: var(--muted, #6b6b6b);
+}
+.auth-approval-note i { margin-top: 2px; color: #9b1c1c; }

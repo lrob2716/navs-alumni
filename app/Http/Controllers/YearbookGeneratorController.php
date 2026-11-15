@@ -598,6 +598,8 @@ class YearbookGeneratorController extends Controller
             Storage::disk('public')->delete($yearbook->file_path);
             $yearbook->update([
                 'strand'    => $strand,
+                'status'    => Yearbook::PUBLISHED,
+                'published_at' => now(),
                 'file_path' => 'yearbooks/' . $fileName,
                 'file_name' => $fileName,
                 'file_size' => strlen($content),
@@ -607,6 +609,8 @@ class YearbookGeneratorController extends Controller
                 'title'      => $title,
                 'batch_year' => $batchYear,
                 'strand'     => $strand,
+                'status'     => Yearbook::PUBLISHED,
+                'published_at' => now(),
                 'file_path'  => 'yearbooks/' . $fileName,
                 'file_name'  => $fileName,
                 'file_size'  => strlen($content),
@@ -614,6 +618,12 @@ class YearbookGeneratorController extends Controller
         }
 
         $notified = YearbookNotifier::announce($batchYear, $yearbook, $isUpdate);
+        \App\Models\AuditLog::record(
+            $isUpdate ? 'yearbook.republished' : 'yearbook.published',
+            ($isUpdate ? 'Republished ' : 'Published ') . $yearbook->title . ' from the Yearbook Editor',
+            $yearbook,
+            ['file' => $fileName, 'size' => $yearbook->file_size_label] + $notified
+        );
 
         return response()->json([
             'success'      => true,
@@ -626,6 +636,7 @@ class YearbookGeneratorController extends Controller
             'yearbook_id'  => $yearbook->id,
             'download_url' => route('yearbook.download', $yearbook->id),
             'title'        => $yearbook->title,
+            'strand'       => $yearbook->strand ?? '',
             'size'         => $yearbook->file_size_label,
             'downloads'    => $yearbook->downloads,
         ]);

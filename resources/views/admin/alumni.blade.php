@@ -136,7 +136,13 @@
                   {{ strtoupper(substr($a['name'], 0, 1)) }}
                 @endif
               </div>
-              <span class="alm-name-text">{{ $a['name'] }}</span>
+              <span class="alm-name-text">{{ $a['name'] }}
+                @if($a['account_status'] === 'pending')
+                  <a href="{{ route('pending.index') }}#newAccounts" class="badge badge-pending" style="margin-left:6px;font-size:10px;text-decoration:none" title="Registered; waiting for your approval">Waiting approval</a>
+                @elseif($a['account_status'] === 'rejected')
+                  <span class="badge badge-rejected" style="margin-left:6px;font-size:10px">Rejected</span>
+                @endif
+              </span>
             </div>
           </td>
           <td>

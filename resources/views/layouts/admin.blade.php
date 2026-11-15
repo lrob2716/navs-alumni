@@ -94,6 +94,12 @@
       @endif
       <span class="nav-indicator"></span>
     </a>
+    <a href="{{ route('activity.index') }}"
+       class="nav-item {{ request()->routeIs('activity.*') ? 'active' : '' }}">
+      <span class="nav-icon"><i class="fa fa-clock-rotate-left"></i></span>
+      <span class="nav-label">Activity Log</span>
+      <span class="nav-indicator"></span>
+    </a>
     <a href="{{ route('settings.index') }}"
        class="nav-item {{ request()->routeIs('settings.*') ? 'active' : '' }}">
       <span class="nav-icon"><i class="fa fa-gear"></i></span>
@@ -250,7 +256,7 @@
 </div>
 
 {{-- Phones and small tablets: all navigation sits in this bottom bar (no top menu). --}}
-@php $inMore = request()->routeIs('announcements.*', 'pending.*', 'events.*', 'strands.*', 'settings.*'); @endphp
+@php $inMore = request()->routeIs('announcements.*', 'pending.*', 'events.*', 'strands.*', 'settings.*', 'activity.*'); @endphp
 <nav class="mb-nav" aria-label="Admin (mobile)">
   <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}"><i class="fa fa-chart-line"></i><span>Home</span></a>
   <a href="{{ route('yearbook.index') }}" class="{{ request()->routeIs('yearbook.*') ? 'active' : '' }}"><i class="fa fa-book"></i><span>Yearbooks</span></a>
@@ -274,6 +280,7 @@
     <a href="{{ route('strands.index') }}" class="mb-tile {{ request()->routeIs('strands.*') ? 'active' : '' }}"><i class="fa fa-graduation-cap"></i><span>Strands</span></a>
     <a href="{{ route('settings.index') }}" class="mb-tile {{ request()->routeIs('settings.*') ? 'active' : '' }}"><i class="fa fa-gear"></i><span>Settings</span></a>
     <a href="{{ route('admin.chat.assistant') }}" class="mb-tile"><i class="fa fa-robot"></i><span>AI Assistant</span></a>
+    <a href="{{ route('activity.index') }}" class="mb-tile {{ request()->routeIs('activity.*') ? 'active' : '' }}"><i class="fa fa-clock-rotate-left"></i><span>Activity Log</span></a>
   </div>
   <form method="POST" action="{{ route('logout') }}" data-turbo="false">
     @csrf

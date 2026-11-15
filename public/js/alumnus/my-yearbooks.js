@@ -1,110 +1,10 @@
 'use strict';
 
 // ─── Yearbook PDF preview ───────────────────────────────────────────────────
-// Desktop browsers show the PDF in their own viewer (iframe). Phones can't:
-// Android Chrome won't show a PDF inside a page, iPhone Safari shows only the
-// first page, and Chrome blocks its viewer inside embedded frames (device
-// simulators). There the pages are drawn with PDF.js instead.
-const PDFJS_URL    = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-const PDFJS_FONTS  = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/';
-
-let pdfjsPromise = null;
-let pdfSession   = 0;     // bumps on every open/close so stale renders stop
-let pdfDoc       = null;
-let pdfObserver  = null;
-
-function drawPagesInstead() {
-  let embedded = false;
-  try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
-  return embedded || window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
-}
-
-function loadPdfJs() {
-  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-  if (!pdfjsPromise) {
-    pdfjsPromise = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = PDFJS_URL;
-      s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; resolve(window.pdfjsLib); };
-      s.onerror = () => { pdfjsPromise = null; s.remove(); reject(new Error('PDF.js failed to load')); };
-      document.head.appendChild(s);
-    });
-  }
-  return pdfjsPromise;
-}
-
-function pdfStatus(box, icon, html) {
-  box.innerHTML = `<div class="al-pdf-status"><i class="fa ${icon}"></i>${html}</div>`;
-}
-
-function stopPdfPages() {
-  pdfSession++;
-  pdfObserver?.disconnect();
-  pdfObserver = null;
-  pdfDoc?.destroy();
-  pdfDoc = null;
-}
-
-async function renderPdfPages(url, downloadUrl) {
-  const box = document.getElementById('alPdfPages');
-  const session = ++pdfSession;
-  pdfStatus(box, 'fa-spinner fa-spin', 'Opening the yearbook…');
-  box.scrollTop = 0;
-
-  try {
-    const pdfjsLib = await loadPdfJs();
-    if (session !== pdfSession) return;
-    const doc = await pdfjsLib.getDocument({ url, withCredentials: true, standardFontDataUrl: PDFJS_FONTS }).promise;
-    if (session !== pdfSession) { doc.destroy(); return; }
-    pdfDoc = doc;
-
-    const first = await doc.getPage(1);
-    const base  = first.getViewport({ scale: 1 });
-    box.innerHTML = '';
-
-    // One placeholder per page, sized like the page, drawn when scrolled near.
-    const holders = [];
-    for (let n = 1; n <= doc.numPages; n++) {
-      const holder = document.createElement('div');
-      holder.className = 'al-pdf-page';
-      holder.style.aspectRatio = `${base.width} / ${base.height}`;
-      holder.dataset.page = n;
-      holder.innerHTML = `<span class="al-pdf-page-no">${n} / ${doc.numPages}</span>`;
-      box.appendChild(holder);
-      holders.push(holder);
-    }
-
-    const draw = async holder => {
-      if (holder.dataset.drawn) return;
-      holder.dataset.drawn = '1';
-      const page = await doc.getPage(Number(holder.dataset.page));
-      if (session !== pdfSession) return;
-      const vp1   = page.getViewport({ scale: 1 });
-      holder.style.aspectRatio = `${vp1.width} / ${vp1.height}`;
-      const dpr   = Math.min(window.devicePixelRatio || 1, 2);
-      const scale = (holder.clientWidth * dpr) / vp1.width;
-      const vp    = page.getViewport({ scale });
-      const canvas = document.createElement('canvas');
-      canvas.width  = Math.floor(vp.width);
-      canvas.height = Math.floor(vp.height);
-      await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-      if (session !== pdfSession) return;
-      holder.prepend(canvas);
-      page.cleanup();
-    };
-
-    pdfObserver = new IntersectionObserver(entries => {
-      entries.forEach(e => { if (e.isIntersecting) draw(e.target).catch(() => { delete e.target.dataset.drawn; }); });
-    }, { root: box, rootMargin: '600px 0px' });
-    holders.forEach(h => pdfObserver.observe(h));
-  } catch (err) {
-    if (session !== pdfSession) return;
-    pdfStatus(box, 'fa-file-circle-exclamation',
-      `The preview could not be shown on this device.<br>You can still open or download the file.
-       <br><a href="${url}" target="_blank" rel="noopener">Open the PDF</a>`);
-  }
-}
+// Desktop: the browser's own PDF viewer in an iframe. Phones and embedded
+// frames: pages drawn by PdfPages (public/js/pdf-pages.js), because those
+// browsers can't show a PDF inside a page.
+let pdfView = null;
 
 window.openPdfPreview = function (viewUrl, downloadUrl, title) {
   const overlay = document.getElementById('alPdfModalOverlay');
@@ -113,13 +13,16 @@ window.openPdfPreview = function (viewUrl, downloadUrl, title) {
   const dlLink  = document.getElementById('alPdfDownloadLink');
   if (!overlay || !frame) return;
 
-  if (pages && drawPagesInstead()) {
+  pdfView?.destroy();
+  pdfView = null;
+
+  if (pages && window.PdfPages?.needed()) {
     frame.hidden = true;
     frame.src = 'about:blank';
     pages.hidden = false;
-    renderPdfPages(viewUrl, downloadUrl);
+    pdfView = PdfPages.render(pages, viewUrl, { fallbackUrl: viewUrl, loadingText: 'Opening the yearbook…' });
   } else {
-    if (pages) { pages.hidden = true; stopPdfPages(); }
+    if (pages) pages.hidden = true;
     frame.hidden = false;
     frame.src = viewUrl;
   }
@@ -133,11 +36,10 @@ window.openPdfPreview = function (viewUrl, downloadUrl, title) {
 window.closePdfPreview = function () {
   const overlay = document.getElementById('alPdfModalOverlay');
   const frame   = document.getElementById('alPdfFrame');
-  const pages   = document.getElementById('alPdfPages');
   if (overlay) overlay.classList.remove('open');
   if (frame) frame.src = 'about:blank'; // stop the PDF loading in the background
-  stopPdfPages();
-  if (pages) pages.innerHTML = '';
+  pdfView?.destroy();
+  pdfView = null;
 };
 
 document.addEventListener('keydown', e => {

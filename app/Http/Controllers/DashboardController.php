@@ -16,7 +16,8 @@ class DashboardController extends Controller
     {
         $stats = [
             'alumni'    => Alumni::count(),
-            'pending'   => YearbookRequest::where('status', 'pending')->count(),
+            'pending'   => YearbookRequest::where('status', 'pending')->count()
+                         + User::where('role', 'alumnus')->where('status', 'pending')->count(),
             'yearbooks' => Yearbook::count(),
             'events'    => YearbookEvent::count(),
             'drafts'    => YearbookEvent::where('status', '!=', 'published')->count(),
@@ -47,15 +48,15 @@ class DashboardController extends Controller
             'icon'   => 'fa-user-plus',
             'tone'   => 'ic4',
             'text'   => "New alumni registration: {$u->name}",
-            'status' => ucfirst($u->status ?? 'active'),
+            'status' => ($u->status ?? 'active') === 'pending' ? 'Waiting' : ucfirst($u->status ?? 'active'),
             'at'     => $u->created_at,
         ]);
 
         $yearbooks = Yearbook::latest('updated_at')->take(6)->get()->map(fn($y) => [
             'icon'   => 'fa-book',
             'tone'   => 'ic1',
-            'text'   => "{$y->title} published",
-            'status' => 'Published',
+            'text'   => $y->isPublished() ? "{$y->title} published" : "{$y->title} unpublished",
+            'status' => $y->isPublished() ? 'Published' : 'Unpublished',
             'at'     => $y->updated_at,
         ]);
 

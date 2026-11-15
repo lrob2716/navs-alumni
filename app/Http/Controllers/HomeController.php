@@ -23,7 +23,7 @@ class HomeController extends Controller
         $q = trim((string) $request->query('q', ''));
         $q = mb_substr($q, 0, 80);
 
-        $yearbooks = Yearbook::query()
+        $yearbooks = Yearbook::published()
             ->when($q !== '', fn($query) => $query->where(fn($w) => $w
                 ->where('title', 'like', "%{$q}%")
                 ->orWhere('batch_year', 'like', "%{$q}%")))
@@ -46,7 +46,7 @@ class HomeController extends Controller
             'yearbooks' => $yearbooks,
             'events'    => $events,
             'counts'    => [
-                'yearbooks' => Yearbook::distinct('batch_year')->count('batch_year'),
+                'yearbooks' => Yearbook::published()->distinct('batch_year')->count('batch_year'),
                 'events'    => YearbookEvent::published()->count(),
                 'alumni'    => Alumni::count(),
             ],

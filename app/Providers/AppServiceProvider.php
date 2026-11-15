@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\URL;
 use App\Models\YearbookRequest;
 use App\Models\Message;
 use App\Models\Strand;
+use App\Models\User;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,8 +31,10 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('admin.*', function ($view) {
             try {
+                // Waiting yearbook requests + new accounts waiting for approval.
                 $view->with('pendingCount',
                     YearbookRequest::where('status', 'pending')->count()
+                    + User::where('role', 'alumnus')->where('status', 'pending')->count()
                 );
                 $view->with('chatUnread',
                     Message::where('sender_role', 'alumnus')->where('is_read', false)->count()

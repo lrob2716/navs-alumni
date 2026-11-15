@@ -2143,3 +2143,16 @@ html.dark .ybw-tab.active { background: #9b1c1c; border-color: #b91c1c; color: #
 .yb-event-photo figcaption.is-empty { color: var(--muted); font-style: italic; }
 html.dark .yb-status-pub { color: #86efac; }
 html.dark .yb-status-draft { color: #fcd34d; }
+
+/* Published / unpublished state in the library */
+.ybw-status {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-left: 6px; padding: 2px 8px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 700; vertical-align: middle; white-space: nowrap;
+}
+.ybw-status-pub { background: rgba(22, 163, 74, .1); color: #15803d; }
+.ybw-status-off { background: rgba(107, 114, 128, .14); color: #4b5563; }
+.ybw-lib-row.is-unpublished .ybw-lib-icon { opacity: .45; }
+.ybw-lib-row.is-unpublished .ybw-lib-title { color: var(--muted); }
+html.dark .ybw-status-pub { color: #86efac; }
+html.dark .ybw-status-off { color: #d1d5db; }

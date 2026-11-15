@@ -47,6 +47,8 @@ class SettingsController extends Controller
             Auth::user()->update(['password' => Hash::make($request->new_password)]);
         }
 
+        \App\Models\AuditLog::record('settings.updated', 'Saved the school contact settings' . ($changePassword ? ' and changed own password' : ''));
+
         return redirect()->route('settings.index')
                          ->with('success', $changePassword ? 'Settings saved and password changed.' : 'Settings saved successfully.');
     }

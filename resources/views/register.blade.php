@@ -145,6 +145,11 @@
             <p class="auth-error">Enter a year between 1990 and {{ date('Y') }}.</p>
           </div>
 
+          <div class="auth-approval-note">
+            <i class="fa fa-shield-halved"></i>
+            <span>If the school already has your email on record, you can sign in right away. Otherwise an admin checks your details first; this keeps classmates' yearbook and photos private.</span>
+          </div>
+
           <div class="auth-btn-row">
             <button type="button" class="auth-btn auth-btn-ghost" id="regBack">
               <i class="fa fa-arrow-left"></i> Back

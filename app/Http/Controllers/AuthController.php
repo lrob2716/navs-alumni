@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 use App\Models\User;
 use App\Models\Alumni;
 use App\Models\AlumnusProfile;
+use App\Models\AuditLog;
 
 class AuthController extends Controller
 {
@@ -43,6 +44,20 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::clear($key);
+
+            // Right password, but the account is not cleared to sign in yet.
+            $status = Auth::user()->status;
+            if (in_array($status, ['pending', 'rejected'], true)) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()->withErrors(['email' => $status === 'pending'
+                    ? 'Your account is waiting for approval. The school checks new registrations first; you can sign in as soon as an admin approves it.'
+                    : 'Your registration was not approved. If you think this is a mistake, please contact the NAVS alumni office.',
+                ])->onlyInput('email');
+            }
+
             $request->session()->regenerate();
 
             // Played once by the page the user lands on (see partials/login-splash).
@@ -96,20 +111,26 @@ class AuthController extends Controller
 
         $fullName = trim($data['first_name'] . ' ' . $data['last_name']);
 
-        $user = DB::transaction(function () use ($data, $fullName) {
+        // A graduate the school already added (same email, no account yet) is
+        // known, so they get in straight away. Anyone else waits for an admin,
+        // because an account opens a batch yearbook and classmates' details.
+        $schoolRecord = Alumni::where('email', $data['email'])->whereNull('user_id')->first();
+        $status       = $schoolRecord ? 'active' : 'pending';
+
+        $user = DB::transaction(function () use ($data, $fullName, $schoolRecord, $status) {
             $user = User::create([
                 'name'     => $fullName,
                 'email'    => $data['email'],
                 'password' => Hash::make($data['password']),
                 'role'     => 'alumnus',
-                'status'   => 'active',
+                'status'   => $status,
             ]);
 
-            // The admin may already have a record for this graduate: claim it
-            // rather than creating a second one with the same email.
-            $alumni = Alumni::where('email', $data['email'])->first();
-            if ($alumni) {
-                $alumni->update(['user_id' => $user->id, 'name' => $fullName]);
+            // The school's record wins for strand and year (they decide which
+            // yearbook opens); otherwise a new record is made from the form.
+            if ($schoolRecord) {
+                $schoolRecord->update(['user_id' => $user->id, 'name' => $fullName]);
+                $alumni = $schoolRecord;
             } else {
                 $alumni = Alumni::create([
                     'name'           => $fullName,
@@ -133,6 +154,20 @@ class AuthController extends Controller
 
             return $user;
         });
+
+        AuditLog::record(
+            $status === 'active' ? 'account.registered' : 'account.requested',
+            $status === 'active'
+                ? "{$fullName} registered and was matched to the school's alumni record"
+                : "{$fullName} registered (Batch {$data['year_graduated']}, {$data['strand']}) and is waiting for approval",
+            $user
+        );
+
+        if ($status === 'pending') {
+            return redirect()->route('login')->with('success',
+                "Thanks, {$data['first_name']}! Your account was created and is waiting for approval. "
+                . "The school checks new registrations first, so you can sign in as soon as an admin approves it.");
+        }
 
         Auth::login($user);
         $request->session()->regenerate();

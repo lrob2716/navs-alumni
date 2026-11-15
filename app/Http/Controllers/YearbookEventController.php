@@ -181,6 +181,12 @@ class YearbookEventController extends Controller
             'published_at' => $data['status'] === 'published' ? now() : null,
         ]);
 
+        \App\Models\AuditLog::record(
+            $data['status'] === 'published' ? 'event.published' : 'event.unpublished',
+            ($data['status'] === 'published' ? 'Published' : 'Unpublished') . " the event \"{$event->title}\" ({$event->batch_year})",
+            $event
+        );
+
         return $this->reply($request, $data['status'] === 'published'
             ? "\"{$event->title}\" is published. Alumni of batch {$event->batch_year} now see it in their events album."
             : "\"{$event->title}\" was unpublished and moved back to drafts.", ['status' => $event->status]);
@@ -204,6 +210,7 @@ class YearbookEventController extends Controller
             Storage::disk('public')->delete($photo->path);
         }
         $event->delete();
+        \App\Models\AuditLog::record('event.deleted', "Deleted the event \"{$event->title}\" ({$event->batch_year}) and its " . $event->photos->count() . ' picture(s)', $event);
 
         return $this->reply($request, 'Event removed.');
     }
