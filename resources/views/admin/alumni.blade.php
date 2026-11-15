@@ -168,6 +168,15 @@
                 title="Edit">
                 <i class="fa fa-pen-to-square"></i> Edit
               </button>
+              @if($a['has_account'])
+              <form method="POST" action="{{ route('alumni.password.reset', $a['id']) }}" style="display:inline"
+                onsubmit="return confirm('Give {{ addslashes($a['name']) }} a new temporary password? Their current password will stop working.')">
+                @csrf
+                <button type="submit" class="alm-btn alm-btn-view" title="Forgot their password? Make a new temporary one">
+                  <i class="fa fa-key"></i> Reset password
+                </button>
+              </form>
+              @endif
               <form method="POST" action="{{ route('alumni.destroy', $a['id']) }}"
                 style="display:inline"
                 onsubmit="return confirm('Delete {{ addslashes($a['name']) }}?')">
@@ -212,6 +221,7 @@
     <form method="POST" id="alumniForm" data-turbo="false"
           action="{{ route('alumni.store') }}"
           data-store-url="{{ route('alumni.store') }}"
+          data-update-url="{{ route('alumni.update', '__ID__') }}"
           enctype="multipart/form-data"
           style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
       @csrf
@@ -329,5 +339,5 @@
 @endpush
 
 @push('scripts')
-<script src="{{ asset('js/admin/alumni.js') }}"></script>
+<script src="{{ asset('js/admin/alumni.js') }}?v={{ filemtime(public_path('js/admin/alumni.js')) }}"></script>
 @endpush

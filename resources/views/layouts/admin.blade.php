@@ -226,6 +226,18 @@
         <i class="fa fa-circle-check"></i> {{ session('success') }}
       </div>
     @endif
+    @if(session('sticky'))
+      {{-- Stays until closed: holds something to copy, like a temporary password --}}
+      <div class="admin-flash admin-flash-success admin-flash-sticky" role="status">
+        <i class="fa fa-key"></i>
+        <span>{{ session('sticky') }}
+          @if(session('sticky_code'))<code class="admin-flash-code" title="Click to select">{{ session('sticky_code') }}</code>@endif
+        </span>
+        <button type="button" class="admin-flash-close" onclick="this.parentElement.remove()" aria-label="Close">
+          <i class="fa fa-xmark"></i>
+        </button>
+      </div>
+    @endif
     @if(session('error') || $errors->any())
       <div class="admin-flash admin-flash-error" role="alert">
         <i class="fa fa-circle-exclamation"></i> {{ session('error') ?: $errors->first() }}
@@ -342,7 +354,7 @@
   <i class="fa fa-robot" id="adminAiFabIcon"></i>
 </button>
 
-<script>window.__AI_ROUTES__ = { history: '{{ route('admin.ai.history') }}', visibility: '{{ route('admin.ai.visibility') }}', messages: '{{ route('admin.chat.assistant') }}' };</script>
+<script>window.__AI_ROUTES__ = { chat: '{{ route('admin.ai.chat') }}', history: '{{ route('admin.ai.history') }}', visibility: '{{ route('admin.ai.visibility') }}', messages: '{{ route('admin.chat.assistant') }}' };</script>
 <script src="{{ asset('js/admin/admin-ai.js') }}?v={{ filemtime(public_path('js/admin/admin-ai.js')) }}"></script>
 @endif
 

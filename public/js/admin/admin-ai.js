@@ -119,7 +119,7 @@ window.sendAdminAI = async function() {
   window.adminAiHistory.push({ role: 'user', content: text });
   window.appendTyping();
   try {
-    const res = await fetch('/admin/ai-chat', {
+    const res = await fetch(window.__AI_ROUTES__.chat, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', 'Accept': 'application/json' },
       body: JSON.stringify({ message: text, history: window.adminAiHistory }),

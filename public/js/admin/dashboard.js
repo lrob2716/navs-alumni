@@ -171,7 +171,7 @@ function initAdminPage() {
     });
   }
 
-  document.querySelectorAll('.admin-flash-success').forEach(el => {
+  document.querySelectorAll('.admin-flash-success:not(.admin-flash-sticky)').forEach(el => {
     if (el._dismissed) return;
     el._dismissed = true;
     setTimeout(() => {

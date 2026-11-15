@@ -206,3 +206,12 @@
     grid-template-columns: 320px 1fr;
   }
 }
+/* Why strand, year and email are locked, and how to get them corrected */
+.al-locked-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.al-locked-hint > i { margin-right: 4px; font-size: 11px; }
+.al-locked-hint .al-link-btn { font-size: 12px; }

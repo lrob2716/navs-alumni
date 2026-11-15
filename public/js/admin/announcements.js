@@ -91,7 +91,7 @@ window.openEditModal = function (id, title, category, status, content) {
   document.getElementById('modalTitle').innerHTML     = '<span class="ann-modal-icon"><i class="fa fa-pen-to-square"></i></span> Edit Announcement';
   document.getElementById('saveBtnText').textContent  = 'Update Announcement';
   formMethod.value = 'PUT';
-  annForm.action   = '/announcements/' + id;
+  annForm.action   = annForm.dataset.updateUrl.replace('__ID__', id);
   showAnnOverlay();
 };
 

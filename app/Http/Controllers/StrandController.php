@@ -80,7 +80,7 @@ class StrandController extends Controller
         // Everything that refers to the strand by its code follows a rename.
         DB::transaction(function () use ($strand, $data) {
             if ($data['code'] !== $strand->code) {
-                foreach (['alumni', 'alumnus_profiles', 'sections', 'yearbook_sections'] as $table) {
+                foreach (['alumni', 'alumnus_profiles', 'sections', 'yearbook_sections', 'yearbooks'] as $table) {
                     DB::table($table)->where('strand', $strand->code)->update(['strand' => $data['code']]);
                 }
             }

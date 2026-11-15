@@ -51,18 +51,25 @@ class ChatController extends Controller
 
     public function adminShow($id)
     {
-        $conversation = Conversation::with(['alumni', 'messages'])->findOrFail($id);
+        $conversation = Conversation::with(['alumni', 'messages.sender'])->findOrFail($id);
 
         $conversation->messages()
             ->where('sender_role', 'alumnus')
             ->where('is_read', false)
             ->update(['is_read' => true]);
 
-        $messages  = $conversation->messages->sortBy('created_at');
-        $alumni    = $conversation->alumni;
-        $yearbooks = \App\Models\Yearbook::orderByDesc('batch_year')->get();
+        $alumni   = $conversation->alumni;
+        $messages = $conversation->messages->sortBy('id')
+            ->map(fn($m) => $this->messagePayload($m, $alumni, true) + ['date' => $m->created_at->format('M d, Y')]);
 
-        return view('admin.chat-show', compact('conversation', 'messages', 'alumni', 'yearbooks'));
+        // Only yearbooks this alumnus is able to open can be sent to them.
+        $yearbooks = $alumni
+            ? \App\Models\Yearbook::visibleTo($alumni)->orderByDesc('updated_at')->get(['id', 'title', 'batch_year'])
+            : collect();
+
+        $aiPaused = $this->adminIsActive($conversation);
+
+        return view('admin.chat-show', compact('conversation', 'messages', 'alumni', 'yearbooks', 'aiPaused'));
     }
 
     public function adminSend(Request $request, $id)
@@ -89,70 +96,53 @@ class ChatController extends Controller
 
             $conversation->update(['last_message_at' => now()]);
 
-            return response()->json([
-                'id'              => $msg->id,
-                'body'            => $msg->body,
-                'sender_role'     => 'admin',
-                'time'            => $msg->created_at->format('h:i A'),
-                'sender_name'     => Auth::user()->name,
-                'attachment_url'  => asset('storage/' . $path),
-                'attachment_name' => $file->getClientOriginalName(),
-            ]);
+            return response()->json($this->messagePayload($msg, $conversation->alumni, true));
         }
 
-        $request->validate(['body' => 'required|string|max:5000']);
+        $request->validate([
+            'body'        => 'required_without:yearbook_id|nullable|string|max:5000',
+            'yearbook_id' => 'nullable|integer',
+        ]);
 
-        $yearbookId          = $request->input('yearbook_id');
-        $yearbookDownloadUrl = null;
+        $body = (string) $request->body;
 
-        if ($yearbookId) {
+        // Sending a yearbook: it must be one this alumnus can open, and the
+        // message text is built here so both sides can turn it into a link.
+        if ($yearbookId = $request->input('yearbook_id')) {
             $yb = \App\Models\Yearbook::find($yearbookId);
-            if ($yb) {
-                $yearbookDownloadUrl = route('yearbook.download', $yb->id);
+            if (!$yb || !$yb->isVisibleTo($conversation->alumni)) {
+                return response()->json(['error' => 'This alumnus cannot open that yearbook (different batch or strand).'], 422);
             }
+            $body = '📚 Yearbook sent: ' . $yb->title;
         }
 
         $msg = Message::create([
             'conversation_id' => $conversation->id,
             'sender_id'       => Auth::id(),
             'sender_role'     => 'admin',
-            'body'            => $request->body,
+            'body'            => $body,
             'is_read'         => false,
         ]);
 
         $conversation->update(['last_message_at' => now()]);
 
-        return response()->json([
-            'id'                    => $msg->id,
-            'body'                  => $msg->body,
-            'sender_role'           => 'admin',
-            'time'                  => $msg->created_at->format('h:i A'),
-            'sender_name'           => Auth::user()->name,
-            'yearbook_id'           => $yearbookId,
-            'yearbook_download_url' => $yearbookDownloadUrl,
-        ]);
+        return response()->json($this->messagePayload($msg, $conversation->alumni, true));
     }
 
     public function adminPoll(Request $request, $id)
     {
-        $conversation = Conversation::findOrFail($id);
-        $after        = $request->query('after', 0);
+        $conversation = Conversation::with('alumni')->findOrFail($id);
+        $after        = (int) $request->query('after', 0);
 
-        $messages = $conversation->messages()
+        $messages = $conversation->messages()->with('sender')
             ->where('id', '>', $after)
-            ->orderBy('created_at')
-            ->get()
-            ->map(fn($m) => [
-                'id'              => $m->id,
-                'body'            => $m->body,
-                'sender_role'     => $m->sender_role,
-                'sender_name'     => $m->sender_role === 'admin' ? 'Admin' : ($m->sender->name ?? 'Alumni'),
-                'attachment_url'  => $m->attachment_path ? asset('storage/' . $m->attachment_path) : null,
-                'attachment_name' => $m->attachment_name,
-                'time'            => $m->created_at->format('h:i A'),
-            ]);
+            ->orderBy('id')
+            ->get();
 
-        return response()->json($messages);
+        // The admin has this conversation open, so new alumnus messages are read.
+        $conversation->messages()->where('sender_role', 'alumnus')->where('is_read', false)->update(['is_read' => true]);
+
+        return response()->json($messages->map(fn($m) => $this->messagePayload($m, $conversation->alumni, true))->values());
     }
 
     public function adminToggleStatus($id)
@@ -255,6 +245,75 @@ class ChatController extends Controller
         return response()->json(['success' => true]);
     }
 
+    // ─── Shared message shape ────────────────────────────────────────────────
+    // One place decides how a message is labelled, so the alumnus widget and the
+    // admin screens always agree on who wrote what.
+
+    /** Minutes after a real admin reply during which the AI stays quiet. */
+    private const HUMAN_TAKEOVER_MINUTES = 15;
+
+    private function messagePayload(Message $m, $alumni = null, bool $forAdmin = false): array
+    {
+        $type = $m->sender_role === 'alumnus' ? 'alumnus' : ($m->sender_type ?: 'person');
+
+        $name = match ($type) {
+            'alumnus' => $alumni->name ?? ($m->sender->name ?? 'Alumnus'),
+            'ai'      => 'NAVS AI Assistant',
+            'system'  => 'NAVS Alumni Office',
+            default   => $m->sender->name ?? 'School Admin',
+        };
+
+        // "📚 Yearbook sent: <title>" becomes a download link the reader may open.
+        $yearbookUrl = null;
+        if ($m->body && preg_match('/^📚 Yearbook sent: (.+)$/u', $m->body, $match)) {
+            $yb = \App\Models\Yearbook::where('title', trim($match[1]))->latest('id')->first();
+            if ($yb && $forAdmin) {
+                $yearbookUrl = route('yearbook.download', $yb->id);
+            } elseif ($yb && $yb->isVisibleTo($alumni)) {
+                $yearbookUrl = route('alumnus.yearbook.download', $yb->id);
+            }
+        }
+
+        return [
+            'id'              => $m->id,
+            'body'            => $m->body,
+            'sender_role'     => $m->sender_role,
+            'sender_type'     => $type,
+            'sender_name'     => $name,
+            'attachment_url'  => $m->attachment_path ? asset('storage/' . $m->attachment_path) : null,
+            'attachment_name' => $m->attachment_name,
+            'yearbook_url'    => $yearbookUrl,
+            'time'            => $m->created_at->format('h:i A'),
+        ];
+    }
+
+    /** True while a real admin is talking in this conversation. */
+    private function adminIsActive(Conversation $conversation): bool
+    {
+        return $conversation->messages()
+            ->where('sender_role', 'admin')
+            ->whereNull('sender_type')
+            ->where('created_at', '>=', now()->subMinutes(self::HUMAN_TAKEOVER_MINUTES))
+            ->exists();
+    }
+
+    /** The newest yearbook this alumnus can already open, if any. */
+    private function availableYearbook($alumni): ?\App\Models\Yearbook
+    {
+        return Schema::hasTable('yearbooks')
+            ? \App\Models\Yearbook::visibleTo($alumni)->latest('updated_at')->first()
+            : null;
+    }
+
+    /** The alumnus has seen the school's messages once the chat is open. */
+    private function markSchoolMessagesRead(Conversation $conversation): void
+    {
+        $conversation->messages()
+            ->where('sender_role', 'admin')
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+    }
+
     public function alumnusGet()
     {
         $alumni = Auth::user()->alumni;
@@ -265,17 +324,12 @@ class ChatController extends Controller
             return response()->json(['messages' => [], 'status' => 'open']);
         }
 
-        $messages = $conversation->messages()
-            ->orderBy('created_at')
+        $this->markSchoolMessagesRead($conversation);
+
+        $messages = $conversation->messages()->with('sender')
+            ->orderBy('created_at')->orderBy('id')
             ->get()
-            ->map(fn($m) => [
-                'id'              => $m->id,
-                'body'            => $m->body,
-                'sender_role'     => $m->sender_role,
-                'attachment_url'  => $m->attachment_path ? asset('storage/' . $m->attachment_path) : null,
-                'attachment_name' => $m->attachment_name,
-                'time'            => $m->created_at->format('h:i A'),
-            ]);
+            ->map(fn($m) => $this->messagePayload($m, $alumni));
 
         return response()->json([
             'messages' => $messages,
@@ -297,15 +351,18 @@ class ChatController extends Controller
             return response()->json(['error' => 'This conversation has been closed.'], 403);
         }
 
+        $requestCreated = false;
+        $yearbookReady  = null;
+
         if ($request->hasFile('attachment')) {
             $request->validate([
                 'body'       => 'nullable|string|max:5000',
                 'attachment' => 'file|image|max:10240',
             ]);
 
-            $file = $request->file('attachment');
-            $path = $file->store('chat_attachments', 'public');
-            $caption = $request->input('body', '');
+            $file    = $request->file('attachment');
+            $path    = $file->store('chat_attachments', 'public');
+            $caption = (string) $request->input('body', '');
 
             $userMessage = Message::create([
                 'conversation_id' => $conversation->id,
@@ -317,100 +374,81 @@ class ChatController extends Controller
                 'is_read'         => false,
             ]);
 
-            $conversation->update(['last_message_at' => now()]);
-
             $aiPrompt = $caption !== ''
                 ? $caption . ' [Alumnus also attached a photo/file for the admin to review.]'
                 : '[Alumnus sent a photo/file attachment without a message.]';
-            $aiReply = $this->getAIReply($aiPrompt, $alumni, $conversation, false);
+        } else {
+            $request->validate(['body' => 'required|string|max:5000']);
+
+            // Asking about the yearbook files a request only when there is no
+            // yearbook to open yet; otherwise the reply points to My Yearbooks.
+            if ($this->detectYearbookRequest($request->body) && Schema::hasTable('yearbook_requests')) {
+                $yearbookReady = $this->availableYearbook($alumni);
+                if (!$yearbookReady) {
+                    $requestCreated = $this->fileYearbookRequest($alumni, $request->body);
+                }
+            }
+
+            $userMessage = Message::create([
+                'conversation_id' => $conversation->id,
+                'sender_id'       => Auth::id(),
+                'sender_role'     => 'alumnus',
+                'body'            => $request->body,
+                'is_read'         => false,
+            ]);
+
+            $aiPrompt = $request->body;
+        }
+
+        $conversation->update(['last_message_at' => now()]);
+
+        // While a real admin is answering, the AI does not talk over them.
+        $aiMessage = null;
+        if (!$this->adminIsActive($conversation)) {
+            $aiReply = $this->getAIReply($aiPrompt, $alumni, $conversation, $userMessage->id, $requestCreated, $yearbookReady);
 
             $aiMessage = Message::create([
                 'conversation_id' => $conversation->id,
                 'sender_id'       => YearbookNotifier::senderId(),
                 'sender_role'     => 'admin',
+                'sender_type'     => 'ai',
                 'body'            => $aiReply,
                 'is_read'         => true,
             ]);
 
             $conversation->update(['last_message_at' => now()]);
-
-            return response()->json([
-                'user_message' => [
-                    'id'              => $userMessage->id,
-                    'body'            => $userMessage->body,
-                    'sender_role'     => 'alumnus',
-                    'time'            => $userMessage->created_at->format('h:i A'),
-                    'attachment_url'  => asset('storage/' . $path),
-                    'attachment_name' => $file->getClientOriginalName(),
-                ],
-                'ai_message' => [
-                    'id'          => $aiMessage->id,
-                    'body'        => $aiMessage->body,
-                    'sender_role' => 'admin',
-                    'time'        => $aiMessage->created_at->format('h:i A'),
-                ],
-                'yearbook_requested' => false,
-            ]);
         }
-
-        $request->validate(['body' => 'required|string|max:5000']);
-
-        $yearbookDetected = $this->detectYearbookRequest($request->body);
-
-        if ($yearbookDetected && Schema::hasTable('yearbook_requests')) {
-            $batchYear = $alumni->year_graduated ?? date('Y');
-            $existing  = \App\Models\YearbookRequest::where('alumni_id', $alumni->id)
-                ->where('batch_year', $batchYear)
-                ->whereIn('status', ['pending', 'approved'])
-                ->first();
-
-            if (!$existing) {
-                \App\Models\YearbookRequest::create([
-                    'alumni_id'  => $alumni->id,
-                    'batch_year' => $batchYear,
-                    'note'       => $request->body,
-                    'status'     => 'pending',
-                ]);
-            }
-        }
-
-        $userMessage = Message::create([
-            'conversation_id' => $conversation->id,
-            'sender_id'       => Auth::id(),
-            'sender_role'     => 'alumnus',
-            'body'            => $request->body,
-            'is_read'         => false,
-        ]);
-
-        $conversation->update(['last_message_at' => now()]);
-
-        $aiReply = $this->getAIReply($request->body, $alumni, $conversation, $yearbookDetected);
-
-        $aiMessage = Message::create([
-            'conversation_id' => $conversation->id,
-            'sender_id'       => YearbookNotifier::senderId(),
-            'sender_role'     => 'admin',
-            'body'            => $aiReply,
-            'is_read'         => true,
-        ]);
-
-        $conversation->update(['last_message_at' => now()]);
 
         return response()->json([
-            'user_message' => [
-                'id'          => $userMessage->id,
-                'body'        => $userMessage->body,
-                'sender_role' => 'alumnus',
-                'time'        => $userMessage->created_at->format('h:i A'),
-            ],
-            'ai_message' => [
-                'id'          => $aiMessage->id,
-                'body'        => $aiMessage->body,
-                'sender_role' => 'admin',
-                'time'        => $aiMessage->created_at->format('h:i A'),
-            ],
-            'yearbook_requested' => $yearbookDetected,
+            'user_message'       => $this->messagePayload($userMessage, $alumni),
+            'ai_message'         => $aiMessage ? $this->messagePayload($aiMessage, $alumni) : null,
+            'yearbook_requested' => $requestCreated,
         ]);
+    }
+
+    /**
+     * File a yearbook request for the alumnus's own batch, unless one is already
+     * open. Returns true when a new request was created.
+     */
+    private function fileYearbookRequest($alumni, string $note): bool
+    {
+        $batchYear = $alumni->year_graduated ?? date('Y');
+
+        $exists = \App\Models\YearbookRequest::where('alumni_id', $alumni->id)
+            ->where('batch_year', $batchYear)
+            ->whereIn('status', ['pending', 'approved'])
+            ->exists();
+
+        if ($exists) return false;
+
+        \App\Models\YearbookRequest::create([
+            'alumni_id'  => $alumni->id,
+            'batch_year' => $batchYear,
+            'note'       => $note,
+            'status'     => 'pending',
+        ]);
+
+        return true;
     }
 
     public function alumnusRequestYearbook(Request $request)
@@ -418,7 +456,17 @@ class ChatController extends Controller
         $alumni = Auth::user()->alumni;
         if (!$alumni) return response()->json(['error' => 'No alumni record.'], 403);
 
-        $batchYear = $request->input('batch_year', $alumni->year_graduated ?? date('Y'));
+        // Always the alumnus's own batch: they can only open their own yearbook.
+        $batchYear = $alumni->year_graduated ?? date('Y');
+
+        // Nothing to request when the yearbook can already be opened.
+        if ($this->availableYearbook($alumni)) {
+            return response()->json([
+                'message'        => "Your Batch {$batchYear} yearbook is already available. Open it from the My Yearbooks tab.",
+                'already_exists' => true,
+                'status'         => 'available',
+            ]);
+        }
 
         if (Schema::hasTable('yearbook_requests')) {
             $existing = \App\Models\YearbookRequest::where('alumni_id', $alumni->id)
@@ -428,8 +476,8 @@ class ChatController extends Controller
 
             if ($existing) {
                 $statusMsg = $existing->status === 'approved'
-                    ? 'Your yearbook request for Batch ' . $batchYear . ' has already been approved! The admin will send it to you via Messages.'
-                    : 'You already have a pending request for Batch ' . $batchYear . '. The admin will review it shortly.';
+                    ? "Your request for the Batch {$batchYear} yearbook was approved. It will appear in My Yearbooks, and you'll get a message here, as soon as it is published."
+                    : "You already have a pending request for Batch {$batchYear}. The admin will review it shortly.";
 
                 return response()->json([
                     'message'        => $statusMsg,
@@ -459,11 +507,12 @@ class ChatController extends Controller
             'is_read'         => false,
         ]);
 
-        $aiMsg = Message::create([
+        $ack = Message::create([
             'conversation_id' => $conversation->id,
             'sender_id'       => YearbookNotifier::senderId(),
             'sender_role'     => 'admin',
-            'body'            => "Your yearbook request for Batch {$batchYear} has been submitted. The admin will review it shortly. You will be notified once it is approved.",
+            'sender_type'     => 'system',
+            'body'            => "Your yearbook request for Batch {$batchYear} has been submitted. The admin will review it shortly. You will be notified here once it is approved.",
             'is_read'         => true,
         ]);
 
@@ -471,7 +520,7 @@ class ChatController extends Controller
 
         return response()->json([
             'message'  => 'Yearbook request submitted.',
-            'ai_reply' => $aiMsg->body,
+            'ai_reply' => $ack->body,
         ]);
     }
 
@@ -483,21 +532,16 @@ class ChatController extends Controller
         $conversation = Conversation::where('alumni_id', $alumni->id)->first();
         if (!$conversation) return response()->json([]);
 
-        $after    = $request->query('after', 0);
-        $messages = $conversation->messages()
+        $after    = (int) $request->query('after', 0);
+        $messages = $conversation->messages()->with('sender')
             ->where('id', '>', $after)
-            ->orderBy('created_at')
-            ->get()
-            ->map(fn($m) => [
-                'id'              => $m->id,
-                'body'            => $m->body,
-                'sender_role'     => $m->sender_role,
-                'attachment_url'  => $m->attachment_path ? asset('storage/' . $m->attachment_path) : null,
-                'attachment_name' => $m->attachment_name,
-                'time'            => $m->created_at->format('h:i A'),
-            ]);
+            ->orderBy('created_at')->orderBy('id')
+            ->get();
 
-        return response()->json($messages);
+        // The panel is open while it polls, so new replies are being read.
+        $this->markSchoolMessagesRead($conversation);
+
+        return response()->json($messages->map(fn($m) => $this->messagePayload($m, $alumni))->values());
     }
 
     public function alumnusUnread()
@@ -610,15 +654,15 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         return false;
     }
 
-    private function getAIReply(string $userMessage, $alumni, Conversation $conversation, bool $yearbookDetected = false): string
+    private function getAIReply(string $userMessage, $alumni, Conversation $conversation, ?int $currentMessageId = null, bool $requestCreated = false, $yearbookReady = null): string
     {
         $gemini = app(GeminiClient::class);
-        if (!$gemini->configured()) return $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
+        if (!$gemini->configured()) return $this->fallbackReply($userMessage, $alumni, $requestCreated, $yearbookReady);
 
-        $availableYearbooks = Schema::hasTable('yearbooks')
-            ? \App\Models\Yearbook::orderByDesc('batch_year')->get(['title', 'batch_year'])
-                ->map(fn($y) => "Batch {$y->batch_year} - {$y->title}")->implode(', ')
-            : 'None yet';
+        $myYearbook     = $this->availableYearbook($alumni);
+        $myYearbookLine = $myYearbook
+            ? "AVAILABLE NOW in the My Yearbooks tab ({$myYearbook->title})"
+            : 'Not published yet';
 
         $alumniYearbookRequest = Schema::hasTable('yearbook_requests')
             ? \App\Models\YearbookRequest::where('alumni_id', $alumni->id)->latest()->first()
@@ -632,9 +676,12 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
                 ->map(fn($a) => "[{$a->category}] {$a->title}")->implode('; ')
             : 'None';
 
-        $yearbookNote = $yearbookDetected
-            ? "\n\nIMPORTANT: The alumnus is requesting a yearbook. Acknowledge that the request has been submitted for admin review."
-            : '';
+        $yearbookNote = '';
+        if ($requestCreated) {
+            $yearbookNote = "\n\nIMPORTANT: A yearbook request for Batch {$alumni->year_graduated} has just been filed for this alumnus. Tell them it was submitted for admin review and that they will get a message here once it is published.";
+        } elseif ($yearbookReady) {
+            $yearbookNote = "\n\nIMPORTANT: The alumnus asked about their yearbook. It is already available: tell them to open the My Yearbooks tab and press View or Download. No request is needed.";
+        }
 
         $systemPrompt = "You are NAVS AI Assistant — a helpful, friendly support chatbot for the Northern Antique Vocational School (NAVS) Alumni Portal.
 
@@ -644,30 +691,32 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
 - Batch Year: {$alumni->year_graduated}
 - Student ID: " . ($alumni->student_id ?? 'Not set') . "
 - Email: {$alumni->email}
+- Their yearbook: {$myYearbookLine}
 - Yearbook Request Status: {$requestStatus}
 
 === PORTAL FEATURES ===
-- My Profile tab: Update name, photo, strand, year graduated, student ID
-- My Yearbooks tab: View and download yearbooks for their batch. Click Request Yearbook if their batch is not available.
-- Announcements tab: Read published school news and events
-- Security tab: Change their password
-- Chat (this window): Talk to admin or AI support.
+- My Profile tab: update name, photo, section, contact and career details. Strand, graduation year and email are locked; if one is wrong, the alumnus should say so in this chat so the admin can correct it.
+- My Yearbooks tab: view and download the yearbook of their own batch, and the events album of their year. The Request Yearbook button in this chat asks the admin to publish it when it is not available yet.
+- News tab: read published school announcements and events
+- Security tab: change their password. A forgotten password is reset by the admin.
+- Chat (this window): you are the automatic AI assistant; a school admin may also reply here personally.
 
 === LIVE DATA ===
-- Available Yearbooks: {$availableYearbooks}
 - Latest Announcements: {$latestAnnouncements}
 
 === BEHAVIOR RULES ===
 - Address the alumnus by their first name warmly
 - Keep responses short and helpful (2 to 4 sentences usually enough)
-- If they ask about their yearbook, check if Batch {$alumni->year_graduated} is in the available list above
+- For yearbook questions use only the 'Their yearbook' line above; alumni can only open their own batch's yearbook
 - If they ask about announcements, mention the latest ones above
 - Understand and respond naturally to Filipino, Bisaya, Ilonggo, and Antique dialects
 - Never make up information — only reference what is provided
 - Never use emojis in your responses. Use plain text only.{$yearbookNote}";
 
+        // The latest ten messages before this one, oldest first.
         $history = $conversation->messages()
-            ->orderBy('created_at')->take(10)->get()
+            ->when($currentMessageId, fn($q, $id) => $q->where('id', '<', $id))
+            ->orderByDesc('id')->take(10)->get()->reverse()->values()
             ->map(fn($m) => [
                 'role'    => $m->sender_role === 'alumnus' ? 'user' : 'assistant',
                 'content' => $m->body,
@@ -679,7 +728,7 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
             ['max_tokens' => 400, 'temperature' => 0.7, 'timeout' => 20]
         );
 
-        return $reply ?? $this->fallbackReply($userMessage, $alumni, $yearbookDetected);
+        return $reply ?? $this->fallbackReply($userMessage, $alumni, $requestCreated, $yearbookReady);
     }
 
     private function adminFallbackReply(string $message): string
@@ -771,21 +820,26 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
             . "Right now there are {$totalAlumni} alumni and {$pendingCount} pending yearbook requests. What do you need?";
     }
 
-    private function fallbackReply(string $message, $alumni, bool $yearbookDetected = false): string
+    private function fallbackReply(string $message, $alumni, bool $requestCreated = false, $yearbookReady = null): string
     {
         $name = explode(' ', $alumni->name)[0];
         $year = $alumni->year_graduated;
 
-        if ($yearbookDetected) {
-            return "Hi {$name}, your yearbook request for Batch {$year} has been submitted to the admin for review. You will be notified once it is processed.";
+        if ($requestCreated) {
+            return "Hi {$name}, your yearbook request for Batch {$year} has been submitted to the admin for review. You will get a message here once it is published.";
         }
 
         $m = mb_strtolower($message);
+        $asksYearbook = str_contains($m, 'yearbook') || str_contains($m, 'year book') || str_contains($m, 'download');
 
-        if (str_contains($m, 'yearbook'))
-            return "Hi {$name}, your yearbook for Batch {$year} will appear in the My Yearbooks tab once uploaded by admin. You can also use the Request Yearbook button to request it.";
-        if (str_contains($m, 'download'))
-            return "To download your yearbook, go to the My Yearbooks tab and click the Download button next to your batch year.";
+        if ($yearbookReady || ($asksYearbook && $this->availableYearbook($alumni)))
+            return "Hi {$name}, your Batch {$year} yearbook is already available. Open the My Yearbooks tab and press View or Download.";
+        if ($asksYearbook)
+            return "Hi {$name}, your Batch {$year} yearbook is not published yet. It will appear in the My Yearbooks tab once the admin publishes it, and you will get a message here.";
+        if (str_contains($m, 'strand') || str_contains($m, 'graduat') || str_contains($m, 'wrong'))
+            return "Your strand, graduation year and email are locked on your profile. Tell us here what needs correcting and the admin will update it for you.";
+        if (str_contains($m, 'forgot'))
+            return "If you forget your password, the admin can reset it for you. While you are signed in, you can change it any time in the Security tab.";
         if (str_contains($m, 'profile') || str_contains($m, 'update'))
             return "You can update your profile anytime in the My Profile tab. Add a photo, fill in your details, and click Save.";
         if (str_contains($m, 'password'))

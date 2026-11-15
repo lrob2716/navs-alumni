@@ -3,7 +3,7 @@
 @section('page-title', 'My Yearbooks')
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('css/alumnus/my-yearbooks.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/alumnus/my-yearbooks.css') }}?v={{ filemtime(public_path('css/alumnus/my-yearbooks.css')) }}">
 @endpush
 
 @section('content')
@@ -109,10 +109,12 @@
   <div class="al-pdf-modal-overlay" id="alPdfModalOverlay" onclick="if(event.target===this) closePdfPreview()">
     <div class="al-pdf-modal">
       <div class="al-pdf-modal-hd">
-        <div class="al-pdf-modal-title"><i class="fa fa-file-pdf"></i> <span id="alPdfTitle">Yearbook Preview</span></div>
+        <div class="al-pdf-modal-title"><i class="fa fa-book-open"></i> <span id="alPdfTitle">Yearbook Preview</span></div>
         <button class="al-modal-close" onclick="closePdfPreview()" aria-label="Close"><i class="fa fa-xmark"></i></button>
       </div>
-      <iframe id="alPdfFrame" class="al-pdf-frame" src="about:blank"></iframe>
+      <iframe id="alPdfFrame" class="al-pdf-frame" src="about:blank" title="Yearbook PDF"></iframe>
+      {{-- Phones can't show a PDF inside a page, so the pages are drawn here instead --}}
+      <div id="alPdfPages" class="al-pdf-pages" hidden aria-live="polite"></div>
       <div class="al-pdf-modal-ft">
         <a id="alPdfDownloadLink" href="#" class="al-yb-btn al-yb-btn-dl" target="_blank">
           <i class="fa fa-download"></i> Download
@@ -127,5 +129,5 @@
   <script>
     window.__YEARBOOKS__ = {!! $yearbookJson ?? '{}' !!};
   </script>
-  <script src="{{ asset('js/alumnus/my-yearbooks.js') }}"></script>
+  <script src="{{ asset('js/alumnus/my-yearbooks.js') }}?v={{ filemtime(public_path('js/alumnus/my-yearbooks.js')) }}"></script>
 @endpush

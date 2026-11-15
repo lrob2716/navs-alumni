@@ -1,8 +1,10 @@
 @extends('layouts.admin')
 @section('title', 'Pending Requests')
 @section('page-title', 'Pending Requests')
-@section('page-sub', 'Review and manage alumni yearbook requests.')
-<link rel="stylesheet" href="{{ asset('css/admin/pending.css') }}">
+@section('page-sub', 'Alumni asking for their batch yearbook. Publishing the yearbook approves the waiting requests automatically.')
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/admin/pending.css') }}?v={{ filemtime(public_path('css/admin/pending.css')) }}">
+@endpush
 @section('content')
 
 <div class="pr-stats-grid">
@@ -60,6 +62,7 @@
           <th>Strand</th>
           <th>Batch Year</th>
           <th>Submitted</th>
+          <th>Yearbook</th>
           <th>Status</th>
           <th>Actions</th>
         </tr>
@@ -79,6 +82,13 @@
           <td><strong>{{ $r['batch_year'] }}</strong></td>
           <td><span class="pr-date"><i class="fa fa-calendar-days" style="font-size:11px;color:var(--muted);margin-right:5px"></i>{{ $r['date'] }}</span></td>
           <td>
+            @if($r['yearbook_ready'])
+              <span class="badge badge-success" title="Approving sends them the download link"><i class="fa fa-check"></i> Published</span>
+            @else
+              <span class="badge badge-pending" title="Approving only tells them it is coming; publish it in Yearbooks">Not yet</span>
+            @endif
+          </td>
+          <td>
             @if($r['status'] === 'approved')
               <span class="badge badge-success">Approved</span>
             @elseif($r['status'] === 'rejected')
@@ -91,7 +101,7 @@
             <div class="pr-actions">
               @if($r['status'] === 'pending')
                 <form method="POST" action="{{ route('pending.approve', $r['id']) }}" style="display:inline"
-                  onsubmit="return confirm('Approve yearbook request from {{ addslashes($r['name']) }}?')">
+                  onsubmit="return confirm('{{ $r['yearbook_ready'] ? 'Approve and send ' . addslashes($r['name']) . ' the download link?' : 'Approve? ' . addslashes($r['name']) . ' will be told the yearbook is coming, and gets the link automatically once you publish it.' }}')">
                   @csrf @method('PATCH')
                   <button type="submit" class="pr-btn pr-btn-approve" style="cursor:pointer">
                     <i class="fa fa-check"></i> Approve
@@ -112,7 +122,7 @@
         </tr>
         @empty
         <tr id="emptyRow">
-          <td colspan="8">
+          <td colspan="9">
             <div class="al-empty" style="padding:40px 0">
               <div class="al-empty-icon"><i class="fa fa-inbox"></i></div>
               <h3>No requests found</h3>

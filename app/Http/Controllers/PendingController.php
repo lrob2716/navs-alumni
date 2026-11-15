@@ -25,6 +25,8 @@ class PendingController extends Controller
                 'note'       => $r->note,
                 'date'       => $r->created_at->format('M d, Y'),
                 'status'     => $r->status,
+                // Can this alumnus already open a yearbook? Decides what Approve does.
+                'yearbook_ready' => $r->alumni && Yearbook::visibleTo($r->alumni)->exists(),
             ])->toArray();
 
         $pendingCount  = collect($requests)->where('status', 'pending')->count();
@@ -41,7 +43,7 @@ class PendingController extends Controller
         $r = YearbookRequest::findOrFail($id);
         $r->update(['status' => 'approved']);
 
-        $yearbook = Yearbook::where('batch_year', $r->batch_year)->latest()->first();
+        $yearbook = $r->alumni ? Yearbook::visibleTo($r->alumni)->latest('updated_at')->first() : null;
 
         $body = $yearbook
             ? "Good news! Your requested Yearbook for Batch {$r->batch_year} is ready. "

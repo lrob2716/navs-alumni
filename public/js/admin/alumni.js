@@ -79,7 +79,7 @@
     document.getElementById('modalTitle').innerHTML = '<i class="fa fa-pen-to-square"></i> Edit Alumni';
     document.getElementById('saveBtnText').textContent = 'Update Alumni';
     formMethod.value  = 'PUT';
-    alumniForm.action = `/alumni/${id}`;
+    alumniForm.action = alumniForm.dataset.updateUrl.replace('__ID__', id);
 
     const preview   = document.getElementById('photoPreview');
     const removeBtn = document.getElementById('photoRemoveBtn');

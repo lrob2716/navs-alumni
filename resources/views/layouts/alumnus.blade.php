@@ -75,7 +75,7 @@
   <div class="al-chat-panel-hd">
     <div>
       <div class="al-chat-panel-title"><i class="fa fa-headset"></i> NAVS Support</div>
-      <div class="al-chat-panel-sub">AI Assistant · Admin Support</div>
+      <div class="al-chat-panel-sub">AI answers instantly · a school admin replies personally</div>
     </div>
     <button class="al-chat-panel-close" id="alChatClose" aria-label="Close chat">
       <i class="fa fa-xmark"></i>
@@ -134,7 +134,7 @@
   };
 </script>
 <script src="{{ asset('js/alumnus/layout.js') }}"></script>
-<script src="{{ asset('js/alumnus/chat.js') }}"></script>
+<script src="{{ asset('js/alumnus/chat.js') }}?v={{ filemtime(public_path('js/alumnus/chat.js')) }}"></script>
 @stack('scripts')
 </body>
 </html>

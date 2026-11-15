@@ -17,8 +17,7 @@ class YearbookController extends Controller
             'id'         => $yb->id,
             'title'      => $yb->title,
             'batch_year' => $yb->batch_year,
-            // Builder titles read "Yearbook 2024 – STEM"; the part after the dash is the strand.
-            'strand'     => str_contains($yb->title, ' – ') ? trim(explode(' – ', $yb->title, 2)[1]) : '',
+            'strand'     => $yb->strand ?? '',
             'size'       => $yb->file_size_label,
             'downloads'  => $yb->downloads,
             'updated'    => $yb->updated_at?->format('M d, Y') ?? '—',

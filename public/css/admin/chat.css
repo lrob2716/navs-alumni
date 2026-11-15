@@ -392,3 +392,31 @@ html.dark .chat-main-placeholder .big-icon { background: rgba(155,28,28,.14); }
 .ai-switch input:focus-visible + .ai-switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }
 .chat-full-hd-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 @media (max-width: 640px) { .ai-switch-label { display: none; } }
+
+/* ── Who wrote it: AI auto-reply / automatic notice / a real admin ── */
+.chat-msg-wrap.mine.chat-from-ai .chat-msg-bubble,
+.chat-msg-wrap.mine.chat-from-system .chat-msg-bubble {
+  background: var(--surface2, #f3f4f6);
+  color: var(--text);
+  border: 1px dashed var(--border);
+}
+.chat-msg-wrap.chat-from-ai .chat-msg-avatar,
+.chat-msg-wrap.chat-from-system .chat-msg-avatar {
+  background: var(--surface2, #f3f4f6);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.chat-msg-wrap.chat-from-ai .chat-ai-badge,
+.chat-msg-wrap.chat-from-system .chat-ai-badge { color: var(--muted); }
+
+.chat-ai-state {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 0; padding: 9px 18px;
+  font-size: 12px; line-height: 1.5; color: var(--muted);
+  background: rgba(22, 163, 74, .06);
+  border-bottom: 1px solid var(--border);
+}
+.chat-ai-state i { margin-top: 2px; color: #16a34a; }
+.chat-ai-state strong { color: var(--text); font-weight: 700; }
+.chat-ai-state.paused { background: rgba(202, 138, 4, .08); }
+.chat-ai-state.paused i { color: #ca8a04; }

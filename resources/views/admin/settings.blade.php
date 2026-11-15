@@ -23,11 +23,7 @@
     <div class="set-tabs">
       <button type="button" class="set-tab active" data-tab="general"
               onclick="settingsSwitchTab('general')">
-        <i class="fa fa-sliders"></i> General
-      </button>
-      <button type="button" class="set-tab" data-tab="notifications"
-              onclick="settingsSwitchTab('notifications')">
-        <i class="fa fa-bell"></i> Notifications
+        <i class="fa fa-address-card"></i> School Contact
       </button>
       <button type="button" class="set-tab" data-tab="assistant"
               onclick="settingsSwitchTab('assistant')">
@@ -46,26 +42,13 @@
     <div class="set-section active" id="tab-general">
       <div class="panel" style="--delay:.10s">
         <div class="panel-header">
-          <h2 class="panel-title"><i class="fa fa-sliders"></i> General Settings</h2>
+          <h2 class="panel-title"><i class="fa fa-address-card"></i> School Contact</h2>
         </div>
         <div class="set-body">
+          <p class="set-desc">Shown on the home page and the sign-in page, so alumni know whom to contact, for example when they forget their password.</p>
           <div class="set-row">
             <div class="set-group">
-              <label class="set-label" for="schoolName">School Name</label>
-              <input type="text" name="school_name" id="schoolName" class="set-input"
-                value="{{ old('school_name', $settings['school_name'] ?? 'Northern Antique Vocational School') }}"
-                placeholder="Enter school name"/>
-            </div>
-            <div class="set-group">
-              <label class="set-label" for="systemName">System Name</label>
-              <input type="text" name="system_name" id="systemName" class="set-input"
-                value="{{ old('system_name', $settings['system_name'] ?? 'NAVS Alumni System') }}"
-                placeholder="Enter system name"/>
-            </div>
-          </div>
-          <div class="set-row">
-            <div class="set-group">
-              <label class="set-label" for="adminEmail">Admin Email</label>
+              <label class="set-label" for="adminEmail">Contact Email</label>
               <input type="email" name="admin_email" id="adminEmail" class="set-input"
                 value="{{ old('admin_email', $settings['admin_email'] ?? 'admin@navs.edu.ph') }}"
                 placeholder="Enter admin email"/>
@@ -81,49 +64,6 @@
             <label class="set-label" for="schoolAddress">School Address</label>
             <textarea name="school_address" id="schoolAddress" class="set-input set-textarea"
               placeholder="Enter school address">{{ old('school_address', $settings['school_address'] ?? '') }}</textarea>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="set-section" id="tab-notifications">
-      <div class="panel" style="--delay:.10s">
-        <div class="panel-header">
-          <h2 class="panel-title"><i class="fa fa-bell"></i> Email Notifications</h2>
-        </div>
-        <div class="set-body">
-          <p class="set-desc">Choose which events trigger an email notification to the admin.</p>
-          <div class="set-checks">
-            <label class="set-check-label">
-              <input type="checkbox" name="notif_new_alumni" value="1"
-                class="set-checkbox"
-                {{ ($settings['notif_new_alumni'] ?? false) ? 'checked' : '' }}/>
-              <span class="set-check-custom"></span>
-              <div class="set-check-text">
-                <span class="set-check-title">New Alumni Registration</span>
-                <span class="set-check-sub">Send email when a new alumni registers</span>
-              </div>
-            </label>
-            <label class="set-check-label">
-              <input type="checkbox" name="notif_pending" value="1"
-                class="set-checkbox"
-                {{ ($settings['notif_pending'] ?? false) ? 'checked' : '' }}/>
-              <span class="set-check-custom"></span>
-              <div class="set-check-text">
-                <span class="set-check-title">Pending Approvals</span>
-                <span class="set-check-sub">Send email for pending alumni approvals</span>
-              </div>
-            </label>
-            <label class="set-check-label">
-              <input type="checkbox" name="notif_weekly" value="1"
-                class="set-checkbox"
-                {{ ($settings['notif_weekly'] ?? false) ? 'checked' : '' }}/>
-              <span class="set-check-custom"></span>
-              <div class="set-check-text">
-                <span class="set-check-title">Weekly Activity Summary</span>
-                <span class="set-check-sub">Receive a weekly digest of system activity</span>
-              </div>
-            </label>
           </div>
         </div>
       </div>
@@ -255,5 +195,5 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('js/admin/settings.js') }}"></script>
+  <script src="{{ asset('js/admin/settings.js') }}?v={{ filemtime(public_path('js/admin/settings.js')) }}"></script>
 @endpush

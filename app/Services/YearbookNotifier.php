@@ -34,7 +34,7 @@ class YearbookNotifier
     /**
      * Post a message into an alumnus's conversation, creating or reopening it as needed.
      */
-    public static function message(int $alumniId, string $body, bool $read = false): Message
+    public static function message(int $alumniId, string $body, bool $read = false, ?string $type = 'system'): Message
     {
         $conversation = Conversation::firstOrCreate(
             ['alumni_id' => $alumniId],
@@ -45,6 +45,7 @@ class YearbookNotifier
             'conversation_id' => $conversation->id,
             'sender_id'       => self::senderId(),
             'sender_role'     => 'admin',
+            'sender_type'     => $type,
             'body'            => $body,
             'is_read'         => $read,
         ]);
@@ -58,6 +59,7 @@ class YearbookNotifier
      * Tell a batch its yearbook is available. Pending requests for the batch are
      * approved; everyone else in the batch gets a plain announcement, because the
      * yearbook is one batch-wide document that all of them can already download.
+     * A strand edition only concerns the alumni of that strand.
      *
      * When an existing yearbook is merely republished, only alumni with a pending
      * request are contacted so the batch isn't messaged again for every revision.
@@ -71,7 +73,9 @@ class YearbookNotifier
         $requesters   = 0;
 
         if (Schema::hasTable('yearbook_requests')) {
-            $pending = YearbookRequest::where('batch_year', $batchYear)->where('status', 'pending')->get();
+            $pending = YearbookRequest::where('batch_year', $batchYear)->where('status', 'pending')
+                ->when($yearbook->strand, fn($q, $strand) => $q->whereHas('alumni', fn($a) => $a->where('strand', $strand)))
+                ->get();
 
             foreach ($pending as $request) {
                 $request->update(['status' => 'approved']);
@@ -88,11 +92,13 @@ class YearbookNotifier
 
         $others = 0;
         if (!$isUpdate) {
-            $rest = Alumni::where('year_graduated', $batchYear)->whereNotIn('id', $requesterIds)->pluck('id');
+            $rest = Alumni::where('year_graduated', $batchYear)
+                ->when($yearbook->strand, fn($q, $strand) => $q->where('strand', $strand))
+                ->whereNotIn('id', $requesterIds)->pluck('id');
             foreach ($rest as $alumniId) {
                 self::message(
                     $alumniId,
-                    "Your Batch {$batchYear} yearbook is now ready! You can view or download it from the My Yearbooks tab, or here: {$downloadUrl}"
+                    "Your Batch {$batchYear} yearbook" . ($yearbook->strand ? " ({$yearbook->strand})" : '') . " is now ready! You can view or download it from the My Yearbooks tab, or here: {$downloadUrl}"
                 );
                 $others++;
             }

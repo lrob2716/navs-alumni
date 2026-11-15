@@ -27,7 +27,23 @@ class Setting extends Model
         static::set("ai_assistant_visible.{$userId}", $visible ? '1' : '0');
     }
 
-    public static function allAsArray(): array
+    /** The school's contact details for alumni (Settings → School Contact). */
+    public static function contact(): array
+    {
+        try {
+            $all = static::whereIn('key', ['admin_email', 'contact_number', 'school_address'])->pluck('value', 'key');
+        } catch (\Throwable $e) {
+            $all = collect();
+        }
+
+        return [
+            'email'   => trim((string) ($all['admin_email'] ?? '')),
+            'phone'   => trim((string) ($all['contact_number'] ?? '')),
+            'address' => trim((string) ($all['school_address'] ?? '')),
+        ];
+    }
+
+        public static function allAsArray(): array
     {
         return static::all()->pluck('value', 'key')->toArray();
     }

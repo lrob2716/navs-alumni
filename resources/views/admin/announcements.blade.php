@@ -149,7 +149,8 @@
       </div>
       <form method="POST" id="annForm"
             action="{{ route('announcements.store') }}"
-            data-store-url="{{ route('announcements.store') }}">
+            data-store-url="{{ route('announcements.store') }}"
+            data-update-url="{{ route('announcements.update', '__ID__') }}">
         @csrf
         <input type="hidden" name="_method" id="formMethod" value="POST">
         <input type="hidden" name="ann_id" id="annId">
@@ -202,5 +203,5 @@
 @endpush
 
 @push('scripts')
-  <script src="{{ asset('js/admin/announcements.js') }}"></script>
+  <script src="{{ asset('js/admin/announcements.js') }}?v={{ filemtime(public_path('js/admin/announcements.js')) }}"></script>
 @endpush

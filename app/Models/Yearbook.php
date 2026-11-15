@@ -11,11 +11,29 @@ class Yearbook extends Model
     protected $fillable = [
         'title',
         'batch_year',
+        'strand',
         'file_path',
         'file_name',
         'file_size',
         'downloads',
     ];
+
+    /**
+     * Yearbooks an alumnus may open: whole-batch editions of their batch, plus
+     * the edition of their own strand (strand editions stay within the strand).
+     */
+    public function scopeVisibleTo($query, $alumni)
+    {
+        return $query->where('batch_year', $alumni->year_graduated)
+            ->where(fn($q) => $q->whereNull('strand')->orWhere('strand', $alumni->strand));
+    }
+
+    public function isVisibleTo($alumni): bool
+    {
+        return $alumni
+            && (int) $this->batch_year === (int) $alumni->year_graduated
+            && ($this->strand === null || $this->strand === $alumni->strand);
+    }
 
     public function getFileSizeLabelAttribute(): string
     {

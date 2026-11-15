@@ -3,8 +3,7 @@
 var SEND_URL       = document.querySelector('meta[name="chat-send-url"]').content;
 var POLL_URL       = document.querySelector('meta[name="chat-poll-url"]').content;
 var ADMIN_CSRF     = document.querySelector('meta[name="chat-csrf"]').content;
-var ALUMNI_INITIAL = document.querySelector('meta[name="chat-initial"]').content;
-var YEARBOOKS      = JSON.parse(document.querySelector('meta[name="chat-yearbooks"]').content || '[]');
+var ME_NAME        = (document.querySelector('meta[name="chat-me"]') || {}).content || '';
 
 var lastMsgId    = 0;
 var attachedFile = null;
@@ -23,58 +22,65 @@ function escHtml(s) {
   return String(s)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
-function parseYearbookBody(body) {
-  if (!body) return null;
-  var m = body.match(/^📚 Yearbook sent: (.+)$/);
-  return m ? m[1] : null;
-}
-
+// Same labels as resources/views/admin/partials/chat-message.blade.php
 function appendBubble(msg) {
-  var isMine = msg.sender_role === 'admin';
-  var wrap   = document.createElement('div');
-  wrap.className  = 'chat-msg-wrap ' + (isMine ? 'mine' : 'theirs');
+  if (!msg || !msg.id || messagesEl.querySelector('.chat-msg-wrap[data-id="' + msg.id + '"]')) return;
+
+  var type   = msg.sender_type || (msg.sender_role === 'alumnus' ? 'alumnus' : 'person');
+  var isMine = type !== 'alumnus';
+  var isYou  = type === 'person' && msg.sender_name === ME_NAME;
+  var label  = type === 'alumnus' ? msg.sender_name
+             : type === 'ai'      ? 'NAVS AI · auto-reply'
+             : type === 'system'  ? 'Automatic notice'
+             : (isYou ? 'You' : msg.sender_name);
+  var icon   = type === 'ai' ? 'fa-robot' : (type === 'system' ? 'fa-bell' : null);
+  var initial = String(msg.sender_name || '?').charAt(0).toUpperCase();
+
+  var wrap = document.createElement('div');
+  wrap.className  = 'chat-msg-wrap ' + (isMine ? 'mine' : 'theirs') + ' chat-from-' + type;
   wrap.dataset.id = msg.id;
 
-  var attachHtml = '';
-  if (msg.attachment_url) {
-    attachHtml = '<a href="' + escHtml(msg.attachment_url) + '" target="_blank" class="chat-msg-attachment">' +
-      '<i class="fa fa-file-arrow-down"></i>' +
-      '<span>' + escHtml(msg.attachment_name || 'Attachment') + '</span>' +
-      '</a>';
-  }
+  var attachHtml = msg.attachment_url
+    ? '<a href="' + escHtml(msg.attachment_url) + '" target="_blank" class="chat-msg-attachment">' +
+        '<i class="fa fa-file-arrow-down"></i><span>' + escHtml(msg.attachment_name || 'Attachment') + '</span></a>'
+    : '';
 
   var bodyHtml = '';
   if (msg.body) {
-    var ybTitle = parseYearbookBody(msg.body);
-    if (ybTitle && msg.yearbook_download_url) {
-      bodyHtml = '<a href="' + escHtml(msg.yearbook_download_url) + '" target="_blank" class="chat-yb-bubble">' +
-        '<i class="fa fa-book-open yb-icon"></i>' +
-        '<span>📚 ' + escHtml(ybTitle) + '<br><small style="font-weight:400;opacity:.8;">Click to Download</small></span>' +
-        '<i class="fa fa-download yb-dl"></i>' +
-        '</a>';
-    } else {
-      bodyHtml = '<div class="chat-msg-bubble">' + escHtml(msg.body) + '</div>';
-    }
+    bodyHtml = msg.yearbook_url
+      ? '<a href="' + escHtml(msg.yearbook_url) + '" target="_blank" class="chat-yb-bubble">' +
+          '<i class="fa fa-book-open yb-icon"></i>' +
+          '<span>' + escHtml(msg.body) + '<br><small style="font-weight:400;opacity:.8;">Click to Download</small></span>' +
+          '<i class="fa fa-download yb-dl"></i></a>'
+      : '<div class="chat-msg-bubble">' + escHtml(msg.body) + '</div>';
   }
 
   wrap.innerHTML =
-    '<div class="chat-msg-avatar">' + (isMine ? 'A' : ALUMNI_INITIAL) + '</div>' +
+    '<div class="chat-msg-avatar">' + (icon ? '<i class="fa ' + icon + '"></i>' : escHtml(initial)) + '</div>' +
     '<div class="chat-msg-content">' +
-      (isMine
-        ? '<div class="chat-ai-badge"><i class="fa fa-robot"></i> NAVS AI · Admin</div>'
-        : '<span class="chat-msg-sender">' + ALUMNI_INITIAL + '</span>') +
-      attachHtml +
-      bodyHtml +
-      '<span class="chat-msg-time">' + (msg.time || '') + '</span>' +
+      (icon ? '<div class="chat-ai-badge"><i class="fa ' + icon + '"></i> ' + escHtml(label) + '</div>'
+            : '<span class="chat-msg-sender">' + escHtml(label) + '</span>') +
+      attachHtml + bodyHtml +
+      '<span class="chat-msg-time">' + escHtml(msg.time || '') + '</span>' +
     '</div>';
 
-  var bottom = document.getElementById('chatBottom');
-  messagesEl.insertBefore(wrap, bottom);
+  messagesEl.insertBefore(wrap, document.getElementById('chatBottom'));
   lastMsgId = Math.max(lastMsgId, parseInt(msg.id) || 0);
   scrollBottom();
+
+  if (type === 'person') markAiPaused();
+}
+
+// A real reply pauses the AI for this conversation (see ChatController).
+function markAiPaused() {
+  var bar = document.getElementById('chatAiState');
+  if (!bar || bar.classList.contains('paused')) return;
+  bar.classList.add('paused');
+  bar.querySelector('span').innerHTML = '<strong>AI auto-reply is paused</strong> because you replied in the last 15 minutes. It answers again when you stop replying.';
 }
 
 window.toggleYbBar = function () {
@@ -113,13 +119,14 @@ window.sendMessage = async function () {
     if (attachedFile) formData.append('attachment', attachedFile);
     formData.append('_token', ADMIN_CSRF);
 
-    var res  = await fetch(SEND_URL, { method: 'POST', body: formData });
+    var res  = await fetch(SEND_URL, { method: 'POST', headers: { 'Accept': 'application/json' }, body: formData });
     var data = await res.json();
+    if (!res.ok) { alert(data.message || data.error || 'The message could not be sent.'); return; }
 
     if (input)  { input.value = ''; input.style.height = ''; }
     window.removeAttach();
 
-    if (data.id) appendBubble(data);
+    appendBubble(data);
   } catch (e) {
     console.error(e);
   } finally {
@@ -132,18 +139,16 @@ window.sendYearbook = async function () {
   var ybId   = select?.value;
   if (!ybId) { alert('Please select a yearbook.'); return; }
 
-  var yb    = YEARBOOKS.find(function (y) { return y.id == ybId; });
-  var title = yb?.title || 'Yearbook';
-
   try {
     var res  = await fetch(SEND_URL, {
       method:  'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': ADMIN_CSRF },
-      body:    JSON.stringify({ body: '📚 Yearbook sent: ' + title, yearbook_id: ybId }),
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': ADMIN_CSRF },
+      body:    JSON.stringify({ yearbook_id: ybId }),
     });
     var data = await res.json();
+    if (data.error) { alert(data.error); return; }
 
-    if (data.id) appendBubble(data);
+    appendBubble(data);
     window.toggleYbBar();
     if (select) select.value = '';
   } catch (e) {
@@ -163,7 +168,8 @@ document.getElementById('adminMsgInput')?.addEventListener('input', function () 
 
 async function poll() {
   try {
-    var res  = await fetch(POLL_URL + '?after=' + lastMsgId);
+    if (!document.body.contains(messagesEl)) return stopPoll();
+    var res  = await fetch(POLL_URL + '?after=' + lastMsgId, { headers: { 'Accept': 'application/json' } });
     var msgs = await res.json();
     msgs.forEach(appendBubble);
   } catch (e) {
@@ -171,7 +177,13 @@ async function poll() {
   }
 }
 
-if (window.__CHAT_SHOW_POLL_INTERVAL__) clearInterval(window.__CHAT_SHOW_POLL_INTERVAL__);
+function stopPoll() {
+  if (window.__CHAT_SHOW_POLL_INTERVAL__) clearInterval(window.__CHAT_SHOW_POLL_INTERVAL__);
+  window.__CHAT_SHOW_POLL_INTERVAL__ = null;
+}
+
+stopPoll();
 window.__CHAT_SHOW_POLL_INTERVAL__ = setInterval(poll, 3000);
+document.addEventListener('turbo:before-render', stopPoll, { once: true });
 
 })();

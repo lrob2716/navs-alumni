@@ -4,7 +4,7 @@
 @section('page-title', 'Messages')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/admin/chat.css') }}">
+<link rel="stylesheet" href="{{ asset('css/admin/chat.css') }}?v={{ filemtime(public_path('css/admin/chat.css')) }}">
 @endpush
 
 @section('content')
@@ -59,57 +59,25 @@
       </div>
     </div>
 
+    <div class="chat-ai-state {{ $aiPaused ? 'paused' : '' }}" id="chatAiState">
+      <i class="fa fa-robot"></i>
+      <span>
+        @if($aiPaused)
+          <strong>AI auto-reply is paused</strong> because you replied in the last 15 minutes. It answers again when you stop replying.
+        @else
+          <strong>AI auto-reply is on.</strong> It answers this alumnus automatically. Your first reply pauses it for 15 minutes.
+        @endif
+      </span>
+    </div>
+
     <div class="chat-full-messages" id="chatMessages">
       @php $lastDate = null; @endphp
       @foreach($messages as $msg)
-        @php $msgDate = $msg->created_at->format('M d, Y'); @endphp
-        @if($msgDate !== $lastDate)
-          <div class="chat-date-divider">{{ $msgDate }}</div>
-          @php $lastDate = $msgDate; @endphp
+        @if($msg['date'] !== $lastDate)
+          <div class="chat-date-divider">{{ $msg['date'] }}</div>
+          @php $lastDate = $msg['date']; @endphp
         @endif
-
-        <div class="chat-msg-wrap {{ $msg->sender_role === 'admin' ? 'mine' : 'theirs' }}"
-             data-id="{{ $msg->id }}">
-          <div class="chat-msg-avatar">
-            {{ $msg->sender_role === 'admin' ? 'A' : strtoupper(substr($alumni->name, 0, 1)) }}
-          </div>
-          <div class="chat-msg-content">
-            @if($msg->sender_role === 'admin')
-              <div class="chat-ai-badge"><i class="fa fa-robot"></i> NAVS AI · Admin</div>
-            @else
-              <span class="chat-msg-sender">{{ $alumni->name }}</span>
-            @endif
-
-            @if($msg->attachment_path)
-              <a href="{{ asset('storage/' . $msg->attachment_path) }}"
-                 target="_blank" class="chat-msg-attachment">
-                <i class="fa fa-file-arrow-down"></i>
-                <span>{{ $msg->attachment_name ?? 'Attachment' }}</span>
-              </a>
-            @endif
-
-            @if($msg->body)
-              @php
-                preg_match('/^📚 Yearbook sent: (.+)$/', $msg->body, $ybMatch);
-                $ybTitle  = $ybMatch[1] ?? null;
-                $ybRecord = $ybTitle ? ($yearbooks->firstWhere('title', $ybTitle) ?? null) : null;
-                $ybUrl    = $ybRecord ? route('yearbook.download', $ybRecord->id) : null;
-              @endphp
-
-              @if($ybTitle && $ybUrl)
-                <a href="{{ $ybUrl }}" target="_blank" class="chat-yb-bubble">
-                  <i class="fa fa-book-open yb-icon"></i>
-                  <span>📚 {{ $ybTitle }}<br><small style="font-weight:400;opacity:.8;">Click to Download</small></span>
-                  <i class="fa fa-download yb-dl"></i>
-                </a>
-              @else
-                <div class="chat-msg-bubble">{{ $msg->body }}</div>
-              @endif
-            @endif
-
-            <span class="chat-msg-time">{{ $msg->created_at->format('h:i A') }}</span>
-          </div>
-        </div>
+        @include('admin.partials.chat-message', ['msg' => $msg])
       @endforeach
       <div id="chatBottom"></div>
     </div>
@@ -126,10 +94,14 @@
         <select id="ybSelect" style="flex:1;min-width:160px;padding:5px 10px;
             border:1.5px solid var(--border);border-radius:8px;
             background:var(--surface);color:var(--text);font-size:12px;font-family:inherit;outline:none;">
-          <option value="">— Select yearbook —</option>
-          @foreach($yearbooks as $yb)
-            <option value="{{ $yb->id }}">{{ $yb->title }}</option>
-          @endforeach
+          @if($yearbooks->isEmpty())
+            <option value="">No published yearbook for {{ $alumni->strand }} · Batch {{ $alumni->year_graduated }} yet</option>
+          @else
+            <option value="">— Select yearbook —</option>
+            @foreach($yearbooks as $yb)
+              <option value="{{ $yb->id }}">{{ $yb->title }}</option>
+            @endforeach
+          @endif
         </select>
         <button onclick="sendYearbook()" style="padding:5px 14px;border-radius:8px;
             background:var(--primary);color:#fff;border:none;font-size:12px;
@@ -190,6 +162,7 @@
 <meta name="chat-poll-url"  content="{{ route('admin.chat.poll', $conversation->id) }}">
 <meta name="chat-csrf"      content="{{ csrf_token() }}">
 <meta name="chat-initial"   content="{{ strtoupper(substr($alumni->name, 0, 1)) }}">
-<meta name="chat-yearbooks" content="{{ json_encode($yearbooks ?? []) }}">
-<script src="{{ asset('js/admin/chat-show.js') }}"></script>
+<meta name="chat-alumnus"   content="{{ $alumni->name }}">
+<meta name="chat-me"        content="{{ auth()->user()->name }}">
+<script src="{{ asset('js/admin/chat-show.js') }}?v={{ filemtime(public_path('js/admin/chat-show.js')) }}"></script>
 @endpush

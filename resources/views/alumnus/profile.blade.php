@@ -3,7 +3,7 @@
 @section('page-title', 'My Profile')
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('css/alumnus/profile.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/alumnus/profile.css') }}?v={{ filemtime(public_path('css/alumnus/profile.css')) }}">
 @endpush
 
 @section('content')
@@ -195,6 +195,11 @@
                          style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                 </div>
               </div>
+              <p class="al-locked-hint">
+                <i class="fa fa-lock"></i>
+                Strand and year decide which yearbook you can open, so only the school can change them.
+                Wrong? <button type="button" class="al-link-btn" onclick="document.getElementById('alChatFab')?.click()">Tell us in Chat</button> and the admin will fix it.
+              </p>
 
               <div class="al-form-grid-3" style="margin-top:14px;">
                 <div class="al-fg">
@@ -231,6 +236,7 @@
                 <label class="al-label" for="emailDisplay">Email Address</label>
                 <input type="email" id="emailDisplay" class="al-input" value="{{ $alumni->email ?? '—' }}" readonly autocomplete="off"
                        style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
+                <p class="al-locked-hint"><i class="fa fa-lock"></i> This is also your sign-in email. To change it, message the admin in Chat.</p>
               </div>
               <div class="al-form-grid-2">
                 <div class="al-fg">

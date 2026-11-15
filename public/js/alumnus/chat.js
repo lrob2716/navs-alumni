@@ -158,10 +158,10 @@ async function requestYearbook() {
     const res  = await fetch(ROUTES.ybRequest, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': getCsrf(), 'Accept': 'application/json' },
-      body: JSON.stringify({ batch_year: window.__BATCH_YEAR__ }),
+      body: JSON.stringify({}),
     });
     const data = await res.json();
-    showToast(data.message || 'Request submitted.', 'success');
+    showToast(data.message || 'Request submitted.', data.status === 'available' ? 'info' : 'success');
     loadChatHistory();
   } catch (e) {
     showToast('Failed to submit request. Please try again.', 'error');
@@ -181,16 +181,25 @@ setInterval(() => {
 }, 8000);
 
 function appendMsg(msg, animate = true) {
+  if (!msg) return;
+  if (msg.id && chatMessages.querySelector(`.al-chat-msg[data-id="${msg.id}"]`)) return;
   chatMessages.querySelector('.al-chat-empty')?.remove();
 
   const isMine = msg.sender_role === 'alumnus';
+  const type   = isMine ? 'alumnus' : (msg.sender_type || 'person');
   const div    = document.createElement('div');
-  div.className = 'al-chat-msg ' + (isMine ? 'al-chat-mine' : 'al-chat-theirs');
+  div.className = 'al-chat-msg ' + (isMine ? 'al-chat-mine' : 'al-chat-theirs') + ' al-chat-from-' + type;
+  if (msg.id) div.dataset.id = msg.id;
   if (!animate) div.style.animation = 'none';
 
-  const avatarContent = isMine
-    ? (window.__INITIAL__ || 'A')
-    : '<i class="fa fa-robot"></i>';
+  // Who is talking: the AI, an automatic notice, or a real person at school.
+  const label = type === 'ai'     ? 'NAVS AI Assistant · automatic reply'
+              : type === 'system' ? 'NAVS Alumni Office · notice'
+              : 'Admin · ' + (msg.sender_name || 'NAVS');
+  const avatarContent = isMine ? (window.__INITIAL__ || 'A')
+              : type === 'ai'     ? '<i class="fa fa-robot"></i>'
+              : type === 'system' ? '<i class="fa fa-bell"></i>'
+              : '<i class="fa fa-user-tie"></i>';
   const avatarClass = isMine ? 'al-chat-avatar-me' : 'al-chat-avatar-admin';
 
   const attachmentHtml = msg.attachment_url
@@ -198,12 +207,19 @@ function appendMsg(msg, animate = true) {
          <img src="${msg.attachment_url}" alt="${escHtml(msg.attachment_name || 'Attachment')}" loading="lazy"/>
        </a>`
     : '';
-  const bodyHtml = msg.body ? `<div class="al-chat-bubble">${escHtml(msg.body)}</div>` : '';
+  let bodyHtml = msg.body ? `<div class="al-chat-bubble">${escHtml(msg.body)}</div>` : '';
+  if (msg.yearbook_url) {
+    bodyHtml = `<a class="al-chat-bubble al-chat-yb" href="${msg.yearbook_url}">
+        <i class="fa fa-book-open"></i>
+        <span>${escHtml(msg.body.replace(/^📚\s*/, ''))}<small>Tap to download</small></span>
+        <i class="fa fa-download"></i>
+      </a>`;
+  }
 
   div.innerHTML = `
     ${!isMine ? `<div class="al-chat-avatar ${avatarClass}">${avatarContent}</div>` : ''}
     <div class="al-chat-bubble-wrap">
-      ${!isMine ? `<span class="al-chat-label">NAVS AI · Support</span>` : ''}
+      ${!isMine ? `<span class="al-chat-label">${escHtml(label)}</span>` : ''}
       ${attachmentHtml}
       ${bodyHtml}
       <span class="al-chat-time">${msg.time || ''}</span>

@@ -10,6 +10,7 @@ class Message extends Model
         'conversation_id',
         'sender_id',
         'sender_role',
+        'sender_type',
         'body',
         'attachment_path',
         'attachment_name',
@@ -23,6 +24,12 @@ class Message extends Model
     public function conversation()
     {
         return $this->belongsTo(Conversation::class);
+    }
+
+    /** Who wrote it on the school's side: 'ai', 'system' or null (a real admin). */
+    public function isAutomatic(): bool
+    {
+        return in_array($this->sender_type, ['ai', 'system'], true);
     }
 
     public function sender()

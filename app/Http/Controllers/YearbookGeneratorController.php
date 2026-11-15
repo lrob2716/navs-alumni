@@ -597,6 +597,7 @@ class YearbookGeneratorController extends Controller
         if ($isUpdate) {
             Storage::disk('public')->delete($yearbook->file_path);
             $yearbook->update([
+                'strand'    => $strand,
                 'file_path' => 'yearbooks/' . $fileName,
                 'file_name' => $fileName,
                 'file_size' => strlen($content),
@@ -605,6 +606,7 @@ class YearbookGeneratorController extends Controller
             $yearbook = Yearbook::create([
                 'title'      => $title,
                 'batch_year' => $batchYear,
+                'strand'     => $strand,
                 'file_path'  => 'yearbooks/' . $fileName,
                 'file_name'  => $fileName,
                 'file_size'  => strlen($content),
@@ -618,7 +620,8 @@ class YearbookGeneratorController extends Controller
             'updated'      => $isUpdate,
             'message'      => ($isUpdate
                     ? "Yearbook for Batch {$batchYear} was republished — the library copy has been replaced."
-                    : "Yearbook for Batch {$batchYear} published! Alumni can now download it.")
+                    : "Yearbook for Batch {$batchYear}" . ($strand ? " ({$strand})" : '') . " published! "
+                        . ($strand ? "{$strand} alumni of that batch can now download it." : 'Alumni of that batch can now download it.'))
                 . YearbookNotifier::summary($notified),
             'yearbook_id'  => $yearbook->id,
             'download_url' => route('yearbook.download', $yearbook->id),

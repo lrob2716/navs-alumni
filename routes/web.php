@@ -41,6 +41,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post  ('/alumni',      [AlumniController::class, 'store'])  ->name('alumni.store');
     Route::put   ('/alumni/{id}', [AlumniController::class, 'update']) ->name('alumni.update');
     Route::delete('/alumni/{id}', [AlumniController::class, 'destroy'])->name('alumni.destroy');
+    Route::post  ('/alumni/{id}/reset-password', [AlumniController::class, 'resetPassword'])->name('alumni.password.reset')->whereNumber('id');
 
     Route::get   ('/announcements',      [AnnouncementController::class, 'index'])  ->name('announcements.index');
     Route::post  ('/announcements',      [AnnouncementController::class, 'store'])  ->name('announcements.store');

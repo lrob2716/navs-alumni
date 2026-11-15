@@ -72,6 +72,24 @@
             <span></span>
             Keep me signed in
           </label>
+          <button type="button" class="auth-forgot" onclick="document.getElementById('forgotBox').hidden = !document.getElementById('forgotBox').hidden">
+            Forgot password?
+          </button>
+        </div>
+
+        @php $contact = \App\Models\Setting::contact(); @endphp
+        <div class="auth-forgot-box" id="forgotBox" hidden>
+          <i class="fa fa-key"></i>
+          <div>
+            <strong>The school can reset it for you.</strong>
+            Ask the NAVS alumni office for a new temporary password, then change it under <em>Security</em> after signing in.
+            @if($contact['email'] || $contact['phone'])
+              <span class="auth-forgot-contact">
+                @if($contact['email'])<a href="mailto:{{ $contact['email'] }}"><i class="fa fa-envelope"></i> {{ $contact['email'] }}</a>@endif
+                @if($contact['phone'])<a href="tel:{{ preg_replace('/[^0-9+]/', '', $contact['phone']) }}"><i class="fa fa-phone"></i> {{ $contact['phone'] }}</a>@endif
+              </span>
+            @endif
+          </div>
         </div>
 
         <button type="submit" class="auth-btn auth-btn-primary" id="loginBtn">

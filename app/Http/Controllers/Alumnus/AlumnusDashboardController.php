@@ -50,7 +50,7 @@ class AlumnusDashboardController extends Controller
         $profile = AlumnusProfile::where('alumni_id', $alumni->id)->first();
         $year    = $alumni->year_graduated;
 
-        $yearbooks = Yearbook::where('batch_year', $year)->latest('updated_at')->get();
+        $yearbooks = Yearbook::visibleTo($alumni)->latest('updated_at')->get();
         $events    = YearbookEvent::where('batch_year', $year)->published()->withCount('photos')->get()->where('photos_count', '>', 0);
 
         $latest = Announcement::where('status', 'published')->latest()->take(4)->get();
@@ -95,7 +95,7 @@ class AlumnusDashboardController extends Controller
         $profile = AlumnusProfile::where('alumni_id', $alumni->id)->first();
         $year    = $alumni->year_graduated;
 
-        $yearbooks = Yearbook::where('batch_year', $year)
+        $yearbooks = Yearbook::visibleTo($alumni)
             ->latest('updated_at')
             ->get()->map(fn($yb) => [
                 'id'          => $yb->id,
@@ -242,12 +242,12 @@ class AlumnusDashboardController extends Controller
         return back()->with('success', 'Password updated successfully.');
     }
 
-    /** A yearbook of the alumnus's own batch, or a 403/404. */
+    /** A yearbook of the alumnus's own batch (and strand, for a strand edition), or a 403/404. */
     private function ownYearbook($id): Yearbook
     {
         $yearbook = Yearbook::findOrFail($id);
 
-        abort_if($yearbook->batch_year != $this->ensureAlumni()->year_graduated, 403, 'You can only open yearbooks for your own batch.');
+        abort_unless($yearbook->isVisibleTo($this->ensureAlumni()), 403, 'You can only open the yearbook of your own batch and strand.');
         abort_unless(Storage::disk('public')->exists($yearbook->file_path), 404, 'This yearbook file is no longer available.');
 
         return $yearbook;

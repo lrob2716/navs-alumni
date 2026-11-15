@@ -19,8 +19,6 @@ class SettingsController extends Controller
     public function update(Request $request)
     {
         $request->validate([
-            'school_name'              => 'required|string|max:255',
-            'system_name'              => 'required|string|max:255',
             'admin_email'              => 'required|email|max:255',
             'contact_number'           => 'nullable|string|max:30',
             'school_address'           => 'nullable|string|max:500',
@@ -35,17 +33,10 @@ class SettingsController extends Controller
                 ->with('error', 'Current password is incorrect. Nothing was saved.');
         }
 
-        $keys = [
-            'school_name', 'system_name', 'admin_email',
-            'contact_number', 'school_address',
-        ];
-        foreach ($keys as $key) {
+        // School contact details, shown to alumni on the home and sign-in pages.
+        foreach (['admin_email', 'contact_number', 'school_address'] as $key) {
             Setting::set($key, $request->input($key, ''));
         }
-        
-        Setting::set('notif_new_alumni', $request->has('notif_new_alumni') ? '1' : '0');
-        Setting::set('notif_pending',    $request->has('notif_pending')    ? '1' : '0');
-        Setting::set('notif_weekly',     $request->has('notif_weekly')     ? '1' : '0');
 
         // Personal preference of the signed-in admin.
         if ($request->has('ai_assistant_form')) {

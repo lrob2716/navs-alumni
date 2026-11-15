@@ -236,7 +236,12 @@
 <footer>
   <div class="wrap">
     <span>&copy; {{ date('Y') }} Digital Archive &amp; NAVS Alumni Communication System</span>
-    <span>Northern Antique Vocational School · Culasi, Antique, Philippines</span>
+    @php $contact = \App\Models\Setting::contact(); @endphp
+    <span>
+      {{ $contact['address'] ?: 'Northern Antique Vocational School · Culasi, Antique, Philippines' }}
+      @if($contact['email']) · <a href="mailto:{{ $contact['email'] }}" style="color:inherit">{{ $contact['email'] }}</a>@endif
+      @if($contact['phone']) · {{ $contact['phone'] }}@endif
+    </span>
   </div>
 </footer>
 
