@@ -10,6 +10,41 @@ class Yearbook extends Model
 
     protected $casts = ['published_at' => 'datetime'];
 
+    /**
+     * Yearbook PDFs live on the private disk (storage/app/private), so they can
+     * only be opened through the signed-in download routes, which check the
+     * batch, strand and publish status. Older files may still sit on the
+     * public disk until `php artisan yearbooks:secure` moves them.
+     */
+    public const DISK = 'local';
+
+    public function fileDisk(): \Illuminate\Contracts\Filesystem\Filesystem
+    {
+        $private = \Illuminate\Support\Facades\Storage::disk(self::DISK);
+        if ($this->file_path && !$private->exists($this->file_path)
+            && \Illuminate\Support\Facades\Storage::disk('public')->exists($this->file_path)) {
+            return \Illuminate\Support\Facades\Storage::disk('public');
+        }
+        return $private;
+    }
+
+    public function fileExists(): bool
+    {
+        return (bool) $this->file_path && $this->fileDisk()->exists($this->file_path);
+    }
+
+    public function absolutePath(): string
+    {
+        return $this->fileDisk()->path($this->file_path);
+    }
+
+    public function deleteFile(): void
+    {
+        if (!$this->file_path) return;
+        \Illuminate\Support\Facades\Storage::disk(self::DISK)->delete($this->file_path);
+        \Illuminate\Support\Facades\Storage::disk('public')->delete($this->file_path);
+    }
+
     public const PUBLISHED   = 'published';
     public const UNPUBLISHED = 'unpublished';
 

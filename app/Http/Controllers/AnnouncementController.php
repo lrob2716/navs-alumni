@@ -41,13 +41,16 @@ class AnnouncementController extends Controller
             'status'   => 'required|in:published,draft',
         ]);
 
+        $heldBack = $data['status'] === 'published' && !auth()->user()->canPublish();
+        if ($heldBack) $data['status'] = 'draft';
+
         $announcement = Announcement::create($data);
         \App\Models\AuditLog::record($data['status'] === 'published' ? 'announcement.published' : 'announcement.drafted',
             ($data['status'] === 'published' ? 'Published' : 'Saved a draft of') . " the announcement \"{$announcement->title}\"", $announcement);
 
-        $msg = $data['status'] === 'published'
-            ? 'Announcement published and visible to all alumni.'
-            : 'Announcement saved as draft.';
+        $msg = $heldBack
+            ? 'Saved as a draft. An administrator (or an editor allowed to publish) needs to publish it.'
+            : ($data['status'] === 'published' ? 'Announcement published and visible to all alumni.' : 'Announcement saved as draft.');
 
         return redirect()->route('announcements.index')->with('success', $msg);
     }
@@ -64,21 +67,28 @@ class AnnouncementController extends Controller
         ]);
 
         $wasPublished = $announcement->status === 'published';
+
+        // Without permission the publish state cannot change.
+        $heldBack = !auth()->user()->canPublish() && $data['status'] !== $announcement->status;
+        if ($heldBack) $data['status'] = $announcement->status;
         $announcement->update($data);
         if ($wasPublished !== ($data['status'] === 'published')) {
             \App\Models\AuditLog::record($data['status'] === 'published' ? 'announcement.published' : 'announcement.unpublished',
                 ($data['status'] === 'published' ? 'Published' : 'Moved back to drafts') . " the announcement \"{$announcement->title}\"", $announcement);
         }
 
-        $msg = $data['status'] === 'published'
+        $msg = $heldBack
+            ? 'Changes saved, but publishing or unpublishing needs permission from an administrator.'
+            : ($data['status'] === 'published'
             ? ($wasPublished ? 'Announcement updated and visible to alumni.' : 'Announcement published and now visible to alumni.')
-            : 'Announcement saved as draft.';
+            : 'Announcement saved as draft.');
 
         return redirect()->route('announcements.index')->with('success', $msg);
     }
 
     public function destroy($id)
     {
+        $this->requirePublishPermission();
         $announcement = Announcement::findOrFail($id);
         $announcement->delete();
         \App\Models\AuditLog::record('announcement.deleted', "Deleted the announcement \"{$announcement->title}\"", $announcement);

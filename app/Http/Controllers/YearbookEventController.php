@@ -168,6 +168,7 @@ class YearbookEventController extends Controller
     {
         $event = YearbookEvent::withCount('photos')->findOrFail($id);
         $data  = $request->validate(['status' => 'required|in:draft,published']);
+        $this->requirePublishPermission();
 
         if ($data['status'] === 'published' && $event->photos_count === 0) {
             $message = 'Add at least one picture before publishing this event.';
@@ -204,6 +205,8 @@ class YearbookEventController extends Controller
 
     public function destroy(Request $request, $id)
     {
+        $this->requirePublishPermission();
+
         $event = YearbookEvent::with('photos')->findOrFail($id);
 
         foreach ($event->photos as $photo) {

@@ -1,0 +1,29 @@
+/* ── Staff & Roles ── */
+.stf-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+.stf-role { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.stf-role strong { font-size: 13.5px; color: var(--text); }
+.stf-role p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.stf-role-icon { flex-shrink: 0; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; }
+.stf-role-icon.admin  { background: rgba(155, 28, 28, .1); color: #9b1c1c; }
+.stf-role-icon.editor { background: rgba(37, 99, 235, .1); color: #2563eb; }
+
+.stf-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+.stf-name { display: flex; align-items: center; gap: 10px; }
+.stf-name small { color: var(--muted); }
+.stf-avatar { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--primary), #c41e1e); color: #fff; font-weight: 700; font-size: 13px; }
+.stf-you { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--primary); background: var(--primary-soft, rgba(155, 28, 28, .08)); padding: 1px 6px; border-radius: 999px; }
+.stf-perm { display: flex; flex-direction: column; gap: 6px; }
+.stf-perm select { height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; }
+.stf-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text2, var(--text)); cursor: pointer; }
+.stf-check input { width: 15px; height: 15px; accent-color: var(--primary); }
+.stf-check-block { margin: 12px 0 14px; }
+.stf-actions { display: flex; gap: 6px; }
+.stf-actions form { display: inline; }
+.btn-sm { height: 32px; padding: 0 10px; font-size: 12.5px; }
+.stf-off td { opacity: .6; }
+.stf-add-body { padding: 4px 18px 18px; display: flex; flex-direction: column; }
+.stf-add-body .form-label { margin-top: 10px; }
+.stf-add-body .btn { justify-content: center; }
+.stf-hint { margin: 10px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+@media (max-width: 1000px) { .stf-grid, .stf-roles { grid-template-columns: 1fr; } }

@@ -4,7 +4,7 @@
 @section('page-title', 'Academic Strands')
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('css/admin/strands.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/admin/strands.css') }}?v={{ filemtime(public_path('css/admin/strands.css')) }}">
 @endpush
 
 @section('content')
@@ -71,7 +71,7 @@
           <p class="strand-desc">{{ $s['name'] }}</p>
         </div>
         <div class="strand-card-menu">
-          <button class="strand-menu-btn" onclick="toggleMenu({{ $s['id'] }})">
+          <button class="strand-menu-btn" onclick="toggleMenu({{ $s['id'] }})" aria-label="More actions for {{ $s['code'] ?? 'this strand' }}">
             <i class="fa fa-ellipsis-vertical"></i>
           </button>
           <div class="strand-dropdown" id="menu-{{ $s['id'] }}">
@@ -129,7 +129,7 @@
       <h3 class="pr-modal-title" id="modalTitle">
         <i class="fa fa-graduation-cap"></i> Add Strand
       </h3>
-      <button class="pr-modal-close" type="button" onclick="window.closeModal(null)">
+      <button class="pr-modal-close" type="button" onclick="window.closeModal(null)" aria-label="Close">
         <i class="fa fa-xmark"></i>
       </button>
     </div>
@@ -252,5 +252,5 @@
 @endpush
 
 @push('scripts')
-  <script src="{{ asset('js/admin/strands.js') }}"></script>
+  <script src="{{ asset('js/admin/strands.js') }}?v={{ filemtime(public_path('js/admin/strands.js')) }}"></script>
 @endpush

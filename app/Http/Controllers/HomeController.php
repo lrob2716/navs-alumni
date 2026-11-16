@@ -17,7 +17,7 @@ class HomeController extends Controller
     public function index(Request $request)
     {
         if ($user = $request->user()) {
-            return redirect()->route($user->role === 'admin' ? 'dashboard' : 'alumnus.dashboard');
+            return redirect()->route($user->isStaff() ? 'dashboard' : 'alumnus.dashboard');
         }
 
         $q = trim((string) $request->query('q', ''));

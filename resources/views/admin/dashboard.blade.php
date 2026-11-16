@@ -13,13 +13,14 @@
   <span class="page-date" id="pageDate"></span>
 </div>
 
+@php $isAdmin = auth()->user()->isAdmin(); @endphp
 <div class="stats-grid">
-  <a href="{{ route('alumni.index') }}" class="stat-card">
+  <a @if($isAdmin) href="{{ route('alumni.index') }}" @endif class="stat-card">
     <span class="stat-label">Total Alumni</span>
     <span class="stat-num" data-target="{{ $stats['alumni'] }}">{{ number_format($stats['alumni']) }}</span>
     <div class="stat-top"><div class="stat-icon ic4"><i class="fa fa-users"></i></div></div>
   </a>
-  <a href="{{ route('pending.index') }}" class="stat-card">
+  <a @if($isAdmin) href="{{ route('pending.index') }}" @endif class="stat-card">
     <span class="stat-label">Pending Requests</span>
     <span class="stat-num" data-target="{{ $stats['pending'] }}">{{ $stats['pending'] }}</span>
     <div class="stat-top"><div class="stat-icon ic3"><i class="fa fa-clock"></i></div></div>
@@ -92,11 +93,13 @@
         <a href="{{ route('yearbook.index') }}" class="dash-action"><i class="fa fa-book"></i> Open Yearbook Editor</a>
         <a href="{{ route('events.index') }}" class="dash-action"><i class="fa fa-calendar-plus"></i> Manage Event Archive</a>
         <a href="{{ route('announcements.index') }}" class="dash-action"><i class="fa fa-bullhorn"></i> Add Announcement</a>
+        @if($isAdmin)
         <a href="{{ route('alumni.index') }}" class="dash-action"><i class="fa fa-users"></i> Manage Alumni</a>
         <a href="{{ route('pending.index') }}" class="dash-action">
           <i class="fa fa-clock"></i> Review Requests
           @if($stats['pending'] > 0)<span class="nav-badge" style="margin-left:auto;">{{ $stats['pending'] }}</span>@endif
         </a>
+        @endif
       </div>
     </div>
 

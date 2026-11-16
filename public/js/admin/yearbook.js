@@ -2323,23 +2323,25 @@ async function loadEventsPanel() {
     return;
   }
 
+  const canPublish = window.__CAN_PUBLISH__ !== false;
   list.innerHTML = events.map(ev => {
     const published = ev.status === 'published';
+    const lock = '<span class="yb-perm-inline" title="An administrator publishes events"><i class="fa fa-lock"></i> Admin publishes</span>';
     return `
     <div class="yb-event ${published ? 'is-published' : 'is-draft'}" data-id="${ev.id}">
       <div class="yb-event-status">
         ${published
           ? `<span class="yb-status yb-status-pub"><i class="fa fa-circle-check"></i> Published${ev.published_at ? ' · ' + esc(ev.published_at) : ''}</span>
-             <button class="ybw-btn ybw-btn-outline ybw-btn-sm" onclick="setEventStatus(${ev.id}, 'draft', this)"><i class="fa fa-eye-slash"></i> Unpublish</button>`
+             ${canPublish ? `<button class="ybw-btn ybw-btn-outline ybw-btn-sm" onclick="setEventStatus(${ev.id}, 'draft', this)"><i class="fa fa-eye-slash"></i> Unpublish</button>` : lock}`
           : `<span class="yb-status yb-status-draft"><i class="fa fa-pen-to-square"></i> Draft — not visible to alumni</span>
-             <button class="ybw-btn ybw-btn-primary ybw-btn-sm" onclick="setEventStatus(${ev.id}, 'published', this)" ${ev.photos.length ? '' : 'disabled title="Add a picture first"'}><i class="fa fa-upload"></i> Publish</button>`}
+             ${canPublish ? `<button class="ybw-btn ybw-btn-primary ybw-btn-sm" onclick="setEventStatus(${ev.id}, 'published', this)" ${ev.photos.length ? '' : 'disabled title="Add a picture first"'}><i class="fa fa-upload"></i> Publish</button>` : lock}`}
       </div>
       <div class="yb-event-fields">
         <input type="text" class="ybw-select yb-event-title" value="${esc(ev.title)}" maxlength="150" aria-label="Event name">
         <input type="date" class="ybw-select yb-event-date" value="${esc(ev.event_date)}" aria-label="Event date">
         <select class="ybw-select yb-event-category" aria-label="Event category">${categoryOptions(ev.category)}</select>
         <button class="ybw-btn ybw-btn-outline ybw-btn-sm" data-save onclick="saveEvent(${ev.id}, this)"><i class="fa fa-floppy-disk"></i> Save</button>
-        <button class="ybw-btn ybw-btn-danger ybw-btn-sm" onclick="deleteEvent(${ev.id}, this)" aria-label="Delete event"><i class="fa fa-trash"></i></button>
+        ${canPublish ? `<button class="ybw-btn ybw-btn-danger ybw-btn-sm" onclick="deleteEvent(${ev.id}, this)" aria-label="Delete event"><i class="fa fa-trash"></i></button>` : ''}
       </div>
       <textarea class="ybw-honor-message yb-event-desc" maxlength="1000" placeholder="Short description (optional)…" aria-label="Event description">${esc(ev.description)}</textarea>
       <div class="yb-gallery" data-gallery="event-${ev.id}">
@@ -2922,7 +2924,7 @@ function setPreviewPdf(blob) {
   const ready = () => {
     $('previewLoading').style.display = 'none';
     $('previewActions').style.display = 'flex';
-    $('publishBtn').style.display     = yearbook ? '' : 'none';
+    $('publishBtn').style.display     = yearbook && window.__CAN_PUBLISH__ !== false ? '' : 'none';
     $('previewHint').innerHTML        = yearbook
       ? '<i class="fa fa-circle-info"></i> Review the pages, then print or publish.'
       : '<i class="fa fa-circle-info"></i> The album is shared with this batch automatically.';

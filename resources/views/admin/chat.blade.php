@@ -4,7 +4,7 @@
 @section('page-title', 'Messages')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/admin/chat.css') }}">
+<link rel="stylesheet" href="{{ asset('css/admin/chat.css') }}?v={{ filemtime(public_path('css/admin/chat.css')) }}">
 @endpush
 
 @section('content')

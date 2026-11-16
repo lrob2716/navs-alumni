@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="{{ asset('images/icons/favicon-32.png') }}" sizes="32x32">
   <link rel="apple-touch-icon" href="{{ asset('images/icons/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v={{ filemtime(public_path('css/auth.css')) }}">
-  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
 </head>
 <body>
 
@@ -145,6 +145,12 @@
             <p class="auth-error">Enter a year between 1990 and {{ date('Y') }}.</p>
           </div>
 
+          <label class="auth-consent">
+            <input type="checkbox" name="privacy_consent" value="1" required {{ old('privacy_consent') ? 'checked' : '' }}>
+            <span>I have read the <a href="{{ route('privacy') }}" target="_blank" rel="noopener">Privacy Notice</a> and the <a href="{{ route('terms') }}" target="_blank" rel="noopener">Terms of Use</a>, and I agree that NAVS may process my information to verify me and give me access to my batch's yearbook (Data Privacy Act of 2012).</span>
+          </label>
+          @error('privacy_consent')<p class="auth-error" style="display:block">{{ $message }}</p>@enderror
+
           <div class="auth-approval-note">
             <i class="fa fa-shield-halved"></i>
             <span>If the school already has your email on record, you can sign in right away. Otherwise an admin checks your details first; this keeps classmates' yearbook and photos private.</span>
@@ -164,6 +170,7 @@
       </form>
 
       <p class="auth-foot">Already registered? <a href="{{ route('login') }}" class="auth-link">Sign in instead</a></p>
+      <p class="auth-legal"><a href="{{ route('privacy') }}">Privacy notice</a> · <a href="{{ route('terms') }}">Terms of use</a></p>
 
     </div>
   </main>

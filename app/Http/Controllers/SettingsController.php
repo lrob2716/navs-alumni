@@ -11,20 +11,29 @@ class SettingsController extends Controller
 {
     public function index()
     {
+        // Editors open on their own account settings.
+        $startTab = Auth::user()->isAdmin() ? 'general' : 'assistant';
         $settings  = Setting::allAsArray();
         $aiVisible = Setting::aiAssistantVisible(Auth::id());
-        return view('admin.settings', compact('settings', 'aiVisible'));
+        return view('admin.settings', compact('settings', 'aiVisible', 'startTab'));
     }
 
     public function update(Request $request)
     {
-        $request->validate([
+        $isAdmin = Auth::user()->isAdmin();
+
+        // School contact details are the administrators' to change; every
+        // staff member can change their own password and assistant button.
+        $request->validate(array_merge($isAdmin ? [
             'admin_email'              => 'required|email|max:255',
             'contact_number'           => 'nullable|string|max:30',
             'school_address'           => 'nullable|string|max:500',
+            'dpo_name'                 => 'nullable|string|max:120',
+            'dpo_email'                => 'nullable|email|max:255',
+        ] : [], [
             'current_password'         => 'nullable|required_with:new_password|string',
             'new_password'             => 'nullable|string|min:8|confirmed',
-        ]);
+        ]));
 
         $changePassword = $request->filled('new_password');
         if ($changePassword && !Hash::check($request->current_password, Auth::user()->password)) {
@@ -34,8 +43,10 @@ class SettingsController extends Controller
         }
 
         // School contact details, shown to alumni on the home and sign-in pages.
-        foreach (['admin_email', 'contact_number', 'school_address'] as $key) {
-            Setting::set($key, $request->input($key, ''));
+        if ($isAdmin) {
+            foreach (['admin_email', 'contact_number', 'school_address', 'dpo_name', 'dpo_email'] as $key) {
+                Setting::set($key, trim((string) $request->input($key, '')));
+            }
         }
 
         // Personal preference of the signed-in admin.
@@ -47,7 +58,7 @@ class SettingsController extends Controller
             Auth::user()->update(['password' => Hash::make($request->new_password)]);
         }
 
-        \App\Models\AuditLog::record('settings.updated', 'Saved the school contact settings' . ($changePassword ? ' and changed own password' : ''));
+        \App\Models\AuditLog::record('settings.updated', ($isAdmin ? 'Saved the school contact settings' : 'Updated own account settings') . ($changePassword ? ' and changed own password' : ''));
 
         return redirect()->route('settings.index')
                          ->with('success', $changePassword ? 'Settings saved and password changed.' : 'Settings saved successfully.');

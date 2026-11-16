@@ -576,6 +576,8 @@ class YearbookGeneratorController extends Controller
     /** Build the PDF, store it in the library and tell the batch. */
     public function generate(Request $request)
     {
+        $this->requirePublishPermission();
+
         $pdf = $this->build($request);
         if (!$pdf instanceof \Barryvdh\DomPDF\PDF) {
             return $pdf;
@@ -587,7 +589,7 @@ class YearbookGeneratorController extends Controller
         $fileName  = "yearbook_{$batchYear}" . ($strand ? '_' . YearbookPhotos::slug($strand) : '') . '_' . time() . '.pdf';
         $content   = $pdf->output();
 
-        Storage::disk('public')->put('yearbooks/' . $fileName, $content);
+        Storage::disk(Yearbook::DISK)->put('yearbooks/' . $fileName, $content);
 
         // Publishing the same batch (and strand) again replaces the earlier edition
         // instead of piling up duplicates in the library.
@@ -595,7 +597,7 @@ class YearbookGeneratorController extends Controller
         $isUpdate = (bool) $yearbook;
 
         if ($isUpdate) {
-            Storage::disk('public')->delete($yearbook->file_path);
+            $yearbook->deleteFile();
             $yearbook->update([
                 'strand'    => $strand,
                 'status'    => Yearbook::PUBLISHED,
@@ -617,7 +619,7 @@ class YearbookGeneratorController extends Controller
             ]);
         }
 
-        $notified = YearbookNotifier::announce($batchYear, $yearbook, $isUpdate);
+        $notified = YearbookNotifier::announceAfterResponse($batchYear, $yearbook, $isUpdate);
         \App\Models\AuditLog::record(
             $isUpdate ? 'yearbook.republished' : 'yearbook.published',
             ($isUpdate ? 'Republished ' : 'Published ') . $yearbook->title . ' from the Yearbook Editor',

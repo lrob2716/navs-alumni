@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="{{ asset('images/icons/favicon-32.png') }}" sizes="32x32">
   <link rel="apple-touch-icon" href="{{ asset('images/icons/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v={{ filemtime(public_path('css/auth.css')) }}">
-  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
 </head>
 <body>
 
@@ -106,6 +106,7 @@
       </a>
 
       <p class="auth-foot">Having trouble signing in? Please contact the school&rsquo;s alumni office.</p>
+      <p class="auth-legal"><a href="{{ route('privacy') }}">Privacy notice</a> · <a href="{{ route('terms') }}">Terms of use</a></p>
 
     </div>
   </main>

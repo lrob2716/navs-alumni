@@ -248,7 +248,7 @@ class AlumnusDashboardController extends Controller
         $yearbook = Yearbook::findOrFail($id);
 
         abort_unless($yearbook->isVisibleTo($this->ensureAlumni()), 403, 'You can only open the yearbook of your own batch and strand.');
-        abort_unless(Storage::disk('public')->exists($yearbook->file_path), 404, 'This yearbook file is no longer available.');
+        abort_unless($yearbook->fileExists(), 404, 'This yearbook file is no longer available.');
 
         return $yearbook;
     }
@@ -258,7 +258,7 @@ class AlumnusDashboardController extends Controller
         $yearbook = $this->ownYearbook($id);
         $yearbook->increment('downloads');
 
-        return response()->download(Storage::disk('public')->path($yearbook->file_path), $yearbook->file_name);
+        return response()->download($yearbook->absolutePath(), $yearbook->file_name);
     }
 
     // Serves the PDF inline (no forced download) for the in-app preview modal.
@@ -266,7 +266,7 @@ class AlumnusDashboardController extends Controller
     {
         $yearbook = $this->ownYearbook($id);
 
-        return response()->file(Storage::disk('public')->path($yearbook->file_path), [
+        return response()->file($yearbook->absolutePath(), [
             'Content-Type'        => 'application/pdf',
             'Content-Disposition' => 'inline; filename="' . $yearbook->file_name . '"',
         ]);

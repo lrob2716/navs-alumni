@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="login-url" content="{{ route('login') }}">
   <link rel="icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}" sizes="any">
   <link rel="icon" type="image/png" href="{{ asset('images/icons/favicon-32.png') }}" sizes="32x32">
   <link rel="apple-touch-icon" href="{{ asset('images/icons/apple-touch-icon.png') }}">
@@ -14,13 +15,15 @@
   <link rel="stylesheet" href="{{ asset('css/admin/dashboard.css') }}?v={{ filemtime(public_path('css/admin/dashboard.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/admin/modal-fix.css') }}?v={{ filemtime(public_path('css/admin/modal-fix.css')) }}">
   @stack('styles')
-  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
-  <script src="{{ asset('js/turbo.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
+  <script src="{{ asset('js/turbo.js') }}?v={{ filemtime(public_path('js/turbo.js')) }}" defer></script>
 </head>
 <body data-date="{{ now()->format('F d, Y') }}">
+<a href="#main-content" class="skip-link">Skip to main content</a>
 
 @include('partials.login-splash')
 
+@php $isAdmin = auth()->user()?->isAdmin(); @endphp
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sb-logo-wrap">
@@ -46,6 +49,7 @@
       <span class="nav-label">Announcements</span>
       <span class="nav-indicator"></span>
     </a>
+    @if($isAdmin)
     <a href="{{ route('pending.index') }}"
        class="nav-item {{ request()->routeIs('pending.*') ? 'active' : '' }}">
       <span class="nav-icon"><i class="fa fa-clock"></i></span>
@@ -55,6 +59,7 @@
       @endif
       <span class="nav-indicator"></span>
     </a>
+    @endif
 
     <span class="nav-section-label">Digital Archive</span>
     <a href="{{ route('yearbook.index') }}"
@@ -70,6 +75,7 @@
       <span class="nav-indicator"></span>
     </a>
 
+    @if($isAdmin)
     <span class="nav-section-label">Records</span>
     <a href="{{ route('alumni.index') }}"
        class="nav-item {{ request()->routeIs('alumni.*') ? 'active' : '' }}">
@@ -83,8 +89,10 @@
       <span class="nav-label">Strands</span>
       <span class="nav-indicator"></span>
     </a>
+    @endif
 
     <span class="nav-section-label">System</span>
+    @if($isAdmin)
     <a href="{{ route('admin.chat.index') }}"
        class="nav-item {{ request()->routeIs('admin.chat.*') ? 'active' : '' }}">
       <span class="nav-icon"><i class="fa fa-comments"></i></span>
@@ -94,12 +102,21 @@
       @endif
       <span class="nav-indicator"></span>
     </a>
+    @endif
+    @if($isAdmin)
     <a href="{{ route('activity.index') }}"
        class="nav-item {{ request()->routeIs('activity.*') ? 'active' : '' }}">
       <span class="nav-icon"><i class="fa fa-clock-rotate-left"></i></span>
       <span class="nav-label">Activity Log</span>
       <span class="nav-indicator"></span>
     </a>
+    <a href="{{ route('staff.index') }}"
+       class="nav-item {{ request()->routeIs('staff.*') ? 'active' : '' }}">
+      <span class="nav-icon"><i class="fa fa-users-gear"></i></span>
+      <span class="nav-label">Staff &amp; Roles</span>
+      <span class="nav-indicator"></span>
+    </a>
+    @endif
     <a href="{{ route('settings.index') }}"
        class="nav-item {{ request()->routeIs('settings.*') ? 'active' : '' }}">
       <span class="nav-icon"><i class="fa fa-gear"></i></span>
@@ -137,7 +154,7 @@
     <div class="topbar-right">
 
       <button type="button" id="themeToggle" class="icon-btn"
-              title="Toggle dark mode"
+              title="Toggle dark mode" aria-label="Toggle dark mode"
               style="position:relative;z-index:9999;cursor:pointer;pointer-events:all;"
               onclick="(function(){
                 var html = document.documentElement;
@@ -152,7 +169,7 @@
 
       <div style="position:relative;z-index:9999;">
         <button type="button" id="notifBtn" class="icon-btn"
-                title="Notifications"
+                title="Notifications" aria-label="Notifications" aria-haspopup="true"
                 style="cursor:pointer;pointer-events:all;"
                 onclick="(function(){
                   var d = document.getElementById('notifDropdown');
@@ -163,7 +180,7 @@
                   event.stopPropagation();
                 })()">
           <i class="fa fa-bell"></i>
-          @if(($pendingCount ?? 0) > 0)
+          @if($isAdmin && ($pendingCount ?? 0) > 0)
             <span class="notif-dot">{{ $pendingCount }}</span>
           @endif
         </button>
@@ -171,14 +188,14 @@
           <div class="notif-drop-hd">
             <i class="fa fa-bell"></i> Notifications
           </div>
-          @if(($pendingCount ?? 0) > 0)
+          @if($isAdmin && ($pendingCount ?? 0) > 0)
             <a href="{{ route('pending.index') }}" class="notif-drop-item">
               <span class="notif-drop-icon" style="background:rgba(200,150,12,.12);color:#c8960c;">
                 <i class="fa fa-clock"></i>
               </span>
               <div>
                 <div class="notif-drop-title">{{ $pendingCount }} Pending Request{{ $pendingCount !== 1 ? 's' : '' }}</div>
-                <div class="notif-drop-sub">Alumni awaiting approval</div>
+                <div class="notif-drop-sub">New accounts and yearbook requests to review</div>
               </div>
             </a>
           @else
@@ -191,7 +208,7 @@
       </div>
 
       <div style="position:relative;z-index:9999;">
-        <button type="button" id="userPill" class="user-pill"
+        <button type="button" id="userPill" class="user-pill" aria-label="Account menu" aria-haspopup="true"
                 style="cursor:pointer;pointer-events:all;"
                 onclick="(function(){
                   var d = document.getElementById('userDropdown');
@@ -206,7 +223,7 @@
           </div>
           <div>
             <span class="user-name">{{ auth()->user()->name ?? 'Admin User' }}</span>
-            <span class="user-role">Administrator</span>
+            <span class="user-role">{{ auth()->user()->roleLabel() }}</span>
           </div>
           <i class="fa fa-chevron-down" style="font-size:10px;color:var(--muted);margin-left:2px;"></i>
         </button>
@@ -226,7 +243,7 @@
     </div>
   </header>
 
-  <main class="content">
+  <main class="content" id="main-content" tabindex="-1">
     @if(session('success'))
       <div class="admin-flash admin-flash-success" role="status">
         <i class="fa fa-circle-check"></i> {{ session('success') }}
@@ -256,16 +273,21 @@
 </div>
 
 {{-- Phones and small tablets: all navigation sits in this bottom bar (no top menu). --}}
-@php $inMore = request()->routeIs('announcements.*', 'pending.*', 'events.*', 'strands.*', 'settings.*', 'activity.*'); @endphp
+@php $inMore = request()->routeIs('pending.*', 'strands.*', 'settings.*', 'activity.*', 'staff.*', 'admin.chat.assistant') || ($isAdmin && request()->routeIs('announcements.*', 'events.*')); @endphp
 <nav class="mb-nav" aria-label="Admin (mobile)">
   <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}"><i class="fa fa-chart-line"></i><span>Home</span></a>
   <a href="{{ route('yearbook.index') }}" class="{{ request()->routeIs('yearbook.*') ? 'active' : '' }}"><i class="fa fa-book"></i><span>Yearbooks</span></a>
+  @if($isAdmin)
   <a href="{{ route('alumni.index') }}" class="{{ request()->routeIs('alumni.*') ? 'active' : '' }}"><i class="fa fa-users"></i><span>Alumni</span></a>
   <a href="{{ route('admin.chat.index') }}" class="{{ request()->routeIs('admin.chat.*') ? 'active' : '' }}">
     <span class="mb-nav-icon"><i class="fa fa-comments"></i>@if(($chatUnread ?? 0) > 0)<span class="mb-nav-badge">{{ $chatUnread > 9 ? '9+' : $chatUnread }}</span>@endif</span><span>Messages</span>
   </a>
+  @else
+  <a href="{{ route('events.index') }}" class="{{ request()->routeIs('events.*') ? 'active' : '' }}"><i class="fa fa-calendar-days"></i><span>Events</span></a>
+  <a href="{{ route('announcements.index') }}" class="{{ request()->routeIs('announcements.*') ? 'active' : '' }}"><i class="fa fa-bullhorn"></i><span>News</span></a>
+  @endif
   <button type="button" onclick="openMoreSheet()" class="{{ $inMore ? 'active' : '' }}" aria-haspopup="dialog" aria-controls="mbSheet">
-    <span class="mb-nav-icon"><i class="fa fa-grip"></i>@if(($pendingCount ?? 0) > 0)<span class="mb-nav-badge">{{ $pendingCount > 9 ? '9+' : $pendingCount }}</span>@endif</span><span>More</span>
+    <span class="mb-nav-icon"><i class="fa fa-grip"></i>@if($isAdmin && ($pendingCount ?? 0) > 0)<span class="mb-nav-badge">{{ $pendingCount > 9 ? '9+' : $pendingCount }}</span>@endif</span><span>More</span>
   </button>
 </nav>
 
@@ -274,13 +296,18 @@
   <div class="mb-sheet-handle" aria-hidden="true"></div>
   <div class="mb-sheet-title">More</div>
   <div class="mb-sheet-grid">
+    @if($isAdmin)
     <a href="{{ route('announcements.index') }}" class="mb-tile {{ request()->routeIs('announcements.*') ? 'active' : '' }}"><i class="fa fa-bullhorn"></i><span>Announcements</span></a>
     <a href="{{ route('pending.index') }}" class="mb-tile {{ request()->routeIs('pending.*') ? 'active' : '' }}"><i class="fa fa-clock"></i><span>Pending Requests</span>@if(($pendingCount ?? 0) > 0)<b class="mb-tile-badge">{{ $pendingCount }}</b>@endif</a>
     <a href="{{ route('events.index') }}" class="mb-tile {{ request()->routeIs('events.*') ? 'active' : '' }}"><i class="fa fa-calendar-days"></i><span>Event Archive</span></a>
     <a href="{{ route('strands.index') }}" class="mb-tile {{ request()->routeIs('strands.*') ? 'active' : '' }}"><i class="fa fa-graduation-cap"></i><span>Strands</span></a>
+    @endif
     <a href="{{ route('settings.index') }}" class="mb-tile {{ request()->routeIs('settings.*') ? 'active' : '' }}"><i class="fa fa-gear"></i><span>Settings</span></a>
     <a href="{{ route('admin.chat.assistant') }}" class="mb-tile"><i class="fa fa-robot"></i><span>AI Assistant</span></a>
+    @if($isAdmin)
     <a href="{{ route('activity.index') }}" class="mb-tile {{ request()->routeIs('activity.*') ? 'active' : '' }}"><i class="fa fa-clock-rotate-left"></i><span>Activity Log</span></a>
+    <a href="{{ route('staff.index') }}" class="mb-tile {{ request()->routeIs('staff.*') ? 'active' : '' }}"><i class="fa fa-users-gear"></i><span>Staff &amp; Roles</span></a>
+    @endif
   </div>
   <form method="POST" action="{{ route('logout') }}" data-turbo="false">
     @csrf
@@ -350,14 +377,14 @@
       <textarea id="adminAiInput" rows="1" placeholder="Ask me anything…" style="flex:1;border:none;outline:none;background:transparent;font-size:13px;font-family:inherit;color:#111827;resize:none;max-height:80px;line-height:1.5;"
         oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,80)+'px'"
         onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAdminAI();}"></textarea>
-      <button onclick="sendAdminAI()" id="adminAiSendBtn" style="width:34px;height:34px;border-radius:10px;flex-shrink:0;background:#9b1c1c;color:#fff;border:none;cursor:pointer;display:grid;place-items:center;font-size:14px;">
+      <button onclick="sendAdminAI()" id="adminAiSendBtn" aria-label="Send message" style="width:34px;height:34px;border-radius:10px;flex-shrink:0;background:#9b1c1c;color:#fff;border:none;cursor:pointer;display:grid;place-items:center;font-size:14px;">
         <i class="fa fa-paper-plane"></i>
       </button>
     </div>
   </div>
 </div>
 
-<button onclick="toggleAdminAI()" id="adminAiFab" style="position:fixed;bottom:28px;right:28px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#9b1c1c,#c41e1e);border:none;color:#fff;font-size:22px;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 24px rgba(155,28,28,0.42);transition:transform .2s,box-shadow .2s;z-index:9998;">
+<button onclick="toggleAdminAI()" id="adminAiFab" aria-label="Open the AI assistant" title="AI assistant" style="position:fixed;bottom:28px;right:28px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#9b1c1c,#c41e1e);border:none;color:#fff;font-size:22px;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 24px rgba(155,28,28,0.42);transition:transform .2s,box-shadow .2s;z-index:9998;">
   <i class="fa fa-robot" id="adminAiFabIcon"></i>
 </button>
 

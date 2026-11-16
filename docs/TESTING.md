@@ -1,0 +1,82 @@
+# Testing
+
+## 1. Strategy
+
+| Kind | What | Tool / where | When |
+|---|---|---|---|
+| Unit | Business rules without a database: who may publish, which yearbook an alumnus sees, log colours | `tests/Unit` (PHPUnit) | Every change |
+| Feature / integration | Whole requests through routes, middleware, controllers and the database: registration and approval, publishing, unpublishing, chat rules, import/export, staff, privacy consent | `tests/Feature` (PHPUnit, SQLite in memory) | Every change |
+| Security | Guests, alumni and editors kept out of the wrong pages; private files; publish permission; security headers; deactivated accounts; case-insensitive login | `tests/Feature/SecurityTest.php` | Every change |
+| UI / mobile / regression | Every page as guest, alumnus, editor and admin at **1366×900** and **390×844 (phone)**: loads, no script errors, no content-security-policy violations, no sideways scrolling | `npm run test:e2e` (Puppeteer, Chrome) | Before each release |
+| Accessibility | axe-core WCAG 2 A/AA scan of every page; serious/critical issues fail | same run | Before each release |
+| Performance | Page load time of every page; target **< 3 s** on each, median well under 1.5 s | same run (`storage/logs/e2e-report.json`) | Before each release |
+| Backup / restore | `backup:run`, `backup:verify`, restore into a scratch database and compare | [OPERATIONS.md §2.5](OPERATIONS.md) | Every 3 months |
+| Browser compatibility | Chrome (tested automatically), Microsoft Edge (same engine), Firefox and Safari on iPhone (manual pass with the UAT script) | manual | Before go-live |
+| User acceptance (UAT) | Real users follow the script in §4 | school staff + alumni volunteers | Before go-live |
+
+## 2. Running the tests
+
+```bash
+php artisan test                         # safe: uses an in-memory SQLite database
+```
+
+Browser tests need a running copy of the site on a **copy** of the database (they sign in and click around; uploads are shared with the real folders, so never point them at production):
+
+```bash
+# 1. copy the database
+mysqldump -uroot navs_alumni | mysql -uroot navs_alumni_test
+DB_DATABASE=navs_alumni_test php artisan migrate --force
+# 2. create the three test accounts (admin, editor, alumnus) with one password, e.g. in tinker
+# 3. serve the copy
+cd public && DB_DATABASE=navs_alumni_test GEMINI_API_KEY= php -S 127.0.0.1:8123 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+# 4. run
+E2E_ADMIN=... E2E_EDITOR=... E2E_ALUMNUS=... E2E_PASSWORD=... npm run test:e2e
+```
+
+## 3. Latest results (November 15–16, 2026)
+
+| Suite | Result |
+|---|---|
+| PHPUnit | **37 tests, 191 assertions, all passed** (5 unit, 32 feature) |
+| Browser: pages checked | **54** (5 guest, 12 admin, 5 editor, 5 alumnus pages × desktop and phone) |
+| Browser: script errors / CSP violations / phone overflow | **0 / 0 / 0** |
+| Accessibility (axe, serious + critical) | **0** after fixes (contrast of muted text, badges and pills; names for icon-only buttons; skip links; focus outlines) |
+| Page load (local server) | median **0.77 s**, 90th percentile **1.47 s**, slowest **2.36 s**: all under the 3 s target |
+| Backup | 17.3 MB zip, 71 files, 31 tables, checksums verified |
+| Restore test | users 8/8, alumni 4/4, yearbooks 1/1, messages 8/8, settings 9/9: all matched |
+| `composer audit` | no vulnerabilities |
+
+## 4. User acceptance test (UAT) script
+
+Tester writes ✔ or ✘ and a note. Done on a phone **and** a computer.
+
+**Alumnus**
+1. Register with an email the school has on record → signed in straight away.
+2. Register with a new email → told to wait; cannot sign in yet.
+3. (Admin approves) → can sign in; welcome message in the chat.
+4. Open Yearbooks → View → all pages readable; Download works.
+5. Open the Events Album.
+6. Chat: ask "where is my yearbook?" → correct answer; the reply is labelled as automatic.
+7. Profile: add a photo, save; the locked fields explain how to correct them.
+8. Change password; sign out; sign in with the new password.
+
+**Editor (without publishing permission)**
+9. Open the yearbook editor, change a photo and a text, see the page preview.
+10. Preview Book → the PDF shows the change; Publish is shown as *Draft only*.
+11. Add an event with two pictures and captions; it stays a draft.
+12. Alumni, Pending Requests, Staff and Activity Log are not in the menu.
+
+**Administrator**
+13. Approve and reject new accounts; handle a yearbook request.
+14. Publish the yearbook; the batch gets a chat notice; the alumnus can open it.
+15. Unpublish it → the alumnus no longer sees it; Publish again → visible.
+16. Import the sample graduate list; check the preview; add; export to Excel; print the directory.
+17. Reset an alumnus's password; deactivate and reactivate the account.
+18. Add an editor and give them *Can publish*; check the Activity Log shows all of the above.
+19. Print a test copy of the yearbook double-sided.
+
+Sign-off: name, role, date, result (accepted / accepted with notes / not accepted).
+
+## 5. Reporting bugs
+
+Use GitHub Issues → **Bug report** template (`.github/ISSUE_TEMPLATE/bug_report.md`): what you did, what you expected, what happened, page link, device and browser, screenshot. Each bug gets a label (`bug`, `ui`, `security`, `data`) and a priority (P1 blocks use, P2 important, P3 minor). P1 bugs are fixed and released within 2 school days during the warranty period ([HANDOVER.md](HANDOVER.md)). A bug is closed only when a test covers it or the UAT step passes again.

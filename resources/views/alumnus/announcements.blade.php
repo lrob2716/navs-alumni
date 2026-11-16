@@ -3,12 +3,12 @@
 @section('page-title', 'Announcements')
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('css/alumnus/announcements.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/alumnus/announcements.css') }}?v={{ filemtime(public_path('css/alumnus/announcements.css')) }}">
 @endpush
 
 @section('content')
 
-  <main class="al-content">
+  <main class="al-content" id="main-content" tabindex="-1">
 
     <div class="al-page-hd">
       <div>
@@ -26,11 +26,11 @@
     @php
       $catColors = [
         'EVENT'      => '#9b1c1c',
-        'ACTIVITY'   => '#16a34a',
-        'UPDATE'     => '#d97706',
+        'ACTIVITY'   => '#15803d',
+        'UPDATE'     => '#b45309',
         'WORKSHOP'   => '#7c3aed',
         'NOTICE'     => '#2563eb',
-        'NEWSLETTER' => '#0891b2',
+        'NEWSLETTER' => '#0e7490',
       ];
     @endphp
     <div class="al-ann-grid">
@@ -62,5 +62,5 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('js/alumnus/announcements.js') }}"></script>
+  <script src="{{ asset('js/alumnus/announcements.js') }}?v={{ filemtime(public_path('js/alumnus/announcements.js')) }}"></script>
 @endpush

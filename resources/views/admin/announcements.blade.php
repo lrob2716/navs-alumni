@@ -4,7 +4,7 @@
 @section('page-title', 'Announcements')
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('css/admin/announcements.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/admin/announcements.css') }}?v={{ filemtime(public_path('css/admin/announcements.css')) }}">
 @endpush
 
 @section('content')
@@ -143,7 +143,7 @@
         <h3 class="pr-modal-title" id="modalTitle">
           <span class="ann-modal-icon"><i class="fa fa-bullhorn"></i></span> Add Announcement
         </h3>
-        <button class="pr-modal-close" onclick="closeModal(null)">
+        <button class="pr-modal-close" onclick="closeModal(null)" aria-label="Close">
           <i class="fa fa-xmark"></i>
         </button>
       </div>

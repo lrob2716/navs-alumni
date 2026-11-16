@@ -1,59 +1,75 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Digital Archive & NAVS Alumni Communication System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A web system for **Northern Antique Vocational School (NAVS), Culasi, Antique** that builds and preserves the school's yearbooks, keeps a yearly archive of school events, and lets graduates open their batch yearbook and talk with the school.
 
-## About Laravel
+Built with Laravel 12 (PHP 8.2+), MySQL 8, Blade, Turbo and DomPDF. Google Gemini powers the optional AI assistant.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## What it does
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| For | Features |
+|---|---|
+| **Alumni** | Register (instant if the school has your email, otherwise approved by an admin) · open and download your batch yearbook and events album · read school news · support chat with an AI assistant and the school · edit your profile · bottom navigation on phones |
+| **Yearbook editors** | 3-pane yearbook editor (photos, text, fonts, crop/rotate/filters, drag-and-drop) · per-page preview · print-ready PDF with duplex layout · event archive with captions · announcements · AI writing help · publishing only when an admin allows it |
+| **Administrators** | Everything editors do, plus: alumni records with import/export (Excel/CSV) and a printable directory · account approval and deactivation · yearbook requests · unpublish/publish yearbooks · staff and roles · activity (audit) log · school contact and privacy settings |
 
-## Learning Laravel
+Security and privacy: role-based access on every route, private storage for yearbook PDFs and chat attachments, security headers, rate limiting, audit log, daily verified backups, data retention, and a privacy notice aligned with the Data Privacy Act of 2012 (RA 10173).
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Quick start (Windows + Laragon)
 
-## Laravel Sponsors
+```bash
+git clone https://github.com/lord2703/navs-alumni.git
+cd navs-alumni
+composer install
+npm install                     # only needed for the browser tests
+copy .env.example .env          # then edit DB_* and GEMINI_API_KEY
+php artisan key:generate
+php artisan migrate --seed      # creates the tables, strands and the first admin
+php artisan storage:link
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Open `http://localhost/navs-alumni/public/`. The seeder prints the first admin's email and password **once** (set `ADMIN_INITIAL_EMAIL` / `ADMIN_INITIAL_PASSWORD` in `.env` to choose them). Change the password after signing in.
 
-### Premium Partners
+Everything in `.env` is explained in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+---
 
-## Contributing
+## Everyday commands
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Command | What it does |
+|---|---|
+| `php artisan test` | Unit and feature tests (in-memory SQLite, safe to run any time) |
+| `npm run test:e2e` | Browser tests: every page as guest/alumnus/editor/admin on desktop and phone, accessibility (axe) and page speed. Run against a **copy** of the database, see [docs/TESTING.md](docs/TESTING.md) |
+| `php artisan backup:run` / `backup:verify` | Back up the database and all uploaded files; check a backup |
+| `php artisan privacy:prune` | Delete chat messages and log entries past the retention period |
+| `php artisan yearbooks:secure` | Move any yearbook PDF left in public storage to private storage |
+| `php artisan schedule:work` | Run scheduled jobs locally (daily backup, weekly retention clean-up) |
+| `composer audit` | Check PHP dependencies for known vulnerabilities |
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Documentation
 
-## Security Vulnerabilities
+| Document | For |
+|---|---|
+| [docs/USER_MANUAL.md](docs/USER_MANUAL.md) | Alumni: how to use the portal |
+| [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md) | Administrators and yearbook editors |
+| [docs/TECHNICAL.md](docs/TECHNICAL.md) | Developers: architecture, database (ERD), data flow, key logic, security design |
+| [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md) | Every `.env` setting |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Putting the system online, release and rollback |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Backups and restore, monitoring, logs, updates, incidents |
+| [docs/TESTING.md](docs/TESTING.md) | Test strategy, latest results, UAT script, bug reporting |
+| [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) | Problem, stakeholders, requirements, scope, timeline, budget, sign-off |
+| [docs/PRIVACY_COMPLIANCE.md](docs/PRIVACY_COMPLIANCE.md) | RA 10173: data inventory, retention, DPO, breach response, PIA |
+| [docs/HANDOVER.md](docs/HANDOVER.md) | Handover to the school: ownership, credentials, costs, training, acceptance, support |
+| [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md) | Licence review of every dependency, font and library |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commit messages, code review, environments |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
 
-## License
+## Licence
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The application code belongs to its authors and Northern Antique Vocational School under the terms in [docs/HANDOVER.md](docs/HANDOVER.md). Third-party components keep their own licences; see [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md).

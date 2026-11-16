@@ -17,16 +17,16 @@
   </div>
 
   {{-- Filter chips --}}
-  <div class="act-chips" role="tablist" aria-label="Filter by type">
+  <nav class="act-chips" aria-label="Filter by type">
     <a href="{{ route('activity.index', array_filter(['q' => $q, 'from' => $from, 'to' => $to])) }}"
-       class="act-chip {{ $group ? '' : 'active' }}">All <b>{{ $counts->sum() }}</b></a>
+       class="act-chip {{ $group ? '' : 'active' }}" @unless($group) aria-current="page" @endunless>All <b>{{ $counts->sum() }}</b></a>
     @foreach($groups as $key => $g)
       <a href="{{ route('activity.index', array_filter(['group' => $key, 'q' => $q, 'from' => $from, 'to' => $to])) }}"
-         class="act-chip {{ $group === $key ? 'active' : '' }}">
+         class="act-chip {{ $group === $key ? 'active' : '' }}" @if($group === $key) aria-current="page" @endif>
         <i class="fa {{ $g['icon'] }}"></i> {{ $g['label'] }} <b>{{ $counts[$key] ?? 0 }}</b>
       </a>
     @endforeach
-  </div>
+  </nav>
 
   <div class="panel">
     <form method="GET" action="{{ route('activity.index') }}" class="act-filters" data-turbo-frame="_top">

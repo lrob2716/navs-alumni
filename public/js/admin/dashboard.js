@@ -181,3 +181,27 @@ function initAdminPage() {
     }, 4000);
   });
 }
+
+// ─── Expired sign-in during a background request ────────────────────────────
+// A 419 (expired form token) or 401, or being redirected to the sign-in page,
+// means the session ended: tell the person and take them to sign in again.
+(function () {
+  if (window.__sessionGuard) return;
+  window.__sessionGuard = true;
+  const nativeFetch = window.fetch.bind(window);
+  let warned = false;
+  window.fetch = async function (...args) {
+    const res = await nativeFetch(...args);
+    const toLogin = res.redirected && /\/login(\?|$)/.test(new URL(res.url).pathname + new URL(res.url).search);
+    if ((res.status === 419 || res.status === 401 || toLogin) && !warned) {
+      warned = true;
+      const box = document.createElement('div');
+      box.setAttribute('role', 'alert');
+      box.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:100000;max-width:min(92vw,440px);padding:14px 18px;border-radius:12px;background:#1f2430;color:#fff;font:600 13.5px/1.5 Inter,system-ui,sans-serif;box-shadow:0 14px 34px rgba(0,0,0,.3)';
+      box.textContent = 'Your session has ended. Taking you to the sign-in page… (anything not yet saved may need to be entered again)';
+      document.body.appendChild(box);
+      setTimeout(() => { window.location.href = (document.querySelector('meta[name="login-url"]')?.content) || '/login'; }, 2200);
+    }
+    return res;
+  };
+})();

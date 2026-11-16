@@ -22,8 +22,11 @@ class YearbookNotifier
      */
     public static function senderId(): int
     {
+        if (self::$senderOverride) {
+            return self::$senderOverride;
+        }
         $user = Auth::user();
-        if ($user && $user->role === 'admin') {
+        if ($user && $user->isStaff()) {
             return $user->id;
         }
 
@@ -107,6 +110,40 @@ class YearbookNotifier
         return ['requesters' => $requesters, 'others' => $others];
     }
 
+    /**
+     * Same as announce(), but the messages are written after the response has
+     * been sent, so publishing returns quickly even for a large batch (a
+     * background job that needs no queue worker). Returns how many alumni
+     * will be messaged, for the confirmation text.
+     */
+    public static function announceAfterResponse(int $batchYear, Yearbook $yearbook, bool $isUpdate = false): array
+    {
+        $requesterIds = Schema::hasTable('yearbook_requests')
+            ? YearbookRequest::where('batch_year', $batchYear)->where('status', 'pending')
+                ->when($yearbook->strand, fn($q, $strand) => $q->whereHas('alumni', fn($a) => $a->where('strand', $strand)))
+                ->pluck('alumni_id')->all()
+            : [];
+        $others = $isUpdate ? 0 : Alumni::where('year_graduated', $batchYear)
+            ->when($yearbook->strand, fn($q, $strand) => $q->where('strand', $strand))
+            ->whereNotIn('id', $requesterIds)->count();
+
+        $yearbookId = $yearbook->id;
+        $senderId   = self::senderId();
+        dispatch(function () use ($batchYear, $yearbookId, $isUpdate, $senderId) {
+            $yb = Yearbook::find($yearbookId);
+            if ($yb) {
+                self::$senderOverride = $senderId;
+                self::announce($batchYear, $yb, $isUpdate);
+                self::$senderOverride = null;
+            }
+        })->afterResponse();
+
+        return ['requesters' => count($requesterIds), 'others' => $others];
+    }
+
+    /** Sender for messages written after the response (no request user then). */
+    private static ?int $senderOverride = null;
+
     public static function summary(array $counts): string
     {
         $total = $counts['requesters'] + $counts['others'];
@@ -114,6 +151,6 @@ class YearbookNotifier
             return '';
         }
 
-        return " {$total} " . ($total === 1 ? 'alumnus was' : 'alumni were') . ' automatically notified.';
+        return " {$total} " . ($total === 1 ? 'alumnus gets' : 'alumni get') . ' a message about it in the portal.';
     }
 }

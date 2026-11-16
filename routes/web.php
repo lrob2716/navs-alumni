@@ -18,6 +18,8 @@ use App\Http\Controllers\Alumnus\AlumnusDashboardController;
 use App\Http\Controllers\ChatController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::view('/privacy', 'legal.privacy')->name('privacy');
+Route::view('/terms',   'legal.terms')->name('terms');
 
 Route::middleware('guest')->group(function () {
     Route::get ('/login',    [AuthController::class, 'showLogin'])   ->name('login');
@@ -28,36 +30,24 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-Route::middleware(['auth', 'role:admin'])->group(function () {
+// A chat attachment (checked inside: the alumnus of that chat, or an administrator).
+Route::get('/chat-attachment/{id}', [ChatController::class, 'attachment'])->middleware('auth')->name('chat.attachment')->whereNumber('id');
+
+// Staff portal: administrators and yearbook editors. Publishing actions also
+// check User::canPublish() inside the controllers.
+Route::middleware(['auth', 'role:admin,editor'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::post  ('/admin/ai-chat',          [ChatController::class, 'adminAiChat'])         ->name('admin.ai.chat');
+    Route::post  ('/admin/ai-chat',          [ChatController::class, 'adminAiChat'])         ->name('admin.ai.chat')->middleware('throttle:ai');
     Route::get   ('/admin/ai-history',       [ChatController::class, 'adminAiHistory'])      ->name('admin.ai.history');
     Route::delete('/admin/ai-history/clear', [ChatController::class, 'adminAiClearHistory']) ->name('admin.ai.clear');
     Route::delete('/admin/ai-message/{id}',  [ChatController::class, 'adminAiDeleteMessage'])->name('admin.ai.delete');
-
-    Route::get   ('/alumni',      [AlumniController::class, 'index'])  ->name('alumni.index');
-    Route::post  ('/alumni',      [AlumniController::class, 'store'])  ->name('alumni.store');
-    Route::put   ('/alumni/{id}', [AlumniController::class, 'update']) ->name('alumni.update');
-    Route::delete('/alumni/{id}', [AlumniController::class, 'destroy'])->name('alumni.destroy');
-    Route::post  ('/alumni/{id}/reset-password', [AlumniController::class, 'resetPassword'])->name('alumni.password.reset')->whereNumber('id');
 
     Route::get   ('/announcements',      [AnnouncementController::class, 'index'])  ->name('announcements.index');
     Route::post  ('/announcements',      [AnnouncementController::class, 'store'])  ->name('announcements.store');
     Route::put   ('/announcements/{id}', [AnnouncementController::class, 'update']) ->name('announcements.update');
     Route::delete('/announcements/{id}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
-
-    Route::get  ('/pending',              [PendingController::class, 'index'])  ->name('pending.index');
-    Route::patch('/pending/{id}/approve', [PendingController::class, 'approve'])->name('pending.approve');
-    Route::patch('/pending/{id}/reject',  [PendingController::class, 'reject']) ->name('pending.reject');
-    Route::patch('/accounts/{id}/approve', [PendingController::class, 'approveAccount'])->name('accounts.approve')->whereNumber('id');
-    Route::patch('/accounts/{id}/reject',  [PendingController::class, 'rejectAccount']) ->name('accounts.reject')->whereNumber('id');
-
-    Route::get   ('/strands',      [StrandController::class, 'index'])  ->name('strands.index');
-    Route::post  ('/strands',      [StrandController::class, 'store'])  ->name('strands.store');
-    Route::put   ('/strands/{id}', [StrandController::class, 'update']) ->name('strands.update');
-    Route::delete('/strands/{id}', [StrandController::class, 'destroy'])->name('strands.destroy');
 
     // Yearbook library
     Route::get   ('/yearbook',               [YearbookController::class, 'index'])      ->name('yearbook.index');
@@ -106,8 +96,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::delete('/yearbook/{id}',          [YearbookController::class, 'destroy']) ->name('yearbook.destroy')->whereNumber('id');
     Route::patch ('/yearbook/{id}/status',   [YearbookController::class, 'toggleStatus'])->name('yearbook.status')->whereNumber('id');
 
-    Route::get('/activity', [\App\Http\Controllers\ActivityLogController::class, 'index'])->name('activity.index');
-
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
 
@@ -117,13 +105,45 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post  ('/sections',      [SectionController::class, 'store'])  ->name('sections.store');
     Route::delete('/sections/{id}', [SectionController::class, 'destroy'])->name('sections.destroy');
 
-    Route::get  ('/chat',             [ChatController::class, 'adminIndex'])       ->name('admin.chat.index');
     Route::get  ('/chat/assistant',   [ChatController::class, 'adminAssistant'])   ->name('admin.chat.assistant');
     Route::patch('/admin/ai-visibility', [ChatController::class, 'adminAiVisibility'])->name('admin.ai.visibility');
-    Route::get  ('/chat/{id}',        [ChatController::class, 'adminShow'])        ->name('admin.chat.show')->whereNumber('id');
-    Route::post ('/chat/{id}/send',   [ChatController::class, 'adminSend'])        ->name('admin.chat.send');
-    Route::get  ('/chat/{id}/poll',   [ChatController::class, 'adminPoll'])        ->name('admin.chat.poll');
-    Route::patch('/chat/{id}/toggle', [ChatController::class, 'adminToggleStatus'])->name('admin.chat.toggle');
+    // ── Administrators only: personal data, approvals, staff, settings of record ──
+    Route::middleware('role:admin')->group(function () {
+        Route::get   ('/alumni',      [AlumniController::class, 'index'])  ->name('alumni.index');
+        Route::post  ('/alumni',      [AlumniController::class, 'store'])  ->name('alumni.store');
+        Route::put   ('/alumni/{id}', [AlumniController::class, 'update']) ->name('alumni.update');
+        Route::delete('/alumni/{id}', [AlumniController::class, 'destroy'])->name('alumni.destroy');
+        Route::post  ('/alumni/{id}/reset-password', [AlumniController::class, 'resetPassword'])->name('alumni.password.reset')->whereNumber('id');
+        Route::get  ('/pending',              [PendingController::class, 'index'])  ->name('pending.index');
+        Route::patch('/pending/{id}/approve', [PendingController::class, 'approve'])->name('pending.approve');
+        Route::patch('/pending/{id}/reject',  [PendingController::class, 'reject']) ->name('pending.reject');
+        Route::patch('/accounts/{id}/approve', [PendingController::class, 'approveAccount'])->name('accounts.approve')->whereNumber('id');
+        Route::patch('/accounts/{id}/reject',  [PendingController::class, 'rejectAccount']) ->name('accounts.reject')->whereNumber('id');
+        Route::get   ('/strands',      [StrandController::class, 'index'])  ->name('strands.index');
+        Route::post  ('/strands',      [StrandController::class, 'store'])  ->name('strands.store');
+        Route::put   ('/strands/{id}', [StrandController::class, 'update']) ->name('strands.update');
+        Route::delete('/strands/{id}', [StrandController::class, 'destroy'])->name('strands.destroy');
+        Route::get('/activity', [\App\Http\Controllers\ActivityLogController::class, 'index'])->name('activity.index');
+        Route::get  ('/chat',             [ChatController::class, 'adminIndex'])       ->name('admin.chat.index');
+        Route::get  ('/chat/{id}',        [ChatController::class, 'adminShow'])        ->name('admin.chat.show')->whereNumber('id');
+        Route::post ('/chat/{id}/send',   [ChatController::class, 'adminSend'])        ->name('admin.chat.send');
+        Route::get  ('/chat/{id}/poll',   [ChatController::class, 'adminPoll'])        ->name('admin.chat.poll');
+        Route::patch('/chat/{id}/toggle', [ChatController::class, 'adminToggleStatus'])->name('admin.chat.toggle');
+
+        Route::get ('/alumni/export',          [AlumniController::class, 'export'])        ->name('alumni.export');
+        Route::get ('/alumni/report',          [AlumniController::class, 'report'])        ->name('alumni.report');
+        Route::get ('/alumni/import',          [AlumniController::class, 'importForm'])    ->name('alumni.import');
+        Route::get ('/alumni/import/template', [AlumniController::class, 'importTemplate'])->name('alumni.import.template');
+        Route::post('/alumni/import/preview',  [AlumniController::class, 'importPreview']) ->name('alumni.import.preview');
+        Route::post('/alumni/import/confirm',  [AlumniController::class, 'importConfirm']) ->name('alumni.import.confirm');
+        Route::patch('/alumni/{id}/account',   [AlumniController::class, 'toggleAccount']) ->name('alumni.account.toggle')->whereNumber('id');
+
+        Route::get   ('/staff',                    [\App\Http\Controllers\StaffController::class, 'index'])        ->name('staff.index');
+        Route::post  ('/staff',                    [\App\Http\Controllers\StaffController::class, 'store'])        ->name('staff.store');
+        Route::put   ('/staff/{id}',               [\App\Http\Controllers\StaffController::class, 'update'])       ->name('staff.update')->whereNumber('id');
+        Route::patch ('/staff/{id}/toggle',        [\App\Http\Controllers\StaffController::class, 'toggle'])       ->name('staff.toggle')->whereNumber('id');
+        Route::post  ('/staff/{id}/reset-password', [\App\Http\Controllers\StaffController::class, 'resetPassword'])->name('staff.password')->whereNumber('id');
+    });
 });
 
 Route::middleware(['auth', 'role:alumnus'])->prefix('alumnus')->name('alumnus.')->group(function () {
@@ -141,7 +161,7 @@ Route::middleware(['auth', 'role:alumnus'])->prefix('alumnus')->name('alumnus.')
     Route::get('/events-album',           [AlumnusDashboardController::class, 'eventsAlbum'])     ->name('events.album');
 
     Route::get ('/chat/get',              [ChatController::class, 'alumnusGet'])            ->name('chat.get');
-    Route::post('/chat/send',             [ChatController::class, 'alumnus_send'])           ->name('chat.send');
+    Route::post('/chat/send',             [ChatController::class, 'alumnus_send'])           ->name('chat.send')->middleware('throttle:ai');
     Route::get ('/chat/poll',             [ChatController::class, 'alumnus_poll'])           ->name('chat.poll');
     Route::get ('/chat/unread',           [ChatController::class, 'alumnusUnread'])          ->name('chat.unread');
     Route::post('/chat/request-yearbook', [ChatController::class, 'alumnusRequestYearbook']) ->name('chat.request.yearbook');

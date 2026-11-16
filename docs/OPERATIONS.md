@@ -1,0 +1,80 @@
+# Operations: backups, monitoring and maintenance
+
+## 1. Schedule at a glance
+
+| How often | Task | How |
+|---|---|---|
+| Every day 01:30 | Backup + verification | Automatic (`backup:run`, `backup:verify`) |
+| Every day | Look at Pending Requests and Messages | Admin |
+| Every week (Sun 02:30) | Retention clean-up | Automatic (`privacy:prune`) |
+| Every week | Copy the newest backup off the server | Admin (§2.3) |
+| Every month | Check logs for errors and slow pages; review the Activity Log | Admin / developer |
+| Every month | `composer audit`; apply security patches | Developer (§4) |
+| Every 3 months | **Restore test** (§2.5) | Developer |
+| Every year | Review staff accounts, privacy notice and this document | Admin + DPO |
+
+## 2. Backups
+
+### 2.1 What is backed up
+`php artisan backup:run` makes one zip in `storage/app/backups/navs-backup-YYYY-MM-DD_HHMMSS.zip` with:
+- `database.sql`: every table (structure and data);
+- `files/storage-public/`: alumni photos, yearbook photos;
+- `files/storage-private/`: yearbook PDFs, chat attachments, yearbook working files;
+- `files/public-images-yearbook/`: yearbook artwork;
+- `manifest.json`: SHA-256 checksum of every file.
+
+Backups older than `BACKUP_KEEP_DAYS` (30) are deleted automatically. With `BACKUP_PASSWORD` set, zips are AES-256 encrypted.
+
+### 2.2 Checking a backup
+`php artisan backup:verify` (newest) or `php artisan backup:verify navs-backup-….zip` re-reads every file and compares checksums, and checks that every table is in the SQL. It runs automatically after the nightly backup; failures are written to the daily log.
+
+### 2.3 Off-site copy
+A backup on the same server is lost if the server is. Once a week, download the newest zip (Railway: volume browser or `railway run`; shared host: file manager / SFTP) and keep it in the school's Google Drive folder *NAVS Alumni Backups* (restricted to the admin and DPO). Keep the last 8 weekly copies there.
+
+### 2.4 Restore procedure
+1. `php artisan down`.
+2. Unzip the backup (with `BACKUP_PASSWORD` if set).
+3. Database: create an empty database (`utf8mb4_unicode_ci`) or empty the old one, then `mysql -u USER -p navs_alumni < database.sql`.
+4. Files: copy `files/storage-public/*` → `storage/app/public/`, `files/storage-private/*` → `storage/app/private/`, `files/public-images-yearbook/*` → `public/images/yearbook/`.
+5. `php artisan storage:link && php artisan optimize:clear && php artisan config:cache`.
+6. `php artisan up`. Sign in, open a yearbook and a chat to confirm.
+
+### 2.5 Restore test (every 3 months)
+Restore the newest backup into a **scratch** database (`navs_restore_test`) and compare row counts with the live database for `users`, `alumni`, `yearbooks`, `messages`, `settings`; then drop the scratch database. Last done: **November 15, 2026** — all tables matched (see [TESTING.md](TESTING.md)).
+
+### 2.6 Disaster recovery
+| Situation | Action | Target time |
+|---|---|---|
+| Server or host lost | New host ([DEPLOYMENT.md](DEPLOYMENT.md)), restore the newest off-site backup | Back online within 1 day; at most 1 week of data lost (1 day if the server's own backups survive) |
+| Data deleted by mistake | Restore that table/file from the newest backup into a scratch DB and copy back | Same day |
+| Account misused | Deactivate it (Staff / Alumni page), reset passwords, review the Activity Log, follow §5 if personal data was exposed | Immediately |
+
+## 3. Monitoring
+
+| What | Where |
+|---|---|
+| Errors | `storage/logs/laravel-YYYY-MM-DD.log` (kept 14 days). Search for `ERROR` |
+| Slow pages | Same log: `Slow request: … took N ms (Q queries)` (threshold `LOG_SLOW_REQUESTS_MS`) |
+| Slow queries (testing) | Set `LOG_SLOW_QUERIES_MS=300`, look for `Slow query` |
+| Backups | `Backup created` / `Backup verified` / `Backup verification failed` lines |
+| Health check | `GET /up` returns 200 when the app runs. Point a free uptime monitor (e.g. UptimeRobot) at `https://your-domain/up` for e-mail alerts |
+| Sensitive actions | Admin → **Activity Log** |
+
+## 4. Updates and security patches
+
+```bash
+composer audit            # known vulnerabilities in PHP packages
+composer update           # within the version limits in composer.json
+php artisan test && npm run test:e2e
+```
+Release as in [DEPLOYMENT.md §5](DEPLOYMENT.md). Patch releases (security fixes) should go out within a week; major upgrades (e.g. Laravel 13) are planned separately.
+
+Status on November 15, 2026: `composer audit` reports **no** vulnerabilities after updating to Laravel 12.72, Guzzle 7.16, DomPDF 3.1.6, Livewire 4.4.8, Symfony 7.4.23. `npm audit --omit=dev` reports none; the remaining npm findings are inside Puppeteer's browser-download helpers (`basic-ftp`, `extract-zip`), used only on a developer's PC for testing and never deployed.
+
+## 5. Incident and personal-data breach response
+
+1. **Contain:** deactivate affected accounts, `php artisan down` if needed, rotate exposed secrets (`APP_KEY` only with care, `GEMINI_API_KEY`, database password).
+2. **Assess:** Activity Log, daily logs; what data, how many people.
+3. **Notify:** if personal data was exposed, the DPO notifies the National Privacy Commission and the affected alumni **within 72 hours** (see [PRIVACY_COMPLIANCE.md §6](PRIVACY_COMPLIANCE.md)).
+4. **Recover:** fix, restore from backup if needed, test.
+5. **Learn:** write a short report and update this document.

@@ -134,47 +134,19 @@
     showOverlay('viewOverlay');
   };
 
-  const rows       = Array.from(document.querySelectorAll('#alumniBody tr'));
-  const emptyState = document.getElementById('emptyState');
-  const tableCount = document.getElementById('tableCount');
+  const rows = Array.from(document.querySelectorAll('#alumniBody tr'));
 
-  function applyFilters() {
-    const strand = (document.getElementById('filterStrand')?.value || '').toLowerCase();
-    const year   = document.getElementById('filterYear')?.value   || '';
-    const name   = (document.getElementById('nameSearch')?.value  || '').trim().toLowerCase();
-    let visible  = 0;
-    rows.forEach(tr => {
-      const show = (!strand || (tr.dataset.strand || '').toLowerCase() === strand)
-                && (!year   || tr.dataset.year === year)
-                && (!name   || (tr.dataset.name || '').includes(name));
-      tr.style.display = show ? '' : 'none';
-      if (show) visible++;
+  // Filters are a GET form: the server searches and pages the list, and the
+  // filters stay in the address bar (shareable, Back works).
+  const filterForm = document.getElementById('almFilterForm');
+  if (filterForm) {
+    filterForm.querySelectorAll('select').forEach(sel => sel.addEventListener('change', () => filterForm.requestSubmit()));
+    let typing = null;
+    document.getElementById('nameSearch')?.addEventListener('input', () => {
+      clearTimeout(typing);
+      typing = setTimeout(() => filterForm.requestSubmit(), 450);   // wait until typing pauses
     });
-    if (tableCount) tableCount.textContent = visible + ' record' + (visible !== 1 ? 's' : '');
-    if (emptyState) emptyState.style.display = visible === 0 ? 'block' : 'none';
   }
-
-  document.getElementById('filterStrand')?.addEventListener('change', applyFilters);
-  document.getElementById('filterYear')?.addEventListener('change', applyFilters);
-  document.getElementById('nameSearch')?.addEventListener('input', applyFilters);
-  document.getElementById('exportBtn')?.addEventListener('click', () => {
-    const headers = ['Name', 'Strand', 'Year Graduated', 'Email'];
-    const csv = [headers.join(',')];
-    rows.forEach(tr => {
-      if (tr.style.display === 'none') return;
-      const cols = tr.querySelectorAll('td');
-      csv.push([
-        `"${cols[0]?.querySelector('.alm-name-text')?.textContent.trim() ?? ''}"`,
-        cols[1]?.textContent.trim() ?? '',
-        cols[2]?.textContent.trim() ?? '',
-        `"${cols[3]?.textContent.trim() ?? ''}"`,
-      ].join(','));
-    });
-    const a = document.createElement('a');
-    a.href     = URL.createObjectURL(new Blob([csv.join('\n')], { type: 'text/csv' }));
-    a.download = 'navs_alumni_records.csv';
-    a.click();
-  });
 
   rows.forEach((tr, i) => {
     tr.style.opacity   = '0';

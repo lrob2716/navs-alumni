@@ -39,6 +39,8 @@ class YearbookController extends Controller
     /** Publish a ready-made PDF for a batch. */
     public function store(Request $request)
     {
+        $this->requirePublishPermission();
+
         $data = $request->validate([
             'yearbook_file' => 'required|file|mimes:pdf|max:51200',
             'batch_year'    => 'required|digits:4|integer|min:1990|max:2099',
@@ -47,7 +49,7 @@ class YearbookController extends Controller
         $file     = $request->file('yearbook_file');
         $year     = (int) $data['batch_year'];
         $fileName = 'yearbook_' . $year . '_' . time() . '.pdf';
-        $path     = $file->storeAs('yearbooks', $fileName, 'public');
+        $path     = $file->storeAs('yearbooks', $fileName, Yearbook::DISK);
 
         $yearbook = Yearbook::create([
             'title'      => 'Yearbook ' . $year,
@@ -59,7 +61,7 @@ class YearbookController extends Controller
             'published_at' => now(),
         ]);
 
-        $notified = YearbookNotifier::announce($year, $yearbook);
+        $notified = YearbookNotifier::announceAfterResponse($year, $yearbook);
         AuditLog::record('yearbook.uploaded', "Uploaded and published {$yearbook->title} (ready-made PDF)", $yearbook, ['file' => $fileName] + $notified);
 
         return redirect()->route('yearbook.index')
@@ -70,11 +72,11 @@ class YearbookController extends Controller
     {
         $yb = Yearbook::findOrFail($id);
 
-        abort_unless(Storage::disk('public')->exists($yb->file_path), 404, 'The yearbook file is missing. Please publish it again.');
+        abort_unless($yb->fileExists(), 404, 'The yearbook file is missing. Please publish it again.');
 
         $yb->increment('downloads');
 
-        return response()->download(Storage::disk('public')->path($yb->file_path), $yb->file_name);
+        return response()->download($yb->absolutePath(), $yb->file_name);
     }
 
     /**
@@ -83,6 +85,8 @@ class YearbookController extends Controller
      */
     public function toggleStatus($id)
     {
+        $this->requirePublishPermission();
+
         $yb = Yearbook::findOrFail($id);
 
         if ($yb->isPublished()) {
@@ -102,8 +106,10 @@ class YearbookController extends Controller
 
     public function destroy($id)
     {
+        $this->requirePublishPermission();
+
         $yb = Yearbook::findOrFail($id);
-        Storage::disk('public')->delete($yb->file_path);
+        $yb->deleteFile();
         $yb->delete();
         AuditLog::record('yearbook.deleted', "Deleted {$yb->title} and its PDF", $yb, ['batch_year' => $yb->batch_year, 'file' => $yb->file_name]);
 
@@ -113,6 +119,8 @@ class YearbookController extends Controller
 
     public function bulkDestroy(Request $request)
     {
+        $this->requirePublishPermission();
+
         $data = $request->validate([
             'ids'   => 'required|array|min:1',
             'ids.*' => 'integer',
@@ -120,7 +128,7 @@ class YearbookController extends Controller
 
         $yearbooks = Yearbook::whereIn('id', $data['ids'])->get();
         foreach ($yearbooks as $yb) {
-            Storage::disk('public')->delete($yb->file_path);
+            $yb->deleteFile();
             $yb->delete();
             AuditLog::record('yearbook.deleted', "Deleted {$yb->title} and its PDF (bulk delete)", $yb, ['batch_year' => $yb->batch_year, 'file' => $yb->file_name]);
         }

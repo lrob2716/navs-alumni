@@ -20,6 +20,21 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // AI chat: each person may send 20 messages a minute (protects the
+        // Gemini quota and stops a stuck script from flooding the chat).
+        \Illuminate\Support\Facades\RateLimiter::for('ai', fn(\Illuminate\Http\Request $request) =>
+            \Illuminate\Cache\RateLimiting\Limit::perMinute(20)->by($request->user()?->id ?: $request->ip())
+                ->response(fn() => response()->json(['error' => 'You are sending messages too quickly. Please wait a minute.', 'reply' => 'You are sending messages too quickly. Please wait a minute and try again.'], 429)));
+
+        // Development: log database queries slower than LOG_SLOW_QUERIES_MS.
+        if ($ms = (int) config('app.slow_query_ms', 0)) {
+            \Illuminate\Support\Facades\DB::listen(function ($q) use ($ms) {
+                if ($q->time >= $ms) {
+                    \Illuminate\Support\Facades\Log::channel('daily')->warning("Slow query ({$q->time} ms): {$q->sql}");
+                }
+            });
+        }
+
         // Strands are managed on the Strands page; every strand picker reads them from here.
         View::composer(['register', 'admin.alumni', 'admin.settings'], function ($view) {
             try {

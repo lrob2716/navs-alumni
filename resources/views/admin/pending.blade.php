@@ -208,5 +208,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/admin/pending.js') }}"></script>
+<script src="{{ asset('js/admin/pending.js') }}?v={{ filemtime(public_path('js/admin/pending.js')) }}"></script>
 @endpush

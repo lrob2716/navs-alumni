@@ -82,7 +82,7 @@ class ChatController extends Controller
                 'attachment' => 'file|max:20480',
             ]);
             $file = $request->file('attachment');
-            $path = $file->store('chat_attachments', 'public');
+            $path = $file->store('chat_attachments', 'local');   // private: served by attachment()
 
             $msg = Message::create([
                 'conversation_id' => $conversation->id,
@@ -280,11 +280,34 @@ class ChatController extends Controller
             'sender_role'     => $m->sender_role,
             'sender_type'     => $type,
             'sender_name'     => $name,
-            'attachment_url'  => $m->attachment_path ? asset('storage/' . $m->attachment_path) : null,
+            'attachment_url'  => $m->attachment_path ? route('chat.attachment', $m->id) : null,
             'attachment_name' => $m->attachment_name,
             'yearbook_url'    => $yearbookUrl,
             'time'            => $m->created_at->format('h:i A'),
         ];
+    }
+
+    /**
+     * A chat attachment, only for the alumnus of that conversation and for
+     * administrators. New files are private; older ones may still be public.
+     */
+    public function attachment($id)
+    {
+        $m    = Message::with('conversation')->findOrFail($id);
+        $user = Auth::user();
+        $mine = $user->alumni && $m->conversation && $m->conversation->alumni_id === $user->alumni->id;
+        abort_unless($m->attachment_path && ($user->isAdmin() || $mine), 403);
+
+        foreach (['local', 'public'] as $disk) {
+            if (\Illuminate\Support\Facades\Storage::disk($disk)->exists($m->attachment_path)) {
+                return response()->file(\Illuminate\Support\Facades\Storage::disk($disk)->path($m->attachment_path), [
+                    'Content-Disposition' => 'inline; filename="' . str_replace('"', '', $m->attachment_name ?: 'attachment') . '"',
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Cache-Control' => 'private, max-age=3600',
+                ]);
+            }
+        }
+        abort(404);
     }
 
     /** True while a real admin is talking in this conversation. */
@@ -361,7 +384,7 @@ class ChatController extends Controller
             ]);
 
             $file    = $request->file('attachment');
-            $path    = $file->store('chat_attachments', 'public');
+            $path    = $file->store('chat_attachments', 'local');   // private: served by attachment()
             $caption = (string) $request->input('body', '');
 
             $userMessage = Message::create([
@@ -570,8 +593,10 @@ class ChatController extends Controller
             ->groupBy('year_graduated')->orderByDesc('year_graduated')->take(5)->get()
             ->map(fn($r) => "Batch {$r->year_graduated}: {$r->total}")->implode(', ');
 
+        // Privacy: no names or contact details are sent to the AI provider,
+        // only counts (see the Privacy Notice, section 4).
         $recentAlumni = \App\Models\Alumni::latest()->take(5)->get()
-            ->map(fn($a) => "{$a->name} ({$a->strand}, {$a->year_graduated})")->implode('; ');
+            ->map(fn($a) => "one {$a->strand} graduate of {$a->year_graduated}")->implode('; ');
 
         $strandList   = \App\Models\Alumni::distinct()->pluck('strand')->filter()->implode(', ');
         $totalStrands = \App\Models\Alumni::distinct('strand')->count('strand');
@@ -685,12 +710,10 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
 
         $systemPrompt = "You are NAVS AI Assistant — a helpful, friendly support chatbot for the Northern Antique Vocational School (NAVS) Alumni Portal.
 
-=== ALUMNUS PROFILE ===
-- Name: {$alumni->name}
+=== ALUMNUS PROFILE (minimal on purpose: no email, ID or contact details) ===
+- First name: " . explode(' ', trim((string) $alumni->name))[0] . "
 - Strand: {$alumni->strand}
 - Batch Year: {$alumni->year_graduated}
-- Student ID: " . ($alumni->student_id ?? 'Not set') . "
-- Email: {$alumni->email}
 - Their yearbook: {$myYearbookLine}
 - Yearbook Request Status: {$requestStatus}
 

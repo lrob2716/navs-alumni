@@ -69,6 +69,22 @@ return [
     'timezone' => env('APP_TIMEZONE', 'Asia/Manila'),
 
     /*
+    | Performance monitoring (see App\Http\Middleware\LogSlowRequests and
+    | AppServiceProvider): requests and queries slower than these are written
+    | to the daily log. 0 turns the check off.
+    */
+    'slow_request_ms' => (int) env('LOG_SLOW_REQUESTS_MS', 2000),
+    'slow_query_ms'   => (int) env('LOG_SLOW_QUERIES_MS', 0),
+
+    /*
+    | Backups (php artisan backup:run / backup:verify) and data retention
+    | (php artisan privacy:prune), both scheduled in routes/console.php.
+    */
+    'backup_keep_days'   => (int) env('BACKUP_KEEP_DAYS', 30),
+    'backup_password'    => env('BACKUP_PASSWORD', ''),
+    'retention_years'    => (int) env('DATA_RETENTION_YEARS', 5),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

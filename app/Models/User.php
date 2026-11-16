@@ -14,9 +14,15 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'role',     
-        'status',   
+        'role',
+        'status',
+        'can_publish',
+        'privacy_consent_at',
+        'last_login_at',
     ];
+
+    /** Staff roles that use the admin portal. */
+    public const STAFF_ROLES = ['admin', 'editor'];
 
     protected $hidden = [
         'password',
@@ -28,6 +34,9 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
+            'can_publish'       => 'boolean',
+            'privacy_consent_at' => 'datetime',
+            'last_login_at'     => 'datetime',
         ];
     }
 
@@ -39,6 +48,35 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /** Admin or yearbook editor: uses the admin portal. */
+    public function isStaff(): bool
+    {
+        return in_array($this->role, self::STAFF_ROLES, true);
+    }
+
+    public function isEditor(): bool
+    {
+        return $this->role === 'editor';
+    }
+
+    /**
+     * May publish, unpublish or delete official content (yearbooks, events,
+     * announcements). Admins always; editors only when an admin allows it.
+     */
+    public function canPublish(): bool
+    {
+        return $this->isActive() && ($this->isAdmin() || ($this->isEditor() && $this->can_publish));
+    }
+
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            'admin'  => 'Administrator',
+            'editor' => 'Yearbook Editor',
+            default  => 'Alumnus',
+        };
     }
 
     public function isAlumnus(): bool

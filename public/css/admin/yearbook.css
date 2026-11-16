@@ -2150,9 +2150,15 @@ html.dark .yb-status-draft { color: #fcd34d; }
   margin-left: 6px; padding: 2px 8px; border-radius: 999px;
   font-size: 10.5px; font-weight: 700; vertical-align: middle; white-space: nowrap;
 }
-.ybw-status-pub { background: rgba(22, 163, 74, .1); color: #15803d; }
+.ybw-status-pub { background: rgba(22, 163, 74, .1); color: #166534; }
 .ybw-status-off { background: rgba(107, 114, 128, .14); color: #4b5563; }
 .ybw-lib-row.is-unpublished .ybw-lib-icon { opacity: .45; }
 .ybw-lib-row.is-unpublished .ybw-lib-title { color: var(--muted); }
 html.dark .ybw-status-pub { color: #86efac; }
 html.dark .ybw-status-off { color: #d1d5db; }
+
+
+/* Editors without publishing permission */
+.yb-perm-note { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: rgba(37, 99, 235, .06); border: 1px solid rgba(37, 99, 235, .18); font-size: 12.5px; line-height: 1.5; color: var(--text2, var(--text)); }
+.yb-perm-note i { margin-top: 3px; color: #2563eb; }
+.yb-perm-inline { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--muted); }

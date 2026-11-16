@@ -30,6 +30,7 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
+        $request->merge(['email' => Str::lower(trim((string) $request->email))]);
         $credentials = $request->validate([
             'email'    => 'required|email',
             'password' => 'required',
@@ -47,15 +48,16 @@ class AuthController extends Controller
 
             // Right password, but the account is not cleared to sign in yet.
             $status = Auth::user()->status;
-            if (in_array($status, ['pending', 'rejected'], true)) {
+            if (in_array($status, ['pending', 'rejected', 'inactive'], true)) {
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                return back()->withErrors(['email' => $status === 'pending'
-                    ? 'Your account is waiting for approval. The school checks new registrations first; you can sign in as soon as an admin approves it.'
-                    : 'Your registration was not approved. If you think this is a mistake, please contact the NAVS alumni office.',
-                ])->onlyInput('email');
+                return back()->withErrors(['email' => match ($status) {
+                    'pending'  => 'Your account is waiting for approval. The school checks new registrations first; you can sign in as soon as an admin approves it.',
+                    'rejected' => 'Your registration was not approved. If you think this is a mistake, please contact the NAVS alumni office.',
+                    default    => 'Your account has been deactivated. Please contact the NAVS alumni office if you need access again.',
+                }])->onlyInput('email');
             }
 
             $request->session()->regenerate();
@@ -63,7 +65,9 @@ class AuthController extends Controller
             // Played once by the page the user lands on (see partials/login-splash).
             $request->session()->flash('login_splash', true);
 
-            return Auth::user()->role === 'admin'
+            Auth::user()->forceFill(['last_login_at' => now()])->saveQuietly();
+
+            return Auth::user()->isStaff()
                 ? redirect()->intended(route('dashboard'))
                 : redirect()->intended(route('alumnus.dashboard'));
         }
@@ -100,6 +104,11 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        $request->merge([
+            'email'      => Str::lower(trim((string) $request->email)),
+            'first_name' => preg_replace('/\s+/u', ' ', trim((string) $request->first_name)),
+            'last_name'  => preg_replace('/\s+/u', ' ', trim((string) $request->last_name)),
+        ]);
         $data = $request->validate([
             'first_name'     => 'required|string|max:100',
             'last_name'      => 'required|string|max:100',
@@ -107,6 +116,9 @@ class AuthController extends Controller
             'password'       => 'required|string|min:8|confirmed',
             'strand'         => ['required', Rule::exists('strands', 'code')],
             'year_graduated' => 'required|digits:4|integer|min:1990|max:' . date('Y'),
+            'privacy_consent' => 'accepted',
+        ], [
+            'privacy_consent.accepted' => 'Please agree to the Privacy Notice and Terms of Use to create an account.',
         ]);
 
         $fullName = trim($data['first_name'] . ' ' . $data['last_name']);
@@ -124,6 +136,7 @@ class AuthController extends Controller
                 'password' => Hash::make($data['password']),
                 'role'     => 'alumnus',
                 'status'   => $status,
+                'privacy_consent_at' => now(),
             ]);
 
             // The school's record wins for strand and year (they decide which

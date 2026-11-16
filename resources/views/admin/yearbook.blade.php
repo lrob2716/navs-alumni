@@ -38,6 +38,8 @@
 @endpush
 
 @section('content')
+@php $canPublish = auth()->user()->canPublish(); @endphp
+<script>window.__CAN_PUBLISH__ = {{ $canPublish ? 'true' : 'false' }};</script>
 <div class="yed" id="ybEditorApp">
 
   {{-- ═════════════ START: choose a batch, or manage published yearbooks ═════════════ --}}
@@ -95,6 +97,7 @@
         <span class="ybw-library-count" id="ybLibraryCount"></span>
       </div>
 
+      @if($canPublish)
       <details class="yb-upload-pdf" {{ $errors->any() ? 'open' : '' }}>
         <summary><i class="fa fa-arrow-up-from-bracket"></i> Already have a finished yearbook PDF? Upload it instead</summary>
         <form method="POST" action="{{ route('yearbook.store') }}" enctype="multipart/form-data" data-turbo="false">
@@ -105,8 +108,11 @@
           <button type="submit" class="ybw-btn ybw-btn-outline ybw-btn-sm"><i class="fa fa-cloud-arrow-up"></i> Upload &amp; Publish</button>
         </form>
       </details>
+      @else
+      <p class="yb-perm-note"><i class="fa fa-lock"></i> Publishing needs permission: an administrator publishes your work (or turns on “Can publish” for you on the Staff page).</p>
+      @endif
 
-      <div class="ybw-lib-bulkbar" id="ybBulkBar" style="display:none;">
+      <div class="ybw-lib-bulkbar" id="ybBulkBar" style="display:none;" @unless($canPublish) hidden @endunless>
         <label class="yb-check-label">
           <input type="checkbox" id="ybSelectAll" onchange="ybToggleAll(this)"> Select all
         </label>
@@ -121,7 +127,7 @@
         @forelse($yearbooks as $yb)
         @php $isPub = $yb['status'] === 'published'; @endphp
         <div class="ybw-lib-row {{ $isPub ? '' : 'is-unpublished' }}" data-id="{{ $yb['id'] }}" data-title="{{ strtolower($yb['title']) }}">
-          <input type="checkbox" class="ybw-lib-check" value="{{ $yb['id'] }}" onchange="ybUpdateBulk()" aria-label="Select {{ $yb['title'] }}">
+          <input type="checkbox" class="ybw-lib-check" value="{{ $yb['id'] }}" onchange="ybUpdateBulk()" @unless($canPublish) hidden disabled @endunless aria-label="Select {{ $yb['title'] }}">
           <div class="ybw-lib-icon"><i class="fa fa-file-pdf"></i></div>
           <div class="ybw-lib-info">
             <div class="ybw-lib-title">
@@ -142,6 +148,7 @@
             <a href="{{ route('yearbook.download', $yb['id']) }}" class="ybw-btn ybw-btn-sm ybw-btn-outline" data-turbo="false">
               <i class="fa fa-download"></i> Download
             </a>
+            @if($canPublish)
             <form method="POST" action="{{ route('yearbook.status', $yb['id']) }}" style="display:inline"
                   onsubmit="return confirm('{{ $isPub ? 'Unpublish this yearbook? Alumni will stop seeing it, but it stays here and you can publish it again any time.' : 'Publish this yearbook again? Alumni of that batch will be able to open it.' }}')">
               @csrf @method('PATCH')
@@ -156,6 +163,7 @@
                 <i class="fa fa-trash"></i>
               </button>
             </form>
+            @endif
           </div>
         </div>
         @empty
@@ -186,9 +194,15 @@
         <button type="button" class="btn btn-outline" onclick="saveCurrent()" title="Save this page (Ctrl+S)">
           <i class="fa fa-floppy-disk"></i> <span>Save</span>
         </button>
+        @if($canPublish)
         <button type="button" class="btn btn-primary" onclick="publishFlow()" title="Preview the finished book, then publish it to the batch">
           <i class="fa fa-upload"></i> <span>Publish</span>
         </button>
+        @else
+        <button type="button" class="btn btn-outline" disabled title="Publishing needs permission: an administrator publishes your work (or turns on “Can publish” for you on the Staff page).">
+          <i class="fa fa-lock"></i> <span>Draft only</span>
+        </button>
+        @endif
       </div>
     </header>
 

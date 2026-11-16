@@ -197,7 +197,7 @@
 
 .badge-success {
   background: rgba(22, 163, 74, .10);
-  color: #16a34a;
+  color: #166534;
   border: 1px solid rgba(22, 163, 74, .25);
 }
 
@@ -218,13 +218,13 @@
 
 .alm-strand-stem {
   background: rgba(37, 99, 235, .10);
-  color: #2563eb;
+  color: #1d4ed8;
   border: 1px solid rgba(37, 99, 235, .22);
 }
 
 .alm-strand-abm {
   background: rgba(22, 163, 74, .10);
-  color: #16a34a;
+  color: #166534;
   border: 1px solid rgba(22, 163, 74, .22);
 }
 
@@ -236,7 +236,7 @@
 
 .alm-strand-gas {
   background: rgba(200, 150, 12, .12);
-  color: #c8960c;
+  color: #7a5a06;
   border: 1px solid rgba(200, 150, 12, .25);
 }
 

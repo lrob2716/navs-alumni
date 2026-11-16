@@ -50,7 +50,7 @@
     </div>
   </section>
 
-  <main class="al-content">
+  <main class="al-content" id="main-content" tabindex="-1">
 
     @include('alumnus.partials.flash')
 
@@ -303,5 +303,5 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('js/alumnus/profile.js') }}"></script>
+  <script src="{{ asset('js/alumnus/profile.js') }}?v={{ filemtime(public_path('js/alumnus/profile.js')) }}"></script>
 @endpush

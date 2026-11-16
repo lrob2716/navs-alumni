@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="login-url" content="{{ route('login') }}">
   <link rel="icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}" sizes="any">
   <link rel="icon" type="image/png" href="{{ asset('images/icons/favicon-32.png') }}" sizes="32x32">
   <link rel="apple-touch-icon" href="{{ asset('images/icons/apple-touch-icon.png') }}">
@@ -11,9 +12,10 @@
   <link rel="stylesheet" href="{{ asset('css/alumnus/layout.css') }}?v={{ filemtime(public_path('css/alumnus/layout.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/alumnus/chat.css') }}?v={{ filemtime(public_path('css/alumnus/chat.css')) }}">
   @stack('styles')
-  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
 </head>
 <body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
 
 @include('partials.login-splash')
 
@@ -58,6 +60,7 @@
   </div>
   <a href="{{ route('alumnus.profile') }}" class="al-sheet-item"><i class="fa fa-circle-user"></i> My Profile <i class="fa fa-chevron-right"></i></a>
   <a href="{{ route('alumnus.settings') }}" class="al-sheet-item"><i class="fa fa-shield-halved"></i> Security <i class="fa fa-chevron-right"></i></a>
+  <a href="{{ route('privacy') }}" class="al-sheet-item" target="_blank" rel="noopener"><i class="fa fa-user-lock"></i> Privacy notice <i class="fa fa-chevron-right"></i></a>
   <form method="POST" action="{{ route('logout') }}">
     @csrf
     <button type="submit" class="al-sheet-item al-sheet-logout"><i class="fa fa-right-from-bracket"></i> Log Out</button>
@@ -133,7 +136,7 @@
     ybRequest:  '{{ route("alumnus.chat.request.yearbook") }}',
   };
 </script>
-<script src="{{ asset('js/alumnus/layout.js') }}"></script>
+<script src="{{ asset('js/alumnus/layout.js') }}?v={{ filemtime(public_path('js/alumnus/layout.js')) }}"></script>
 <script src="{{ asset('js/alumnus/chat.js') }}?v={{ filemtime(public_path('js/alumnus/chat.js')) }}"></script>
 @stack('scripts')
 </body>

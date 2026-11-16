@@ -4,7 +4,7 @@
 @section('page-title', 'Alumni Records')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/admin/alumni.css') }}">
+<link rel="stylesheet" href="{{ asset('css/admin/alumni.css') }}?v={{ filemtime(public_path('css/admin/alumni.css')) }}">
 @endpush
 
 @section('content')
@@ -15,13 +15,22 @@
     <h1 class="page-title">Alumni Records</h1>
     <p class="page-subtitle">Manage and view all registered NAVS alumni.</p>
   </div>
+  @php $q = array_filter($filters); @endphp
   <div class="alm-header-actions">
-    <button class="alm-btn-print" onclick="window.print()">
-      <i class="fa fa-print"></i> Print
-    </button>
-    <button class="alm-btn-export" id="exportBtn">
-      <i class="fa fa-download"></i> Export
-    </button>
+    <a class="alm-btn-print" href="{{ route('alumni.report', $q) }}" target="_blank" data-turbo="false" title="Printable directory of the graduates shown (PDF)">
+      <i class="fa fa-print"></i> Print directory
+    </a>
+    <details class="alm-export">
+      <summary class="alm-btn-export"><i class="fa fa-download"></i> Export <i class="fa fa-chevron-down" style="font-size:10px"></i></summary>
+      <div class="alm-export-menu">
+        <a href="{{ route('alumni.export', $q + ['format' => 'xlsx']) }}" data-turbo="false"><i class="fa fa-file-excel"></i> Excel (.xlsx)</a>
+        <a href="{{ route('alumni.export', $q + ['format' => 'csv']) }}" data-turbo="false"><i class="fa fa-file-csv"></i> CSV</a>
+        <small>Exports the graduates matching the filters.</small>
+      </div>
+    </details>
+    <a class="alm-btn-print" href="{{ route('alumni.import') }}">
+      <i class="fa fa-file-import"></i> Import
+    </a>
     <button class="alm-btn-add" id="openAddModal">
       <i class="fa fa-plus"></i> Add Alumni
     </button>
@@ -72,14 +81,14 @@
 <div class="panel" style="--delay:.30s">
 
   {{-- Filters --}}
-  <div class="alm-filters">
+  <form class="alm-filters" id="almFilterForm" method="GET" action="{{ route('alumni.index') }}" role="search">
     <div class="alm-filter-group">
       <label class="alm-filter-label" for="filterStrand"><i class="fa fa-layer-group"></i> Filter by Strand</label>
       <div class="alm-dropdown-wrap">
-        <select id="filterStrand" class="alm-dropdown">
+        <select id="filterStrand" name="strand" class="alm-dropdown">
           <option value="">All Strands</option>
           @foreach($strandCodes as $s)
-            <option value="{{ $s }}">{{ $s }}</option>
+            <option value="{{ $s }}" @selected($filters['strand'] === $s)>{{ $s }}</option>
           @endforeach
         </select>
         <span class="alm-dropdown-arrow"><i class="fa fa-chevron-down"></i></span>
@@ -88,10 +97,10 @@
     <div class="alm-filter-group">
       <label class="alm-filter-label" for="filterYear"><i class="fa fa-calendar"></i> Filter by Year</label>
       <div class="alm-dropdown-wrap">
-        <select id="filterYear" class="alm-dropdown">
+        <select id="filterYear" name="year" class="alm-dropdown">
           <option value="">All Years</option>
           @foreach($years as $y)
-            <option value="{{ $y }}">{{ $y }}</option>
+            <option value="{{ $y }}" @selected((string) $filters['year'] === (string) $y)>{{ $y }}</option>
           @endforeach
         </select>
         <span class="alm-dropdown-arrow"><i class="fa fa-chevron-down"></i></span>
@@ -101,14 +110,19 @@
       <label class="alm-filter-label" for="nameSearch"><i class="fa fa-magnifying-glass"></i> Search by Name</label>
       <div class="alm-search-wrap">
         <i class="fa fa-magnifying-glass alm-search-icon"></i>
-        <input type="text" id="nameSearch" class="alm-dropdown alm-search-input" placeholder="Enter name…"/>
+        <input type="search" id="nameSearch" name="q" value="{{ $filters['q'] }}" class="alm-dropdown alm-search-input" placeholder="Name or email…" aria-label="Search alumni by name or email"/>
       </div>
     </div>
-  </div>
+    @if(array_filter($filters))
+      <div class="alm-filter-group" style="flex:0 0 auto;align-self:flex-end">
+        <a href="{{ route('alumni.index') }}" class="btn btn-ghost">Clear filters</a>
+      </div>
+    @endif
+  </form>
 
   <div class="panel-header" style="border-top:1px solid var(--border)">
     <h2 class="panel-title"><i class="fa fa-users"></i> Alumni List</h2>
-    <span class="panel-badge" id="tableCount">{{ $totalCount }} records</span>
+    <span class="panel-badge" id="tableCount">{{ $page->total() }} {{ $page->total() == 1 ? 'record' : 'records' }}{{ array_filter($filters) ? ' found' : '' }}</span>
   </div>
 
   <div class="table-wrap">
@@ -139,6 +153,8 @@
               <span class="alm-name-text">{{ $a['name'] }}
                 @if($a['account_status'] === 'pending')
                   <a href="{{ route('pending.index') }}#newAccounts" class="badge badge-pending" style="margin-left:6px;font-size:10px;text-decoration:none" title="Registered; waiting for your approval">Waiting approval</a>
+                @elseif($a['account_status'] === 'inactive')
+                  <span class="badge badge-rejected" style="margin-left:6px;font-size:10px">Deactivated</span>
                 @elseif($a['account_status'] === 'rejected')
                   <span class="badge badge-rejected" style="margin-left:6px;font-size:10px">Rejected</span>
                 @endif
@@ -174,6 +190,15 @@
                 title="Edit">
                 <i class="fa fa-pen-to-square"></i> Edit
               </button>
+              @if(in_array($a['account_status'], ['active', 'inactive'], true))
+              <form method="POST" action="{{ route('alumni.account.toggle', $a['id']) }}" style="display:inline"
+                onsubmit="return confirm('{{ $a['account_status'] === 'active' ? 'Deactivate ' . addslashes($a['name']) . '? They will not be able to sign in until you reactivate the account.' : 'Reactivate ' . addslashes($a['name']) . '? They can sign in again.' }}')">
+                @csrf @method('PATCH')
+                <button type="submit" class="alm-btn alm-btn-view" title="{{ $a['account_status'] === 'active' ? 'Stop this account from signing in' : 'Let this account sign in again' }}">
+                  <i class="fa {{ $a['account_status'] === 'active' ? 'fa-user-slash' : 'fa-user-check' }}"></i> {{ $a['account_status'] === 'active' ? 'Deactivate' : 'Reactivate' }}
+                </button>
+              </form>
+              @endif
               @if($a['has_account'])
               <form method="POST" action="{{ route('alumni.password.reset', $a['id']) }}" style="display:inline"
                 onsubmit="return confirm('Give {{ addslashes($a['name']) }} a new temporary password? Their current password will stop working.')">
@@ -205,6 +230,22 @@
     </table>
   </div>
 
+  @if($page->hasPages())
+    <nav class="alm-pager" aria-label="Alumni pages">
+      @if($page->onFirstPage())
+        <span class="btn btn-outline" aria-disabled="true"><i class="fa fa-chevron-left"></i> Previous</span>
+      @else
+        <a class="btn btn-outline" href="{{ $page->previousPageUrl() }}"><i class="fa fa-chevron-left"></i> Previous</a>
+      @endif
+      <span class="alm-page-info">Showing {{ $page->firstItem() }}–{{ $page->lastItem() }} of {{ $page->total() }}</span>
+      @if($page->hasMorePages())
+        <a class="btn btn-outline" href="{{ $page->nextPageUrl() }}">Next <i class="fa fa-chevron-right"></i></a>
+      @else
+        <span class="btn btn-outline" aria-disabled="true">Next <i class="fa fa-chevron-right"></i></span>
+      @endif
+    </nav>
+  @endif
+
   <div class="pr-empty" id="emptyState" style="display:none;">
     <i class="fa fa-users"></i>
     <p>No alumni records found.</p>
@@ -221,7 +262,7 @@
 
     <div class="pr-modal-header">
       <h3 class="pr-modal-title" id="modalTitle"><i class="fa fa-user-plus"></i> Add Alumni</h3>
-      <button class="pr-modal-close" type="button" onclick="almCloseModal()"><i class="fa fa-xmark"></i></button>
+      <button class="pr-modal-close" type="button" onclick="almCloseModal()" aria-label="Close"><i class="fa fa-xmark"></i></button>
     </div>
 
     <form method="POST" id="alumniForm" data-turbo="false"
@@ -311,7 +352,7 @@
   <div style="background:var(--surface,#fff);border-radius:18px;width:100%;max-width:460px;display:flex;flex-direction:column;box-shadow:0 32px 80px rgba(0,0,0,.28);overflow:hidden;animation:almIn .25s cubic-bezier(.22,1,.36,1) both;">
     <div class="pr-modal-header">
       <h3 class="pr-modal-title"><i class="fa fa-id-card"></i> Alumni Profile</h3>
-      <button class="pr-modal-close" type="button" onclick="almCloseView()"><i class="fa fa-xmark"></i></button>
+      <button class="pr-modal-close" type="button" onclick="almCloseView()" aria-label="Close"><i class="fa fa-xmark"></i></button>
     </div>
     <div class="pr-modal-body">
       <div class="alm-view-avatar" id="vAvatar">J</div>

@@ -1,0 +1,57 @@
+# Administrator and editor guide
+
+For school staff who run the portal. **Administrators** can do everything; **Yearbook Editors** see only Dashboard, Announcements, Yearbooks, Event Archive and Settings.
+
+## 1. Daily checklist (administrators)
+1. **Pending Requests** (badge in the sidebar / *More* on phones):
+   - **New accounts**: approve real NAVS graduates, reject others. The row shows the strand and batch they claimed and how many others the school has for that batch.
+   - **Yearbook requests**: the *Yearbook* column says whether it is already published. Approving sends the link if it is; otherwise they are told it is coming and get the link automatically when you publish.
+2. **Messages**: answer alumni. Your reply pauses the AI auto-reply for 15 minutes.
+3. Glance at the **Activity Log** for anything unexpected.
+
+## 2. Building a yearbook (editors and admins)
+1. **Yearbooks** → pick the batch (and strand, for a strand edition) → **Open editor**.
+2. Work page by page from the left list. Dots show **Ready** (green), **Needs work** (orange), **Optional** (grey).
+3. **Photos:** click a picture to replace, crop, rotate or apply a filter; drag pictures between slots to swap them; click to view full size.
+4. **Text style** (right panel): pick a quick look, change fonts and sizes, press **Apply**.
+5. **See This Page** shows the page exactly as it will print. **Preview Book** builds the whole PDF without publishing.
+6. Changes save automatically when you move to another page (or press **Save**).
+7. **Publish** (top right) builds the final PDF and makes it available to that batch (or strand). Editors without permission see **Draft only**: ask an administrator to publish.
+
+Printing: in the preview press **Print**. For a double-sided copy keep *Print on both sides* on and choose *Flip on long edge*. Test with a few pages first.
+
+## 3. Yearbook library
+- **Published / Unpublished** shows whether alumni can see each edition.
+- **Unpublish** hides it from alumni but keeps the file; **Publish** shows it again (no new messages are sent).
+- **Delete** removes the PDF for good. Prefer Unpublish.
+- Already have a finished PDF? *Upload it instead* at the top of the library.
+
+## 4. Event Archive
+Create an event with title, date and category, add pictures and captions. New events are **drafts**. Press **Publish** to add them to that year's alumni events album. Search and filter by year, category and status.
+
+## 5. Announcements
+Write the announcement and choose **Published** or **Draft**. Editors without publishing permission can only save drafts.
+
+## 6. Alumni records (administrators)
+- **Search and filter** by strand, year or name/email; 25 per page.
+- **Add / Edit / Delete** a record. Editing the email also changes that person's sign-in email.
+- **Import** an Excel or CSV graduate list: download the template, upload, check every row (green *will be added*, orange *skipped*, red *problem*), then **Add**. Nothing is saved before you confirm. Imported graduates can register without waiting for approval.
+- **Export** the filtered list to Excel or CSV; **Print directory** makes a PDF grouped by batch and strand.
+- **Reset password** gives a forgotten-password alumnus a temporary password, shown once: copy it and give it to them privately.
+- **Deactivate / Reactivate** stops or allows sign-in without deleting the record.
+
+## 7. Staff & Roles (administrators)
+- **Add a staff member**: name, email, role, and for editors whether they **Can publish**. A first password is shown once.
+- Change role or permission in the table; reset passwords; deactivate people who leave. There must always be at least one active administrator.
+
+## 8. Settings
+- **School Contact** (administrators): email, phone and address shown on the home and sign-in pages, and the **Data Protection Officer** shown in the privacy notice.
+- **AI Assistant**: show or hide your floating assistant button.
+- **Security**: change your own password.
+- **Sections**: the section names per strand used by the editor and profiles.
+
+## 9. Activity Log (administrators)
+Every publish, unpublish, delete, approval, password reset, import/export and settings change, with who, when and from which IP. Filter by type or date; entries cannot be edited.
+
+## 10. Phones
+The admin portal works on phones: bottom bar **Home · Yearbooks · Alumni · Messages · More** (editors: Home · Yearbooks · Events · News · More). Yearbook previews draw the pages on the phone; *Print* opens the PDF in a new tab.

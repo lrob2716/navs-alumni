@@ -3,12 +3,12 @@
 @section('page-title', 'Account Security')
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('css/alumnus/settings.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/alumnus/settings.css') }}?v={{ filemtime(public_path('css/alumnus/settings.css')) }}">
 @endpush
 
 @section('content')
 
-  <main class="al-content">
+  <main class="al-content" id="main-content" tabindex="-1">
 
     <div class="al-page-hd">
       <div>
@@ -57,5 +57,5 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('js/alumnus/settings.js') }}"></script>
+  <script src="{{ asset('js/alumnus/settings.js') }}?v={{ filemtime(public_path('js/alumnus/settings.js')) }}"></script>
 @endpush

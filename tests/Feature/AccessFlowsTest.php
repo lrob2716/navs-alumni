@@ -36,6 +36,7 @@ class AccessFlowsTest extends TestCase
             'first_name' => 'Ana', 'last_name' => 'Cruz', 'email' => 'ana@example.test',
             'password' => 'Passw0rd!', 'password_confirmation' => 'Passw0rd!',
             'strand' => 'STEM', 'year_graduated' => 2019,
+            'privacy_consent' => 1,
         ], $overrides);
     }
 

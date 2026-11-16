@@ -4,6 +4,7 @@
 @section('page-title', 'Event Archive')
 
 @section('content')
+@php $canPublish = auth()->user()->canPublish(); @endphp
 
 <div class="page-header">
   <div class="page-title-wrap">
@@ -98,6 +99,7 @@
             <a href="{{ route('yearbook.index', ['batch' => $event->batch_year, 'tab' => 'events']) }}" class="btn btn-outline btn-sm" title="Edit the details, pictures and captions">
               <i class="fa fa-pen"></i> Edit
             </a>
+            @if($canPublish)
             <form method="POST" action="{{ route('yearbook.events.status', $event->id) }}">
               @csrf @method('PATCH')
               @if($event->status === 'published')
@@ -111,6 +113,9 @@
                 </button>
               @endif
             </form>
+            @else
+              <span class="badge" style="background:var(--surface2,#f3f4f6);color:var(--muted)" title="An administrator publishes events"><i class="fa fa-lock"></i> Admin publishes</span>
+            @endif
           </div>
         </div>
       @empty

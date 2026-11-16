@@ -8,14 +8,14 @@
   <link rel="apple-touch-icon" href="{{ asset('images/icons/apple-touch-icon.png') }}">
   <title>Digital Archive &amp; NAVS Alumni Communication System</title>
   <meta name="description" content="Yearbooks, school events and alumni news of Northern Antique Vocational School, Culasi, Antique.">
-  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
   <style>
-    @font-face { font-family: 'Inter'; src: url('{{ asset('css/Inter/Inter-VariableFont_opsz,wght.ttf') }}') format('truetype'); font-weight: 100 900; font-display: swap; }
-    @font-face { font-family: 'Cinzel'; src: url('{{ asset('css/Cinzel/Cinzel-VariableFont_wght.ttf') }}') format('truetype'); font-weight: 400 900; font-display: swap; }
+    @font-face { font-family: 'Inter'; src: url('{{ asset('css/Inter/Inter-VariableFont_opsz,wght.woff2') }}') format('woff2'), url('{{ asset('css/Inter/Inter-VariableFont_opsz,wght.ttf') }}') format('truetype'); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: 'Cinzel'; src: url('{{ asset('css/Cinzel/Cinzel-VariableFont_wght.woff2') }}') format('woff2'), url('{{ asset('css/Cinzel/Cinzel-VariableFont_wght.ttf') }}') format('truetype'); font-weight: 400 900; font-display: swap; }
 
     :root {
       --primary: #9b1c1c; --primary-dark: #7a1414; --deep: #520d10; --gold: #c8960c; --gold2: #f5c842;
-      --bg: #f4f5f8; --surface: #fff; --border: #e5e7ec; --text: #1b1f2a; --text2: #4b5263; --muted: #7a8194;
+      --bg: #f4f5f8; --surface: #fff; --border: #e5e7ec; --text: #1b1f2a; --text2: #4b5263; --muted: #5f6676;
       --radius: 12px;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -54,6 +54,7 @@
     .hero-actions { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
     .book { justify-self: center; width: 240px; aspect-ratio: 3 / 4; border-radius: 4px 10px 10px 4px; overflow: hidden; transform: perspective(900px) rotateY(-14deg) rotateX(3deg);
       box-shadow: -10px 0 0 -2px #2b0708 inset, 24px 30px 50px rgba(0, 0, 0, .45); position: relative; }
+    .book picture { display: block; width: 100%; height: 100%; }
     .book img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .book::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .35) 0, rgba(255, 255, 255, .12) 4%, transparent 9%); }
 
@@ -156,7 +157,7 @@
         <a href="{{ route('register') }}" class="btn btn-ghost"><i class="fa fa-user-plus"></i> Create an alumni account</a>
       </div>
     </div>
-    <div class="book" aria-hidden="true"><img src="{{ asset('images/front-page.png') }}" alt=""></div>
+    <div class="book" aria-hidden="true"><picture><source srcset="{{ asset('images/front-page.webp') }}" type="image/webp"><img src="{{ asset('images/front-page.png') }}" alt="" width="760" height="1013" decoding="async" fetchpriority="high"></picture></div>
   </div>
 </section>
 
@@ -235,7 +236,7 @@
 
 <footer>
   <div class="wrap">
-    <span>&copy; {{ date('Y') }} Digital Archive &amp; NAVS Alumni Communication System</span>
+    <span>&copy; {{ date('Y') }} Digital Archive &amp; NAVS Alumni Communication System · <a href="{{ route('privacy') }}" style="color:inherit">Privacy</a> · <a href="{{ route('terms') }}" style="color:inherit">Terms</a></span>
     @php $contact = \App\Models\Setting::contact(); @endphp
     <span>
       {{ $contact['address'] ?: 'Northern Antique Vocational School · Culasi, Antique, Philippines' }}

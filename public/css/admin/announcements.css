@@ -43,7 +43,7 @@
   font-size: 11px;
   font-weight: 700;
   background: rgba(22, 163, 74, .10);
-  color: #16a34a;
+  color: #166534;
   border: 1px solid rgba(22, 163, 74, .22);
 }
 
@@ -184,7 +184,7 @@
 
 .ann-cat-newsletter {
   background: rgba(200, 150, 12, .10);
-  color: var(--gold);
+  color: #7a5a06;
   border: 1px solid rgba(200, 150, 12, .20);
 }
 
@@ -224,7 +224,7 @@
 
 .ann-btn-edit {
   background: rgba(200, 150, 12, .12);
-  color: var(--gold);
+  color: #7a5a06;
   border: 1.5px solid rgba(200, 150, 12, .25);
 }
 

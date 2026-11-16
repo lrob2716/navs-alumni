@@ -14,7 +14,7 @@
 @endphp
 
 @section('content')
-<main class="al-content">
+<main class="al-content" id="main-content" tabindex="-1">
 
   @include('alumnus.partials.flash')
 

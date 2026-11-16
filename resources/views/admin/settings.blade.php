@@ -4,7 +4,7 @@
 @section('page-title', 'System Settings')
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('css/admin/settings.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/admin/settings.css') }}?v={{ filemtime(public_path('css/admin/settings.css')) }}">
 @endpush
 
 @section('content')
@@ -21,11 +21,14 @@
     @csrf @method('PUT')
 
     <div class="set-tabs">
-      <button type="button" class="set-tab active" data-tab="general"
+      @php $isAdmin = auth()->user()->isAdmin(); @endphp
+      @if($isAdmin)
+      <button type="button" class="set-tab {{ $startTab === 'general' ? 'active' : '' }}" data-tab="general"
               onclick="settingsSwitchTab('general')">
         <i class="fa fa-address-card"></i> School Contact
       </button>
-      <button type="button" class="set-tab" data-tab="assistant"
+      @endif
+      <button type="button" class="set-tab {{ $startTab === 'assistant' ? 'active' : '' }}" data-tab="assistant"
               onclick="settingsSwitchTab('assistant')">
         <i class="fa fa-robot"></i> AI Assistant
       </button>
@@ -39,7 +42,8 @@
       </button>
     </div>
 
-    <div class="set-section active" id="tab-general">
+    @if($isAdmin)
+    <div class="set-section {{ $startTab === 'general' ? 'active' : '' }}" id="tab-general">
       <div class="panel" style="--delay:.10s">
         <div class="panel-header">
           <h2 class="panel-title"><i class="fa fa-address-card"></i> School Contact</h2>
@@ -65,11 +69,25 @@
             <textarea name="school_address" id="schoolAddress" class="set-input set-textarea"
               placeholder="Enter school address">{{ old('school_address', $settings['school_address'] ?? '') }}</textarea>
           </div>
+          <div class="set-row" style="margin-top:14px">
+            <div class="set-group">
+              <label class="set-label" for="dpoName">Data Protection Officer</label>
+              <input type="text" name="dpo_name" id="dpoName" class="set-input" maxlength="120"
+                value="{{ old('dpo_name', $settings['dpo_name'] ?? '') }}" placeholder="Name designated by the school"/>
+            </div>
+            <div class="set-group">
+              <label class="set-label" for="dpoEmail">DPO email</label>
+              <input type="email" name="dpo_email" id="dpoEmail" class="set-input"
+                value="{{ old('dpo_email', $settings['dpo_email'] ?? '') }}" placeholder="dpo@school.edu.ph"/>
+            </div>
+          </div>
+          <p class="set-desc">Shown in the <a href="{{ route('privacy') }}" target="_blank">privacy notice</a> as the person alumni contact about their personal data (Data Privacy Act, RA 10173).</p>
         </div>
       </div>
     </div>
+    @endif
 
-    <div class="set-section" id="tab-assistant">
+    <div class="set-section {{ $startTab === 'assistant' ? 'active' : '' }}" id="tab-assistant">
       <div class="panel" style="--delay:.10s">
         <div class="panel-header">
           <h2 class="panel-title"><i class="fa fa-robot"></i> AI Assistant</h2>
