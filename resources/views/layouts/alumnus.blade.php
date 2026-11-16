@@ -25,6 +25,7 @@
 
 <div class="al-main-wrap">
 
+  @include('partials.maintenance-banner')
   @include('alumnus.partials.topbar')
 
   @yield('content')

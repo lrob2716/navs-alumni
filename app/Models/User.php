@@ -19,6 +19,9 @@ class User extends Authenticatable
         'can_publish',
         'privacy_consent_at',
         'last_login_at',
+        'registered_as_minor',
+        'guardian_name',
+        'guardian_consent_at',
     ];
 
     /** Staff roles that use the admin portal. */
@@ -37,6 +40,8 @@ class User extends Authenticatable
             'can_publish'       => 'boolean',
             'privacy_consent_at' => 'datetime',
             'last_login_at'     => 'datetime',
+            'registered_as_minor' => 'boolean',
+            'guardian_consent_at' => 'datetime',
         ];
     }
 

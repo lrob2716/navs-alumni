@@ -34,9 +34,10 @@ class AccessFlowsTest extends TestCase
     {
         return array_merge([
             'first_name' => 'Ana', 'last_name' => 'Cruz', 'email' => 'ana@example.test',
-            'password' => 'Passw0rd!', 'password_confirmation' => 'Passw0rd!',
+            'password' => 'Passw0rd!2026', 'password_confirmation' => 'Passw0rd!2026',
             'strand' => 'STEM', 'year_graduated' => 2019,
             'privacy_consent' => 1,
+            'age_group' => 'adult',
         ], $overrides);
     }
 
@@ -47,7 +48,7 @@ class AccessFlowsTest extends TestCase
         $this->assertGuest();
         $this->assertSame('pending', User::where('email', 'ana@example.test')->value('status'));
 
-        $this->post('/login', ['email' => 'ana@example.test', 'password' => 'Passw0rd!'])
+        $this->post('/login', ['email' => 'ana@example.test', 'password' => 'Passw0rd!2026'])
             ->assertSessionHasErrors('email');
         $this->assertGuest();
         $this->assertDatabaseHas('audit_logs', ['action' => 'account.requested']);
@@ -75,7 +76,7 @@ class AccessFlowsTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'account.approved', 'entity_id' => $user->id]);
 
         auth()->logout();
-        $this->post('/login', ['email' => 'ana@example.test', 'password' => 'Passw0rd!'])
+        $this->post('/login', ['email' => 'ana@example.test', 'password' => 'Passw0rd!2026'])
             ->assertRedirect(route('alumnus.dashboard'));
     }
 

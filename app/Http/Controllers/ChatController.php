@@ -682,7 +682,10 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
     private function getAIReply(string $userMessage, $alumni, Conversation $conversation, ?int $currentMessageId = null, bool $requestCreated = false, $yearbookReady = null): string
     {
         $gemini = app(GeminiClient::class);
-        if (!$gemini->configured()) return $this->fallbackReply($userMessage, $alumni, $requestCreated, $yearbookReady);
+        // Switched off in Settings, or no key: built-in answers, nothing leaves the server.
+        if (!$gemini->configured() || !\App\Models\Setting::alumniAiEnabled()) {
+            return $this->fallbackReply($userMessage, $alumni, $requestCreated, $yearbookReady);
+        }
 
         $myYearbook     = $this->availableYearbook($alumni);
         $myYearbookLine = $myYearbook

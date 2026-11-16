@@ -8,6 +8,9 @@ Prepared for the school's Data Protection Officer. Items marked **School action*
 |---|---|
 | Privacy notice published and linked from every sign-in page | Done: `/privacy` |
 | Consent recorded at registration | Done: required checkbox, time stored in `users.privacy_consent_at` |
+| Minors (under 18) | Done: parent/guardian name and consent required and recorded; photo hidden from the batch list by default; Privacy Notice §6; [CHILD_PROTECTION.md](CHILD_PROTECTION.md) |
+| Cross-border transfer | Done: listed in the notice; AI replies can be switched off; data residency in [DATA_GOVERNANCE.md §4](DATA_GOVERNANCE.md) |
+| Test data | Done: `data:mask` for test/staging copies |
 | Terms of use | Done: `/terms` |
 | Data Protection Officer designated | **School action:** designate the DPO and enter the name and email under Settings → School Contact (shown in the notice) |
 | NPC registration | **School action:** see §5 |
@@ -71,8 +74,10 @@ Registration with the National Privacy Commission is required for organisations 
 | Non-graduate registers and sees classmates' photos | Medium | Medium | Admin approval for unknown emails; batch/strand restriction | Low |
 | Yearbook PDF link shared outside the school | Medium | Low–Medium | Files private; links require sign-in; terms forbid sharing | Low |
 | Staff misuse of alumni data | Low | High | Roles (editors can't see records), Activity Log, deactivation | Low |
-| Account takeover (weak password) | Medium | Medium | Min. 8 characters, login lock, admin resets | Low–Medium |
-| Data sent to AI provider | High (by design) | Low | Only first name, strand, batch and message; can be turned off by removing the key | Low |
+| Account takeover (weak password) | Medium | Medium | Min. 12 characters, breached passwords refused (production), login lock, admin resets | Low |
+| Data sent to AI provider | High (by design) | Low | Only first name, strand, batch and message; an admin can switch it off in Settings | Low |
+| Minor's data or photo misused | Low | High | Guardian consent, photo hidden by default, batch-only access, child protection procedure | Low |
+| Real data in test copies | Medium | Medium | `data:mask`, protected database names | Low |
 | Server or data loss | Low | High | Daily verified backups, off-site copy, restore tests | Low |
 | Breach of the hosting provider | Low | High | Reputable host, HTTPS, encrypted backups, breach procedure | Low |
 

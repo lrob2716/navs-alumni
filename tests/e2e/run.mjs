@@ -81,7 +81,7 @@ async function check(page, role, vpName, path) {
   if (vpName === 'desktop') {
     await page.evaluate(AXE);
     axe = await page.evaluate(async () => {
-      const r = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'], resultTypes: ['violations'] });
+      const r = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] });
       return r.violations.filter(v => ['serious', 'critical'].includes(v.impact))
         .map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(' ') }));
     });

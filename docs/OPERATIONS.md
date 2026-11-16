@@ -1,5 +1,20 @@
 # Operations: backups, monitoring and maintenance
 
+## 0. Service targets
+
+| Target | Value |
+|---|---|
+| Availability | **99.5 % per month** (about 3.5 hours of unplanned downtime), measured by the uptime monitor on `/up` |
+| Planned maintenance | Announced at least **3 days ahead** with the maintenance notice; preferably Saturdays 7–10 PM; does not count against availability |
+| Recovery time (RTO) | Back online within **1 day** after a serious failure |
+| Recovery point (RPO) | At most **1 day** of data lost (daily backups) |
+| Support response | See [HANDOVER.md §7](HANDOVER.md) |
+
+### Announcing maintenance
+1. Settings → School Contact → **Scheduled maintenance notice**: set start, end and a short message. A banner appears on every page (sign-in, home, alumni and admin portal) from 7 days before until the end.
+2. Optionally also post an announcement.
+3. At the start, `php artisan down --render="errors::503"`; afterwards `php artisan up` and clear the times.
+
 ## 1. Schedule at a glance
 
 | How often | Task | How |
@@ -67,7 +82,7 @@ composer audit            # known vulnerabilities in PHP packages
 composer update           # within the version limits in composer.json
 php artisan test && npm run test:e2e
 ```
-Release as in [DEPLOYMENT.md §5](DEPLOYMENT.md). Patch releases (security fixes) should go out within a week; major upgrades (e.g. Laravel 13) are planned separately.
+Release as in [DEPLOYMENT.md §6](DEPLOYMENT.md). Patch releases (security fixes) should go out within a week; major upgrades (e.g. Laravel 13) are planned separately.
 
 Status on November 15, 2026: `composer audit` reports **no** vulnerabilities after updating to Laravel 12.72, Guzzle 7.16, DomPDF 3.1.6, Livewire 4.4.8, Symfony 7.4.23. `npm audit --omit=dev` reports none; the remaining npm findings are inside Puppeteer's browser-download helpers (`basic-ftp`, `extract-zip`), used only on a developer's PC for testing and never deployed.
 

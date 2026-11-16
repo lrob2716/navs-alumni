@@ -39,7 +39,7 @@
           </div>
           <div class="al-fg">
             <label class="al-label" for="newPassword">New Password</label>
-            <input type="password" name="new_password" id="newPassword" class="al-input" autocomplete="new-password" placeholder="Minimum 8 characters"/>
+            <input type="password" name="new_password" id="newPassword" class="al-input" autocomplete="new-password" placeholder="At least 12 characters" minlength="12" maxlength="128"/>
           </div>
           <div class="al-fg">
             <label class="al-label" for="newPasswordConfirm">Confirm New Password</label>

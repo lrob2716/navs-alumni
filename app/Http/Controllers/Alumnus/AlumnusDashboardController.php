@@ -181,6 +181,7 @@ class AlumnusDashboardController extends Controller
             'position'          => 'nullable|string|max:255',
             'photo'             => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
             'remove_photo'      => 'nullable|in:0,1',
+            'show_photo_to_batch' => 'nullable|in:0,1',
         ]);
 
         $alumni->update([
@@ -191,6 +192,7 @@ class AlumnusDashboardController extends Controller
             'address'         => $data['address'] ?? null,
             'parent_guardian' => $data['parent_guardian'] ?? null,
             'ambition'        => $data['ambition'] ?? null,
+            'show_photo_to_batch' => ($data['show_photo_to_batch'] ?? '0') === '1',
         ]);
 
         $existing = AlumnusProfile::where('alumni_id', $alumni->id)->first();
@@ -209,7 +211,7 @@ class AlumnusDashboardController extends Controller
             $alumni->update(['photo' => $data['photo']]);
         }
 
-        unset($data['remove_photo']);
+        unset($data['remove_photo'], $data['show_photo_to_batch']);
 
         AlumnusProfile::updateOrCreate(
             ['alumni_id' => $alumni->id],
@@ -229,7 +231,7 @@ class AlumnusDashboardController extends Controller
     {
         $request->validate([
             'current_password' => 'required|string',
-            'new_password'     => 'required|string|min:8|confirmed',
+            'new_password'     => ['required', 'string', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
         ]);
 
         $user = Auth::user();
@@ -301,7 +303,8 @@ class AlumnusDashboardController extends Controller
                 $strands[$strand] = $members->map(fn($m) => [
                     'initials' => $m->initials,
                     'name'     => $m->name,
-                    'photo'    => $m->photo ? asset('storage/' . $m->photo) : null,
+                    // Hidden when the graduate chose not to show it (default for minors).
+                    'photo'    => ($m->photo && $m->show_photo_to_batch) ? asset('storage/' . $m->photo) : null,
                 ])->toArray();
             }
             $json[$year] = ['year' => $year, 'strands' => $strands];

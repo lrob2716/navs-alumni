@@ -48,6 +48,7 @@ Everything in `.env` is explained in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
 | `php artisan yearbooks:secure` | Move any yearbook PDF left in public storage to private storage |
 | `php artisan migrations:rename-legacy` | Update old counter-style migration names (`…_000001_…`) in a database that ran them before they were renamed to real timestamps; run before `migrate` (done automatically on deploy) |
 | `php artisan schedule:work` | Run scheduled jobs locally (daily backup, weekly retention clean-up) |
+| `php artisan data:mask` | Replace personal data with fake values in a test/staging copy (refuses on production) |
 | `composer audit` | Check PHP dependencies for known vulnerabilities |
 
 ---
@@ -67,6 +68,12 @@ Everything in `.env` is explained in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
 | [docs/PRIVACY_COMPLIANCE.md](docs/PRIVACY_COMPLIANCE.md) | RA 10173: data inventory, retention, DPO, breach response, PIA |
 | [docs/HANDOVER.md](docs/HANDOVER.md) | Handover to the school: ownership, credentials, costs, training, acceptance, support |
 | [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md) | Licence review of every dependency, font and library |
+| [docs/SECURITY_POLICY.md](docs/SECURITY_POLICY.md) | Information security, acceptable use and access control policy |
+| [docs/SECURITY_ASVS.md](docs/SECURITY_ASVS.md) | OWASP ASVS Level 1 review |
+| [docs/DATA_GOVERNANCE.md](docs/DATA_GOVERNANCE.md) | Data ownership, classification, residency, cross-border transfer, test-data masking |
+| [docs/CHILD_PROTECTION.md](docs/CHILD_PROTECTION.md) | Protecting minors' data and photos |
+| [docs/RECORDS_MANAGEMENT.md](docs/RECORDS_MANAGEMENT.md) | Records schedule (RA 9470), DepEd and DICT compliance |
+| [docs/TRAINING.md](docs/TRAINING.md) | Training plans for administrators, editors and alumni helpers |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commit messages, code review, environments |
 
 ---

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
 </head>
 <body>
+@include('partials.maintenance-banner')
 
 <div class="auth">
 

@@ -787,7 +787,7 @@ a.stat-card { text-decoration: none; color: inherit; }
 .badge-success  { background: rgba(22, 163, 74, .10);  color: #166534; }
 .badge-info     { background: rgba(37, 99, 235, .10);  color: #1d4ed8; }
 .badge-warn,
-.badge-pending  { background: rgba(217, 119, 6, .12);  color: #b45309; }
+.badge-pending  { background: rgba(217, 119, 6, .12);  color: #92400e; }
 .badge-rejected { background: rgba(220, 38, 38, .10);  color: #dc2626; }
 .badge-muted    { background: var(--surface3);         color: var(--muted); }
 .badge-primary  { background: var(--primary-soft);     color: var(--primary); }
@@ -1146,3 +1146,8 @@ main:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+
+/* WCAG 2.2 "Focus not obscured": keep focused items clear of the sticky top bar and phone bottom bar */
+html { scroll-padding-top: 76px; scroll-padding-bottom: 24px; }
+@media (max-width: 900px) { html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); } }

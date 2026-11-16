@@ -39,6 +39,9 @@
           <td>
             <strong>{{ $acc['strand'] }} · Batch {{ $acc['year'] }}</strong>
             <div class="pr-hint">{{ $acc['batchmates'] }} other{{ $acc['batchmates'] == 1 ? '' : 's' }} on record for that batch</div>
+            @if($acc['minor'])
+              <div class="pr-hint" style="color:#b45309;font-weight:600"><i class="fa fa-child"></i> Under 18 · parent/guardian consent: {{ $acc['guardian'] ?: '—' }}</div>
+            @endif
           </td>
           <td><span class="pr-date">{{ $acc['date'] }}</span></td>
           <td>

@@ -47,6 +47,8 @@ class PendingController extends Controller
                 'year'   => $u->alumni->year_graduated ?? '—',
                 'status' => $u->status,
                 'date'   => $u->created_at?->format('M d, Y') ?? '—',
+                'minor'    => (bool) $u->registered_as_minor,
+                'guardian' => $u->guardian_name,
                 // How many others the school has on record for that batch.
                 'batchmates' => $u->alumni
                     ? Alumni::where('year_graduated', $u->alumni->year_graduated)->where('id', '!=', $u->alumni->id)->count()

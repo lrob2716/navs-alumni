@@ -17,6 +17,7 @@ class Alumni extends Model
         'year_graduated',
         'achievements',
         'photo',
+        'show_photo_to_batch',
         'motto',
         'birthdate',
         'address',
@@ -26,6 +27,7 @@ class Alumni extends Model
 
     protected $casts = [
         'birthdate' => 'date',
+        'show_photo_to_batch' => 'boolean',
     ];
 
     public function user()

@@ -238,6 +238,14 @@
                        style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                 <p class="al-locked-hint"><i class="fa fa-lock"></i> This is also your sign-in email. To change it, message the admin in Chat.</p>
               </div>
+              <div class="al-fg" style="margin-top:14px">
+                <input type="hidden" name="show_photo_to_batch" value="0">
+                <label class="al-privacy-toggle">
+                  <input type="checkbox" name="show_photo_to_batch" value="1" @checked($alumni->show_photo_to_batch)>
+                  <span><strong>Show my photo in my batch's graduates list</strong><br>
+                  <small>Only approved batchmates can see the list. Your photo still appears in the printed yearbook.</small></span>
+                </label>
+              </div>
               <div class="al-form-grid-2">
                 <div class="al-fg">
                   <label class="al-label" for="mobile">Mobile Number</label>

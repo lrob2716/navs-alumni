@@ -137,6 +137,7 @@
 </aside>
 
 <div class="main-wrap">
+  @include('partials.maintenance-banner')
 
   <header class="topbar">
     <div class="topbar-left">

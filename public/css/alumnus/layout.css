@@ -940,3 +940,8 @@ main:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+
+/* WCAG 2.2 "Focus not obscured": keep focused items clear of the sticky top bar and phone bottom bar */
+html { scroll-padding-top: 76px; scroll-padding-bottom: 24px; }
+@media (max-width: 900px) { html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); } }

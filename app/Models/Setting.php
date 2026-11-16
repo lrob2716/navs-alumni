@@ -27,6 +27,45 @@ class Setting extends Model
         static::set("ai_assistant_visible.{$userId}", $visible ? '1' : '0');
     }
 
+    /**
+     * AI auto-replies in the alumni chat (messages go to Google Gemini, outside
+     * the Philippines). The school can switch this off; replies then come from
+     * the built-in answers and staff.
+     */
+    public static function alumniAiEnabled(): bool
+    {
+        try {
+            return static::get('alumni_ai_enabled', '1') !== '0';
+        } catch (\Throwable $e) {
+            return true;
+        }
+    }
+
+    /**
+     * The scheduled maintenance notice, shown from 7 days before it starts until
+     * it ends. Null when nothing is scheduled.
+     *
+     * @return array{message:string, starts:\Carbon\Carbon, ends:\Carbon\Carbon, now:bool}|null
+     */
+    public static function maintenanceNotice(): ?array
+    {
+        try {
+            $all = static::whereIn('key', ['maintenance_starts_at', 'maintenance_ends_at', 'maintenance_message'])->pluck('value', 'key');
+            if (empty($all['maintenance_starts_at']) || empty($all['maintenance_ends_at'])) return null;
+            $starts = \Carbon\Carbon::parse($all['maintenance_starts_at']);
+            $ends   = \Carbon\Carbon::parse($all['maintenance_ends_at']);
+            if (now()->greaterThan($ends) || now()->lessThan($starts->copy()->subDays(7))) return null;
+            return [
+                'message' => trim((string) ($all['maintenance_message'] ?? '')),
+                'starts'  => $starts,
+                'ends'    => $ends,
+                'now'     => now()->between($starts, $ends),
+            ];
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     /** The school's contact details for alumni (Settings → School Contact). */
     public static function contact(): array
     {

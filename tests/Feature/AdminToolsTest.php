@@ -76,8 +76,8 @@ class AdminToolsTest extends TestCase
         auth()->logout();
         $this->post('/register', [
             'first_name' => 'Juan', 'last_name' => 'Dela Cruz', 'email' => 'juan@example.test',
-            'password' => 'Passw0rd!', 'password_confirmation' => 'Passw0rd!', 'strand' => 'STEM', 'year_graduated' => 2019,
-            'privacy_consent' => 1,
+            'password' => 'Passw0rd!2026', 'password_confirmation' => 'Passw0rd!2026', 'strand' => 'STEM', 'year_graduated' => 2019,
+            'privacy_consent' => 1, 'age_group' => 'adult',
         ])->assertRedirect(route('alumnus.dashboard'));
     }
 

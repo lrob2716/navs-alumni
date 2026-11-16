@@ -4,9 +4,10 @@ For NAVS graduates using the alumni portal on a computer or phone.
 
 ## 1. Create your account
 1. Open the portal and choose **Join the alumni portal** (or **Create Account** on the sign-in page).
-2. Enter your name, email and a password (at least 8 characters).
+2. Enter your name, email and a password.
 3. Choose your **strand** and **year graduated**. These decide which yearbook you can open, so pick carefully.
-4. Tick the box to agree to the **Privacy Notice** and **Terms of Use**, then press **Create Account**.
+4. Answer **Are you 18 or older?** If you are under 18, enter your parent or guardian's name and tick that they agree.
+5. Tick the box to agree to the **Privacy Notice** and **Terms of Use**, then press **Create Account**. Your password needs at least 12 characters; a short sentence works well.
 
 - If the school already has your email on record, you are signed in straight away.
 - Otherwise you will see *"waiting for approval"*. The school checks that you graduated from NAVS; you can sign in as soon as an admin approves your account, and a welcome message will be waiting in the chat.
@@ -39,6 +40,7 @@ No yearbook yet? Press **Request Yearbook** in the chat. You'll get a message th
 
 ## 6. Your profile
 - **My Profile** lets you add a photo and update your details. All extra details are optional.
+- **Show my photo in my batch's graduates list** decides whether batchmates see your photo in *Browse Graduates* (off at first if you registered under 18). Your photo still appears in the printed yearbook.
 - **Strand, year and email are locked** because they decide which yearbook you open. If one is wrong, tell the school in the chat and an admin will correct it.
 - **Security** lets you change your password.
 

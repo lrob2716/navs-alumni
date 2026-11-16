@@ -123,6 +123,7 @@
   </style>
 </head>
 <body>
+@include('partials.maintenance-banner')
 
 <header class="hd">
   <div class="wrap">

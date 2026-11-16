@@ -4,7 +4,7 @@ For school staff who run the portal. **Administrators** can do everything; **Yea
 
 ## 1. Daily checklist (administrators)
 1. **Pending Requests** (badge in the sidebar / *More* on phones):
-   - **New accounts**: approve real NAVS graduates, reject others. The row shows the strand and batch they claimed and how many others the school has for that batch.
+   - **New accounts**: approve real NAVS graduates, reject others. The row shows the strand and batch they claimed and how many others the school has for that batch. **Under 18** rows show the parent/guardian who gave consent.
    - **Yearbook requests**: the *Yearbook* column says whether it is already published. Approving sends the link if it is; otherwise they are told it is coming and get the link automatically when you publish.
 2. **Messages**: answer alumni. Your reply pauses the AI auto-reply for 15 minutes.
 3. Glance at the **Activity Log** for anything unexpected.
@@ -46,6 +46,8 @@ Write the announcement and choose **Published** or **Draft**. Editors without pu
 
 ## 8. Settings
 - **School Contact** (administrators): email, phone and address shown on the home and sign-in pages, and the **Data Protection Officer** shown in the privacy notice.
+- **AI in the alumni chat** (administrators): switch automatic AI replies on or off. Off keeps every alumni message on the school's server.
+- **Scheduled maintenance notice** (administrators): set start and end; a banner warns everyone from 7 days before.
 - **AI Assistant**: show or hide your floating assistant button.
 - **Security**: change your own password.
 - **Sections**: the section names per strand used by the editor and profiles.

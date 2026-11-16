@@ -5,7 +5,7 @@
 
 @section('content')
   <h1>Terms of Use</h1>
-  <p class="updated">Effective November 15, 2026</p>
+  <p class="updated">Effective November 16, 2026</p>
 
   <p>The Digital Archive &amp; NAVS Alumni Communication System is run by Northern Antique Vocational School for its graduates, staff and administrators. By creating an account or using the portal you agree to these terms and to the <a href="{{ route('privacy') }}">Privacy Notice</a>.</p>
 
@@ -21,6 +21,7 @@
     <li>Yearbooks, photos and event albums belong to NAVS and the people shown in them. You may view and download your batch's yearbook for personal keepsake use.</li>
     <li>Do not post, sell or share classmates' photos or personal details publicly without their permission.</li>
     <li>Do not try to open yearbooks, files or records that are not meant for your account.</li>
+    <li>Photos of graduates and students may include minors. Never copy, edit, post or share them in a way that could embarrass, endanger or identify a child outside the school. Report misuse through the portal chat; the school handles it under its child protection policy.</li>
   </ul>
 
   <h2>3. Chat</h2>

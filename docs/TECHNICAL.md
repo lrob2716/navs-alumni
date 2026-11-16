@@ -21,7 +21,7 @@ Architecture: a single Laravel application (monolith) that serves HTML pages, pl
 
 ```
 app/
-  Console/Commands/     backup:run, backup:verify, privacy:prune, yearbooks:secure, migrations:rename-legacy
+  Console/Commands/     backup:run, backup:verify, privacy:prune, yearbooks:secure, migrations:rename-legacy, data:mask
   Http/Controllers/     one controller per module (Alumni, Yearbook, YearbookGenerator, Chat, Staff, …)
     Alumnus/            the alumni portal
   Http/Middleware/      RoleMiddleware (roles + account status), SecurityHeaders, LogSlowRequests
@@ -194,7 +194,7 @@ Each message is tagged: `sender_role` = who's side (`alumnus`/`admin`), `sender_
 
 ## 8. Security design
 
-- **Authentication:** bcrypt passwords; login lock after 5 failed tries (60 s); registration throttled; sessions regenerated on login; case-insensitive emails stored lowercase.
+- **Authentication:** passwords 12–128 characters (breached ones refused in production), stored with bcrypt; login lock after 5 failed tries (60 s); registration throttled; sessions regenerated on login; case-insensitive emails stored lowercase.
 - **Authorization:** see §3. Every record access checks ownership (yearbook visibility, chat attachment owner).
 - **Files:** yearbook PDFs and chat attachments on the private disk, served only through controllers; `yearbooks:secure` moves legacy public files. Uploads validated by type and size; photos re-encoded and resized (`YearbookPhotos::optimise`).
 - **Headers:** `SecurityHeaders` middleware: CSP (self + cdnjs/jsDelivr for PDF.js), `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS on HTTPS.

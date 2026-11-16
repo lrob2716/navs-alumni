@@ -114,7 +114,7 @@
       setValid(field('regFirstName'), field('regFirstName').value.trim() !== ''),
       setValid(field('regLastName'),  field('regLastName').value.trim() !== ''),
       setValid(field('regEmail'),     emailPattern.test(field('regEmail').value.trim())),
-      setValid(field('regPass'),      field('regPass').value.length >= 8),
+      setValid(field('regPass'),      field('regPass').value.length >= 12),
       setValid(field('regConfirm'),   field('regConfirm').value !== '' && field('regConfirm').value === field('regPass').value),
     ];
     return checks.every(Boolean);
@@ -155,7 +155,7 @@
     wrap.hidden = value === '';
     if (!value) return;
 
-    const score = [value.length >= 8, /[A-Z]/.test(value), /[0-9]/.test(value), /[^A-Za-z0-9]/.test(value)].filter(Boolean).length;
+    const score = [value.length >= 12, value.length >= 16, /[0-9]/.test(value), /[^A-Za-z0-9]/.test(value)].filter(Boolean).length;
     const level = [
       { width: '25%',  color: '#b91c1c', label: 'Weak' },
       { width: '25%',  color: '#b91c1c', label: 'Weak' },

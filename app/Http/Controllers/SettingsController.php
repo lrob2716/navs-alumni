@@ -30,9 +30,12 @@ class SettingsController extends Controller
             'school_address'           => 'nullable|string|max:500',
             'dpo_name'                 => 'nullable|string|max:120',
             'dpo_email'                => 'nullable|email|max:255',
+            'maintenance_starts_at'    => 'nullable|date|required_with:maintenance_ends_at',
+            'maintenance_ends_at'      => 'nullable|date|after:maintenance_starts_at|required_with:maintenance_starts_at',
+            'maintenance_message'      => 'nullable|string|max:300',
         ] : [], [
             'current_password'         => 'nullable|required_with:new_password|string',
-            'new_password'             => 'nullable|string|min:8|confirmed',
+            'new_password'             => ['nullable', 'string', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
         ]));
 
         $changePassword = $request->filled('new_password');
@@ -44,8 +47,18 @@ class SettingsController extends Controller
 
         // School contact details, shown to alumni on the home and sign-in pages.
         if ($isAdmin) {
-            foreach (['admin_email', 'contact_number', 'school_address', 'dpo_name', 'dpo_email'] as $key) {
+            foreach (['admin_email', 'contact_number', 'school_address', 'dpo_name', 'dpo_email',
+                      'maintenance_starts_at', 'maintenance_ends_at', 'maintenance_message'] as $key) {
                 Setting::set($key, trim((string) $request->input($key, '')));
+            }
+
+            // Cross-border transfer control: AI replies in the alumni chat.
+            if ($request->has('alumni_ai_form')) {
+                $on = $request->has('alumni_ai_enabled');
+                if ($on !== Setting::alumniAiEnabled()) {
+                    \App\Models\AuditLog::record('settings.alumni_ai', ($on ? 'Turned on' : 'Turned off') . ' AI auto-replies in the alumni chat');
+                }
+                Setting::set('alumni_ai_enabled', $on ? '1' : '0');
             }
         }
 

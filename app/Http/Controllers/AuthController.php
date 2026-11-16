@@ -113,11 +113,18 @@ class AuthController extends Controller
             'first_name'     => 'required|string|max:100',
             'last_name'      => 'required|string|max:100',
             'email'          => 'required|email|max:255|unique:users,email',
-            'password'       => 'required|string|min:8|confirmed',
+            'password'       => ['required', 'string', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
             'strand'         => ['required', Rule::exists('strands', 'code')],
             'year_graduated' => 'required|digits:4|integer|min:1990|max:' . date('Y'),
             'privacy_consent' => 'accepted',
+            // Under 18: a parent or guardian agrees (Data Privacy Act; DepEd child protection).
+            'age_group'        => 'required|in:adult,minor',
+            'guardian_name'    => 'required_if:age_group,minor|nullable|string|max:150',
+            'guardian_consent' => 'accepted_if:age_group,minor',
         ], [
+            'age_group.required'           => 'Please tell us whether you are 18 or older.',
+            'guardian_name.required_if'    => 'Please enter the name of your parent or guardian.',
+            'guardian_consent.accepted_if' => 'Your parent or guardian needs to agree before you can register.',
             'privacy_consent.accepted' => 'Please agree to the Privacy Notice and Terms of Use to create an account.',
         ]);
 
@@ -129,7 +136,9 @@ class AuthController extends Controller
         $schoolRecord = Alumni::where('email', $data['email'])->whereNull('user_id')->first();
         $status       = $schoolRecord ? 'active' : 'pending';
 
-        $user = DB::transaction(function () use ($data, $fullName, $schoolRecord, $status) {
+        $isMinor = $data['age_group'] === 'minor';
+
+        $user = DB::transaction(function () use ($data, $fullName, $schoolRecord, $status, $isMinor) {
             $user = User::create([
                 'name'     => $fullName,
                 'email'    => $data['email'],
@@ -137,12 +146,15 @@ class AuthController extends Controller
                 'role'     => 'alumnus',
                 'status'   => $status,
                 'privacy_consent_at' => now(),
+                'registered_as_minor' => $isMinor,
+                'guardian_name'       => $isMinor ? trim((string) $data['guardian_name']) : null,
+                'guardian_consent_at' => $isMinor ? now() : null,
             ]);
 
             // The school's record wins for strand and year (they decide which
             // yearbook opens); otherwise a new record is made from the form.
             if ($schoolRecord) {
-                $schoolRecord->update(['user_id' => $user->id, 'name' => $fullName]);
+                $schoolRecord->update(['user_id' => $user->id, 'name' => $fullName] + ($isMinor ? ['show_photo_to_batch' => false] : []));
                 $alumni = $schoolRecord;
             } else {
                 $alumni = Alumni::create([
@@ -151,6 +163,8 @@ class AuthController extends Controller
                     'strand'         => $data['strand'],
                     'year_graduated' => $data['year_graduated'],
                     'user_id'        => $user->id,
+                    // Minors' photos stay out of the batch list unless they choose otherwise.
+                    'show_photo_to_batch' => !$isMinor,
                 ]);
             }
 

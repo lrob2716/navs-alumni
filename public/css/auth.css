@@ -770,3 +770,14 @@ select.auth-input {
 /* Footer links on sign-in and register */
 .auth-legal { margin-top: 14px; text-align: center; font-size: 12px; }
 .auth-legal a { color: inherit; opacity: .8; margin: 0 6px; }
+
+
+/* Register: age and parent/guardian consent for minors */
+.auth-age { border: 0; padding: 0; margin: 4px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
+.auth-age legend { width: 100%; font-weight: 600; margin-bottom: 4px; padding: 0; }
+.auth-age label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.auth-age input { accent-color: #9b1c1c; width: 16px; height: 16px; }
+.auth-guardian { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: rgba(200, 150, 12, .08); border: 1px solid rgba(200, 150, 12, .3); }
+.auth-guardian[hidden] { display: none; }
+.auth-guardian p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.55; }
+.auth-guardian .auth-input { margin-bottom: 10px; }

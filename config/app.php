@@ -84,6 +84,14 @@ return [
     'backup_password'    => env('BACKUP_PASSWORD', ''),
     'retention_years'    => (int) env('DATA_RETENTION_YEARS', 5),
 
+    // Refuse passwords found in known data breaches (OWASP ASVS 2.1.7). Only the
+    // first 5 characters of the password's SHA-1 hash are sent to the
+    // Have I Been Pwned range API; if it can't be reached, the password is accepted.
+    'check_breached_passwords' => (bool) env('CHECK_BREACHED_PASSWORDS', false),
+
+    // data:mask refuses to run on these databases (comma-separated).
+    'mask_protected_databases' => env('MASK_PROTECTED_DATABASES', 'navs_alumni'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

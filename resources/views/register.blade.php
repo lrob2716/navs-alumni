@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
 </head>
 <body>
+@include('partials.maintenance-banner')
 
 @php
   // Reopen the step that holds the field the server rejected.
@@ -82,7 +83,7 @@
             <div class="auth-control">
               <i class="fa fa-lock"></i>
               <input type="password" name="password" id="regPass" class="auth-input has-toggle"
-                     placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required/>
+                     placeholder="At least 12 characters" autocomplete="new-password" minlength="12" maxlength="128" required/>
               <button type="button" class="auth-toggle" data-toggle-password="regPass" aria-label="Show password" aria-pressed="false">
                 <i class="fa fa-eye"></i>
               </button>
@@ -91,7 +92,8 @@
               <div class="auth-strength-bar"><span id="strengthFill"></span></div>
               <span class="auth-strength-label" id="strengthLabel"></span>
             </div>
-            <p class="auth-error">Your password needs at least 8 characters.</p>
+            <p class="auth-hint">Tip: a short sentence you'll remember is easier than a complicated word.</p>
+            <p class="auth-error">Your password needs at least 12 characters.</p>
           </div>
 
           <div class="auth-field">
@@ -143,6 +145,23 @@
             </div>
             <p class="auth-hint">This decides which batch yearbook you receive.</p>
             <p class="auth-error">Enter a year between 1990 and {{ date('Y') }}.</p>
+          </div>
+
+          <fieldset class="auth-age">
+            <legend>Are you 18 years old or older?</legend>
+            <label><input type="radio" name="age_group" value="adult" required {{ old('age_group', 'adult') === 'adult' ? 'checked' : '' }} onchange="document.getElementById('guardianBox').hidden = true"> Yes</label>
+            <label><input type="radio" name="age_group" value="minor" {{ old('age_group') === 'minor' ? 'checked' : '' }} onchange="document.getElementById('guardianBox').hidden = false"> No, I'm under 18</label>
+          </fieldset>
+          <div class="auth-guardian" id="guardianBox" {{ old('age_group') === 'minor' ? '' : 'hidden' }}>
+            <p>Because you are under 18, a parent or guardian needs to agree. Your photo will stay out of your batch's graduates list unless you turn it on later.</p>
+            <label class="auth-label" for="guardianName">Parent or guardian's full name</label>
+            <input type="text" id="guardianName" name="guardian_name" class="auth-input" maxlength="150" value="{{ old('guardian_name') }}" autocomplete="off">
+            <label class="auth-consent">
+              <input type="checkbox" name="guardian_consent" value="1" {{ old('guardian_consent') ? 'checked' : '' }}>
+              <span>My parent or guardian has read the Privacy Notice and agrees to this account.</span>
+            </label>
+            @error('guardian_name')<p class="auth-error" style="display:block">{{ $message }}</p>@enderror
+            @error('guardian_consent')<p class="auth-error" style="display:block">{{ $message }}</p>@enderror
           </div>
 
           <label class="auth-consent">

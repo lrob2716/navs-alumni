@@ -20,6 +20,13 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // One password rule everywhere: 12–128 characters, any characters allowed
+        // (OWASP ASVS 2.1.1–2.1.9), plus the breached-password check in production.
+        \Illuminate\Validation\Rules\Password::defaults(function () {
+            $rule = \Illuminate\Validation\Rules\Password::min(12)->max(128);
+            return config('app.check_breached_passwords') ? $rule->uncompromised() : $rule;
+        });
+
         // AI chat: each person may send 20 messages a minute (protects the
         // Gemini quota and stops a stuck script from flooding the chat).
         \Illuminate\Support\Facades\RateLimiter::for('ai', fn(\Illuminate\Http\Request $request) =>

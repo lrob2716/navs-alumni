@@ -215,3 +215,9 @@
 }
 .al-locked-hint > i { margin-right: 4px; font-size: 11px; }
 .al-locked-hint .al-link-btn { font-size: 12px; }
+
+
+/* Photo privacy toggle */
+.al-privacy-toggle { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; cursor: pointer; color: var(--text); }
+.al-privacy-toggle input { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); }
+.al-privacy-toggle small { color: var(--muted); font-size: 12px; }

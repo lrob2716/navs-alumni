@@ -77,8 +77,8 @@ class ChatAndPrivacyTest extends TestCase
 
     public function test_registration_requires_privacy_consent_and_records_it(): void
     {
-        $data = ['first_name' => 'Ben', 'last_name' => 'Uy', 'email' => 'ben@example.test', 'password' => 'Passw0rd!',
-                 'password_confirmation' => 'Passw0rd!', 'strand' => 'STEM', 'year_graduated' => 2019];
+        $data = ['first_name' => 'Ben', 'last_name' => 'Uy', 'email' => 'ben@example.test', 'password' => 'Passw0rd!2026',
+                 'password_confirmation' => 'Passw0rd!2026', 'strand' => 'STEM', 'year_graduated' => 2019, 'age_group' => 'adult'];
 
         $this->post('/register', $data)->assertSessionHasErrors('privacy_consent');
         $this->assertDatabaseMissing('users', ['email' => 'ben@example.test']);

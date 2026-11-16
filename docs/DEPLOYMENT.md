@@ -50,13 +50,33 @@ chmod -R 775 storage bootstrap/cache       # owned by the web server user
 - Cron: `* * * * * cd /path/to/navs-alumni && php artisan schedule:run >> /dev/null 2>&1`
 - Apache: `public/.htaccess` already handles routing, compression, caching and blocks dotfiles. Nginx: use Laravel's standard server block and `try_files $uri $uri/ /index.php?$query_string;`.
 
-## 4. Server and firewall
+## 4. Hosting security requirements
+
+| Requirement | What to check |
+|---|---|
+| Reputable provider | Established cloud/hosting company with security certifications (e.g. ISO 27001 or SOC 2 reports), backups and support; data centre in the **Philippines or Singapore** ([DATA_GOVERNANCE.md §4](DATA_GOVERNANCE.md)) |
+| Encryption in transit | HTTPS only with an auto-renewing certificate; HTTP redirects to HTTPS; database connection inside the provider's private network (or TLS to the database) |
+| Encryption at rest | Provider encrypts disks/volumes and managed databases at rest (Railway, major clouds do by default; confirm for shared hosts); `BACKUP_PASSWORD` set so backup zips are AES-256 encrypted |
+| Network segmentation | Only the web server is public (80/443). The database is reachable **only** from the app over a private network (Railway private networking / VPS firewall). No public database port; SSH key-only and limited to known IPs |
+| Separate staging | A second service and database (`staging.` sub-domain) with masked data ([DATA_GOVERNANCE.md §5](DATA_GOVERNANCE.md)) and its own `.env` (`APP_ENV=staging`, `APP_DEBUG=false`, no real API keys or a separate one) |
+
+### Creating the staging copy
+```bash
+mysqldump navs_alumni > prod.sql            # on the production DB, via the host's tools
+mysql navs_alumni_staging < prod.sql
+DB_DATABASE=navs_alumni_staging php artisan migrations:rename-legacy
+DB_DATABASE=navs_alumni_staging php artisan migrate --force
+DB_DATABASE=navs_alumni_staging php artisan data:mask --keep=tester@example.test
+```
+Point the staging service at `navs_alumni_staging`. Never point staging at the production storage volume.
+
+## 5. Server and firewall
 
 - Open only ports **80/443** (and 22 for SSH, limited to known IPs or key-only login). MySQL (3306) must **not** be reachable from the internet.
 - Turn on automatic OS security updates (VPS).
 - Upload limit: `upload_max_filesize = 50M`, `post_max_size = 55M`, `memory_limit = 512M`, `max_execution_time = 300` (yearbook PDFs are large).
 
-## 5. Releasing an update
+## 6. Releasing an update
 
 1. On `main`, all tests pass: `php artisan test` and `npm run test:e2e` against a copy of the database.
 2. Run `composer audit`.
@@ -67,12 +87,12 @@ chmod -R 775 storage bootstrap/cache       # owned by the web server user
 
 On Railway, steps 4–6 happen automatically on deploy; do steps 1–3 first.
 
-## 6. Rollback plan
+## 7. Rollback plan
 
 If something is wrong after a release:
 1. `php artisan down`.
 2. Go back to the previous version: `git checkout <previous tag or commit>` (Railway: **Redeploy** the previous deployment).
-3. If the release ran migrations that broke data: `php artisan migrate:rollback --step=1` (each migration has a `down()`), or restore the backup made in step 3 above ([OPERATIONS.md §2.4](OPERATIONS.md)).
+3. If the release ran migrations that broke data: `php artisan migrate:rollback --step=1` (each migration has a `down()`), or restore the backup made in step 3 of §6 ([OPERATIONS.md §2.4](OPERATIONS.md)).
 4. `composer install --no-dev`, clear and re-cache (`php artisan optimize:clear && php artisan config:cache`), `php artisan up`.
 5. Write down what happened and fix it on local/staging first.
 

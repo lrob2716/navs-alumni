@@ -93,4 +93,4 @@ At the end of each phase the adviser (and for phase 8 the principal) signs:
 1. Write the request (what, why, who needs it) as a GitHub issue with the label `change-request`.
 2. The developer estimates effort and impact on schedule.
 3. The adviser/principal approves, defers or rejects it.
-4. Approved changes are added to the plan and released normally ([DEPLOYMENT.md §5](DEPLOYMENT.md)).
+4. Approved changes are added to the plan and released normally ([DEPLOYMENT.md §6](DEPLOYMENT.md)).

@@ -84,6 +84,42 @@
           <p class="set-desc">Shown in the <a href="{{ route('privacy') }}" target="_blank">privacy notice</a> as the person alumni contact about their personal data (Data Privacy Act, RA 10173).</p>
         </div>
       </div>
+
+      <div class="panel" style="--delay:.14s;margin-top:18px">
+        <div class="panel-header"><h2 class="panel-title"><i class="fa fa-robot"></i> AI in the alumni chat</h2></div>
+        <div class="set-body">
+          <input type="hidden" name="alumni_ai_form" value="1">
+          <label class="set-check-label">
+            <input type="checkbox" name="alumni_ai_enabled" value="1" class="set-checkbox" {{ \App\Models\Setting::alumniAiEnabled() ? 'checked' : '' }}/>
+            <span class="set-check-custom"></span>
+            <div class="set-check-text">
+              <span class="set-check-title">Answer alumni automatically with AI</span>
+              <span class="set-check-sub">Alumni messages (with only their first name, strand and batch) are sent to Google Gemini, which processes them outside the Philippines. Turn off to keep every message on the school's server; alumni then get built-in answers and replies from staff.</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel" style="--delay:.18s;margin-top:18px">
+        <div class="panel-header"><h2 class="panel-title"><i class="fa fa-screwdriver-wrench"></i> Scheduled maintenance notice</h2></div>
+        <div class="set-body">
+          <p class="set-desc">Tell everyone in advance. A banner appears on every page from 7 days before the start until the end. Leave both times empty for no notice.</p>
+          <div class="set-row">
+            <div class="set-group">
+              <label class="set-label" for="mStart">Starts</label>
+              <input type="datetime-local" name="maintenance_starts_at" id="mStart" class="set-input" value="{{ old('maintenance_starts_at', $settings['maintenance_starts_at'] ?? '') }}"/>
+            </div>
+            <div class="set-group">
+              <label class="set-label" for="mEnd">Ends</label>
+              <input type="datetime-local" name="maintenance_ends_at" id="mEnd" class="set-input" value="{{ old('maintenance_ends_at', $settings['maintenance_ends_at'] ?? '') }}"/>
+            </div>
+          </div>
+          <div class="set-group">
+            <label class="set-label" for="mMsg">Message (optional)</label>
+            <input type="text" name="maintenance_message" id="mMsg" class="set-input" maxlength="300" value="{{ old('maintenance_message', $settings['maintenance_message'] ?? '') }}" placeholder="e.g. We're adding the Batch 2026 yearbook."/>
+          </div>
+        </div>
+      </div>
     </div>
     @endif
 
