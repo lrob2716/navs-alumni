@@ -21,14 +21,14 @@ Architecture: a single Laravel application (monolith) that serves HTML pages, pl
 
 ```
 app/
-  Console/Commands/     backup:run, backup:verify, privacy:prune, yearbooks:secure
+  Console/Commands/     backup:run, backup:verify, privacy:prune, yearbooks:secure, migrations:rename-legacy
   Http/Controllers/     one controller per module (Alumni, Yearbook, YearbookGenerator, Chat, Staff, …)
     Alumnus/            the alumni portal
   Http/Middleware/      RoleMiddleware (roles + account status), SecurityHeaders, LogSlowRequests
   Models/               Eloquent models (User, Alumni, Yearbook, AuditLog, …)
   Services/             GeminiClient, YearbookBuilder (PDF), YearbookNotifier (chat notices)
   Support/              AlumniImport, YearbookPhotos, YearbookText
-database/migrations/    the schema, in order
+database/migrations/    the schema, in order (YYYY_MM_DD_HHMMSS names, as `php artisan make:migration` creates)
 resources/views/
   admin/                admin portal pages (+ partials/, reports/)
   alumnus/              alumni portal pages

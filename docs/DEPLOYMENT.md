@@ -62,7 +62,7 @@ chmod -R 775 storage bootstrap/cache       # owned by the web server user
 2. Run `composer audit`.
 3. Make a fresh backup: `php artisan backup:run && php artisan backup:verify`.
 4. `php artisan down --render="errors::503"` (shows the maintenance page).
-5. `git pull`, `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force`, `php artisan config:cache && php artisan route:cache && php artisan view:cache`.
+5. `git pull`, `composer install --no-dev --optimize-autoloader`, `php artisan migrations:rename-legacy`, `php artisan migrate --force`, `php artisan config:cache && php artisan route:cache && php artisan view:cache`.
 6. `php artisan up`, then sign in as admin and as a test alumnus and open a yearbook.
 
 On Railway, steps 4–6 happen automatically on deploy; do steps 1–3 first.

@@ -46,6 +46,7 @@ Everything in `.env` is explained in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
 | `php artisan backup:run` / `backup:verify` | Back up the database and all uploaded files; check a backup |
 | `php artisan privacy:prune` | Delete chat messages and log entries past the retention period |
 | `php artisan yearbooks:secure` | Move any yearbook PDF left in public storage to private storage |
+| `php artisan migrations:rename-legacy` | Update old counter-style migration names (`…_000001_…`) in a database that ran them before they were renamed to real timestamps; run before `migrate` (done automatically on deploy) |
 | `php artisan schedule:work` | Run scheduled jobs locally (daily backup, weekly retention clean-up) |
 | `composer audit` | Check PHP dependencies for known vulnerabilities |
 

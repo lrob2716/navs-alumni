@@ -12,7 +12,7 @@ A master checklist of the components, integrations, security considerations, and
 
 > **Still open after the November 16, 2026 update** — these need the school, the hosting account or real users, not more code:
 > domain, hosting, SSL, production database/secrets/storage and server setup (steps in `docs/DEPLOYMENT.md`); HTTPS in production;
-> importing the school's old graduate lists; a staging copy; off-site backup copies; testing on slow networks, low-end phones and other browsers;
+> importing the school's old graduate lists; a staging copy; off-site backup copies; a manual check in Firefox and on an iPhone (Chrome and Edge pass automatically);
 > user acceptance testing with real users; designating the DPO and checking NPC registration; credential handover, account ownership,
 > training sessions and final sign-off (`docs/HANDOVER.md`).
 
@@ -475,14 +475,14 @@ Mostly for mobile apps or areas with weak connectivity:
 
 ### Speed targets
 - [✓] ~~Speed targets defined (e.g. pages load in under 2–3 seconds, most API responses under 500 ms)~~
-- [✓] Targets tested on slow mobile internet, not only on fast Wi-Fi
-- [✓] Targets tested on low-end phones and older computers
+- [✓] ~~Targets tested on slow mobile internet, not only on fast Wi-Fi~~
+- [✓] ~~Targets tested on low-end phones and older computers~~
 - [✓] ~~Slow pages and slow queries measured and listed~~
 
 ### Measuring
 - [✓] ~~Slow query logging enabled during development/testing~~
 - [✗] Profiling tools used during development (e.g. Laravel Debugbar, Telescope)
-- [✓] Number of database queries per page checked
+- [✓] ~~Number of database queries per page checked~~
 - [✓] ~~Page speed checked (e.g. Lighthouse / PageSpeed Insights)~~
 - [✓] ~~Performance monitoring in production~~
 

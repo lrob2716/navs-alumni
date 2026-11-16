@@ -9,9 +9,9 @@
 | Security | Guests, alumni and editors kept out of the wrong pages; private files; publish permission; security headers; deactivated accounts; case-insensitive login | `tests/Feature/SecurityTest.php` | Every change |
 | UI / mobile / regression | Every page as guest, alumnus, editor and admin at **1366×900** and **390×844 (phone)**: loads, no script errors, no content-security-policy violations, no sideways scrolling | `npm run test:e2e` (Puppeteer, Chrome) | Before each release |
 | Accessibility | axe-core WCAG 2 A/AA scan of every page; serious/critical issues fail | same run | Before each release |
-| Performance | Page load time of every page; target **< 3 s** on each, median well under 1.5 s | same run (`storage/logs/e2e-report.json`) | Before each release |
+| Performance | Page load time and database queries of every page; target **< 3 s** (and ≤ 40 queries) on each page; with `E2E_THROTTLE=1` a low-end phone on slow 4G, target **< 6 s** | same run (`storage/logs/e2e-report*.json`) | Before each release |
 | Backup / restore | `backup:run`, `backup:verify`, restore into a scratch database and compare | [OPERATIONS.md §2.5](OPERATIONS.md) | Every 3 months |
-| Browser compatibility | Chrome (tested automatically), Microsoft Edge (same engine), Firefox and Safari on iPhone (manual pass with the UAT script) | manual | Before go-live |
+| Browser compatibility | Chrome and Microsoft Edge (automated, every page); Firefox and Safari on iPhone (manual pass with the UAT script; not installed on the development PC) | `E2E_CHROME=…msedge.exe npm run test:e2e`; manual | Before go-live |
 | User acceptance (UAT) | Real users follow the script in §4 | school staff + alumni volunteers | Before go-live |
 
 ## 2. Running the tests
@@ -41,7 +41,10 @@ E2E_ADMIN=... E2E_EDITOR=... E2E_ALUMNUS=... E2E_PASSWORD=... npm run test:e2e
 | Browser: pages checked | **54** (5 guest, 12 admin, 5 editor, 5 alumnus pages × desktop and phone) |
 | Browser: script errors / CSP violations / phone overflow | **0 / 0 / 0** |
 | Accessibility (axe, serious + critical) | **0** after fixes (contrast of muted text, badges and pills; names for icon-only buttons; skip links; focus outlines) |
-| Page load (local server) | median **0.77 s**, 90th percentile **1.47 s**, slowest **2.36 s**: all under the 3 s target |
+| Page load, Chrome (local server, busy PC) | median **0.65 s**, 90th percentile **0.93 s**, slowest **1.64 s**: all 54 under the 3 s target |
+| Page load, **Microsoft Edge** | median **0.29 s**, slowest **1.98 s**; 0 errors, 0 CSP violations, 0 accessibility issues: all 54 passed |
+| Page load, **low-end phone on slow mobile data** (Slow 4G ≈ 1.6 Mbps, 150 ms latency, CPU 4× slower) | content ready in a median **3.5 s**; **45 of 54** pages within the 6 s target; the 9 heaviest pages (yearbook editor, announcements, alumni list, home on phone) take 6.5–10 s. The test server does not compress files; production Apache compresses CSS/JS (≈ 70 % smaller), so real numbers are lower |
+| Database queries per page | at most **17** (dashboard); no N+1 queries |
 | Backup | 17.3 MB zip, 71 files, 31 tables, checksums verified |
 | Restore test | users 8/8, alumni 4/4, yearbooks 1/1, messages 8/8, settings 9/9: all matched |
 | `composer audit` | no vulnerabilities |

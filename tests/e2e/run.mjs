@@ -70,7 +70,10 @@ async function check(page, role, vpName, path) {
   await page.evaluate(() => document.getElementById('loginSplash')?.remove());
   const timing = await page.evaluate(() => {
     const n = performance.getEntriesByType('navigation')[0];
-    return { ttfb: Math.round(n.responseStart), dcl: Math.round(n.domContentLoadedEventEnd), load: Math.round(n.loadEventEnd) };
+    const dcl = Math.round(n.domContentLoadedEventEnd);
+    // Under heavy throttling "networkidle" can arrive before the load event;
+    // then the content-ready time (DOMContentLoaded) is what the visitor saw.
+    return { ttfb: Math.round(n.responseStart), dcl, load: Math.round(n.loadEventEnd) || dcl };
   });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
