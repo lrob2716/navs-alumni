@@ -58,7 +58,7 @@ class ScanSecrets extends Command
             return self::SUCCESS;
         }
         $this->table(['What', 'Where', 'Starts with'], array_values(array_unique($hits, SORT_REGULAR)));
-        $this->warn('Rotate every secret listed (docs/OPERATIONS.md §6), then remove it from the code.');
+        $this->warn('Rotate every secret listed (docs/OPERATIONS.md §5a), then remove it from the code.');
         return self::FAILURE;
     }
 
