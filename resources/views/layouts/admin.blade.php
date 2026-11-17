@@ -278,6 +278,16 @@
         <i class="fa fa-circle-exclamation"></i> {{ session('error') ?: $errors->first() }}
       </div>
     @endif
+    @if($errors->any() && session()->hasOldInput('_restore_form'))
+      {{-- Reopens the pop-up form with what was typed (dashboard.js) --}}
+      @php
+        $formRestore = [
+            'old'    => collect(session()->getOldInput())->except(['_token', 'password', 'password_confirmation', 'current_password']),
+            'errors' => $errors->getMessages(),
+        ];
+      @endphp
+      <script type="application/json" id="formRestore">@json($formRestore)</script>
+    @endif
 
     @yield('content')
   </main>

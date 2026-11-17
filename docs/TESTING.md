@@ -5,7 +5,7 @@
 | Kind | What | Tool / where | When |
 |---|---|---|---|
 | Unit | Business rules without a database: who may publish, which yearbook an alumnus sees, log colours | `tests/Unit` (PHPUnit) | Every change |
-| Feature / integration | Whole requests through routes, middleware, controllers and the database: registration and approval, publishing, unpublishing, chat rules, import/export, staff, privacy consent | `tests/Feature` (PHPUnit, SQLite in memory) | Every change |
+| Feature / integration | Whole requests through routes, middleware, controllers and the database: registration and approval, publishing, unpublishing, chat rules, import/export, staff, privacy consent; every data-changing action (approve/reject, announcements, strands and sections, chat, AI history, password resets, two-step sign-in, events, yearbook editor saves, photo upload/swap/delete, preview/print/generate, bulk delete) in `ActionsTest` with fake disks and a temporary public folder | `tests/Feature` (PHPUnit, SQLite in memory) | Every change |
 | Security | Guests, alumni and editors kept out of the wrong pages; private files; publish permission; security headers; deactivated accounts; case-insensitive login | `tests/Feature/SecurityTest.php` | Every change |
 | UI / mobile / regression | Every page as guest, alumnus, editor and admin at **1366×900** and **390×844 (phone)**: loads, no script errors, no content-security-policy violations, no sideways scrolling | `npm run test:e2e` (Puppeteer, Chrome) | Before each release |
 | Accessibility | axe-core WCAG 2.0/2.1/2.2 A and AA scan of every page; serious/critical issues fail | same run | Before each release |
@@ -37,7 +37,7 @@ E2E_ADMIN=... E2E_EDITOR=... E2E_ALUMNUS=... E2E_PASSWORD=... npm run test:e2e
 
 | Suite | Result |
 |---|---|
-| PHPUnit | **58 tests, 296 assertions, all passed** (5 unit, 53 feature incl. 14 attack tests) |
+| PHPUnit | **71 tests, 375 assertions, all passed** (5 unit, 66 feature incl. 14 attack tests and 13 action tests) |
 | Browser: pages checked | **54** (5 guest, 12 admin, 5 editor, 5 alumnus pages × desktop and phone) |
 | Browser: script errors / CSP violations / phone overflow | **0 / 0 / 0** |
 | Accessibility (axe WCAG 2.0/2.1/**2.2** A and AA, serious + critical) | **0** after fixes (contrast of muted text, badges, pills and approve/reject buttons; names for icon-only buttons; skip links; focus outlines; focused items kept clear of sticky bars) |

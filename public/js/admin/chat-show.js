@@ -120,15 +120,18 @@ window.sendMessage = async function () {
     formData.append('_token', ADMIN_CSRF);
 
     var res  = await fetch(SEND_URL, { method: 'POST', headers: { 'Accept': 'application/json' }, body: formData });
-    var data = await res.json();
-    if (!res.ok) { alert(data.message || data.error || 'The message could not be sent.'); return; }
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok || data.error) {
+      window.adminNotice(window.requestErrorMessage(res, data, 'The message could not be sent. Please try again.'), 'error');
+      return;
+    }
 
     if (input)  { input.value = ''; input.style.height = ''; }
     window.removeAttach();
 
     appendBubble(data);
   } catch (e) {
-    console.error(e);
+    window.adminNotice('The message could not be sent. Check your connection and try again.', 'error');
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -137,7 +140,7 @@ window.sendMessage = async function () {
 window.sendYearbook = async function () {
   var select = document.getElementById('ybSelect');
   var ybId   = select?.value;
-  if (!ybId) { alert('Please select a yearbook.'); return; }
+  if (!ybId) { window.adminNotice('Choose a yearbook from the list first.', 'info'); select?.focus(); return; }
 
   try {
     var res  = await fetch(SEND_URL, {
@@ -145,15 +148,18 @@ window.sendYearbook = async function () {
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': ADMIN_CSRF },
       body:    JSON.stringify({ yearbook_id: ybId }),
     });
-    var data = await res.json();
-    if (data.error) { alert(data.error); return; }
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok || data.error) {
+      window.adminNotice(window.requestErrorMessage(res, data, 'The yearbook could not be sent. Please try again.'), 'error');
+      return;
+    }
 
     appendBubble(data);
     window.toggleYbBar();
     if (select) select.value = '';
+    window.adminNotice('Yearbook sent.', 'success');
   } catch (e) {
-    console.error(e);
-    alert('Failed to send yearbook. Please try again.');
+    window.adminNotice('The yearbook could not be sent. Check your connection and try again.', 'error');
   }
 };
 

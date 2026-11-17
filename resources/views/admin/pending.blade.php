@@ -117,10 +117,10 @@
     <h2 class="panel-title"><i class="fa fa-book-open"></i> Yearbook Requests</h2>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
       <span class="panel-badge" id="tableCount">{{ count($requests) }} requests</span>
-      <button class="pr-filter-btn active" data-filter="all">All</button>
-      <button class="pr-filter-btn" data-filter="pending">Pending</button>
-      <button class="pr-filter-btn" data-filter="approved">Approved</button>
-      <button class="pr-filter-btn" data-filter="rejected">Rejected</button>
+      <button type="button" class="pr-filter-btn active" data-filter="all">All</button>
+      <button type="button" class="pr-filter-btn" data-filter="pending">Pending</button>
+      <button type="button" class="pr-filter-btn" data-filter="approved">Approved</button>
+      <button type="button" class="pr-filter-btn" data-filter="rejected">Rejected</button>
     </div>
   </div>
 
@@ -203,6 +203,17 @@
           </td>
         </tr>
         @endforelse
+        @if(count($requests))
+        <tr id="emptyState" hidden>
+          <td colspan="9">
+            <div class="al-empty" style="padding:32px 0">
+              <div class="al-empty-icon"><i class="fa fa-filter"></i></div>
+              <h3>No matching requests</h3>
+              <p>No request has this status. Choose <strong>All</strong> to see every request.</p>
+            </div>
+          </td>
+        </tr>
+        @endif
       </tbody>
     </table>
   </div>

@@ -229,7 +229,7 @@ class YearbookEventController extends Controller
             $path = $this->builder->eventsAlbum($batchYear, $publishedOnly);
         } catch (\Throwable $e) {
             Log::error('Events album error: ' . $e->getMessage());
-            return response()->json(['error' => 'The events album could not be built: ' . $e->getMessage()], 500);
+            return response()->json(['error' => 'The events album could not be built. Please try again; if it keeps failing, tell the system administrator (details are in the error log).'], 500);
         }
 
         if (!$path) {

@@ -351,7 +351,7 @@ class ChatController extends Controller
     public function alumnusGet()
     {
         $alumni = Auth::user()->alumni;
-        if (!$alumni) return response()->json(['error' => 'No alumni record.'], 403);
+        if (!$alumni) return response()->json(['error' => 'Your alumni record could not be found. Please contact the school office.'], 403);
 
         $conversation = Conversation::where('alumni_id', $alumni->id)->first();
         if (!$conversation) {
@@ -374,7 +374,7 @@ class ChatController extends Controller
     public function alumnus_send(Request $request)
     {
         $alumni = Auth::user()->alumni;
-        if (!$alumni) return response()->json(['error' => 'No alumni record.'], 403);
+        if (!$alumni) return response()->json(['error' => 'Your alumni record could not be found. Please contact the school office.'], 403);
 
         $conversation = Conversation::firstOrCreate(
             ['alumni_id' => $alumni->id],
@@ -489,7 +489,7 @@ class ChatController extends Controller
     public function alumnusRequestYearbook(Request $request)
     {
         $alumni = Auth::user()->alumni;
-        if (!$alumni) return response()->json(['error' => 'No alumni record.'], 403);
+        if (!$alumni) return response()->json(['error' => 'Your alumni record could not be found. Please contact the school office.'], 403);
 
         // Always the alumnus's own batch: they can only open their own yearbook.
         $batchYear = $alumni->year_graduated ?? date('Y');

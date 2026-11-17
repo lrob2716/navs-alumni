@@ -12,6 +12,7 @@
     try {
       const url = root.dataset.sectionsUrl + '?strand=' + encodeURIComponent(strand);
       const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       renderSections(data.sections || []);
     } catch (e) {
@@ -48,9 +49,17 @@
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
         body: JSON.stringify({ strand, name }),
       });
-      const data = await res.json();
-      if (data.success) { if (nameEl) nameEl.value = ''; sectionsLoad(); }
-    } catch (e) { /* ignore */ }
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        if (nameEl) nameEl.value = '';
+        sectionsLoad();
+        window.adminNotice?.(`Section "${name}" added.`, 'success');
+      } else {
+        window.adminNotice?.(window.requestErrorMessage(res, data, data.message || 'The section could not be added.'), 'error');
+      }
+    } catch (e) {
+      window.adminNotice?.('The section could not be added. Check your connection and try again.', 'error');
+    }
   };
 
   window.sectionsDelete = async function (id, btn) {
@@ -62,9 +71,16 @@
         method: 'DELETE',
         headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
       });
-      const data = await res.json();
-      if (data.success) sectionsLoad();
-    } catch (e) { /* ignore */ }
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        sectionsLoad();
+        window.adminNotice?.('Section deleted.', 'success');
+      } else {
+        window.adminNotice?.(window.requestErrorMessage(res, data, data.message || 'The section could not be deleted.'), 'error');
+      }
+    } catch (e) {
+      window.adminNotice?.('The section could not be deleted. Check your connection and try again.', 'error');
+    }
   };
 
   function escapeHtml(str){ const d=document.createElement('div'); d.textContent=str==null?'':String(str); return d.innerHTML; }

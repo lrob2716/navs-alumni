@@ -116,8 +116,12 @@ async function sendChatMessage(body) {
       });
     }
 
-    const data = await res.json();
-    if (data.error) { appendChatError(data.error); return; }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error || !data.user_message) {
+      restoreDraft(body);
+      appendChatError(requestErrorMessage(res, data, 'Your message could not be sent. Please try again.'));
+      return;
+    }
 
     appendMsg(data.user_message);
     lastMessageId = Math.max(lastMessageId, data.user_message.id);
@@ -131,8 +135,29 @@ async function sendChatMessage(body) {
     if (attachInput) attachInput.value = '';
     if (attachPreview) attachPreview.style.display = 'none';
   } catch (e) {
-    appendChatError('Failed to send message. Please try again.');
+    restoreDraft(body);
+    appendChatError('Your message could not be sent. Check your connection and try again.');
   }
+}
+
+// Put the typed text back after a failed send so nothing has to be retyped.
+function restoreDraft(body) {
+  if (chatInput && !chatInput.value.trim() && body) chatInput.value = body;
+}
+
+// A clear sentence for a failed request: the server's own reason when it gave one.
+function requestErrorMessage(res, data, fallback) {
+  const first = data && data.errors ? Object.values(data.errors)[0] : null;
+  if (first && first[0]) return first[0];
+  if (data && data.error) return data.error;
+  const status = res ? res.status : 0;
+  if (status === 413) return 'That file is too large to upload.';
+  if (status === 419 || status === 401) return 'Your session has ended. Please sign in again.';
+  if (status === 429) return 'You are doing that too quickly. Please wait a minute and try again.';
+  if (status === 403) return 'You are not allowed to do that.';
+  if (status === 503) return 'The portal is under maintenance. Please try again shortly.';
+  if (status >= 500) return 'Something went wrong on our side. Please try again in a moment.';
+  return fallback;
 }
 
 chatSend?.addEventListener('click', () => {
@@ -160,11 +185,15 @@ async function requestYearbook() {
       headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': getCsrf(), 'Accept': 'application/json' },
       body: JSON.stringify({}),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showToast(requestErrorMessage(res, data, 'Your request could not be sent. Please try again.'), 'error');
+      return;
+    }
     showToast(data.message || 'Request submitted.', data.status === 'available' ? 'info' : 'success');
     loadChatHistory();
   } catch (e) {
-    showToast('Failed to submit request. Please try again.', 'error');
+    showToast('Your request could not be sent. Check your connection and try again.', 'error');
   }
 }
 

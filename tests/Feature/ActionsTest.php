@@ -1,0 +1,249 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AdminAiMessage;
+use App\Models\Alumni;
+use App\Models\Announcement;
+use App\Models\Conversation;
+use App\Models\Section;
+use App\Models\Strand;
+use App\Models\User;
+use App\Models\Yearbook;
+use App\Models\YearbookEvent;
+use App\Models\YearbookEventPhoto;
+use App\Models\YearbookRequest;
+use App\Support\Totp;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * Every button that changes data: each action is run once with realistic
+ * input and checked for its effect. Files go to fake disks and a temporary
+ * public folder, never the real yearbook pictures.
+ */
+class ActionsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+    private string $publicDir;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+        Storage::fake('public');
+        $this->publicDir = sys_get_temp_dir() . '/navs-test-public-' . uniqid();
+        File::ensureDirectoryExists($this->publicDir . '/images');
+        File::ensureDirectoryExists($this->publicDir . '/css/admin');   // the PDF reads its stylesheet
+        File::copy(base_path('public/css/admin/yearbook-pdf.css'), $this->publicDir . '/css/admin/yearbook-pdf.css');
+        $this->app->usePublicPath($this->publicDir);
+
+        Strand::firstOrCreate(['code' => 'STEM'], ['name' => 'STEM']);
+        $this->admin = User::create(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => bcrypt('Secret-pass-123'), 'role' => 'admin', 'status' => 'active']);
+        $this->actingAs($this->admin);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->publicDir);
+        parent::tearDown();
+    }
+
+    private function alumnus(string $email = 'grad@example.test'): array
+    {
+        $user = User::create(['name' => 'Grad One', 'email' => $email, 'password' => bcrypt('x'), 'role' => 'alumnus', 'status' => 'active']);
+        $alumni = Alumni::create(['user_id' => $user->id, 'name' => 'Grad One', 'email' => $email, 'strand' => 'STEM', 'section' => 'Rizal', 'year_graduated' => 2019]);
+        return [$user, $alumni];
+    }
+
+    public function test_yearbook_requests_are_approved_and_rejected_with_a_chat_message(): void
+    {
+        [, $alumni] = $this->alumnus();
+        $a = YearbookRequest::create(['alumni_id' => $alumni->id, 'batch_year' => 2019, 'status' => 'pending']);
+        $b = YearbookRequest::create(['alumni_id' => $alumni->id, 'batch_year' => 2018, 'status' => 'pending']);
+
+        $this->patch(route('pending.approve', $a->id))->assertSessionHas('success');
+        $this->patch(route('pending.reject', $b->id))->assertSessionHas('success');
+
+        $this->assertSame('approved', $a->fresh()->status);
+        $this->assertSame('rejected', $b->fresh()->status);
+        $this->assertSame(2, Conversation::where('alumni_id', $alumni->id)->first()->messages()->count());
+    }
+
+    public function test_pending_account_is_rejected(): void
+    {
+        $u = User::create(['name' => 'New', 'email' => 'new@example.test', 'password' => bcrypt('x'), 'role' => 'alumnus', 'status' => 'pending']);
+        $this->patch(route('accounts.reject', $u->id))->assertSessionHas('success');
+        $this->assertSame('rejected', $u->fresh()->status);
+    }
+
+    public function test_announcement_update_and_delete(): void
+    {
+        $a = Announcement::create(['title' => 'Old', 'category' => 'Notice', 'content' => 'x', 'status' => 'draft']);
+        $this->put(route('announcements.update', $a->id), ['title' => 'New title', 'category' => 'Event', 'content' => 'Body', 'status' => 'published'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('New title', $a->fresh()->title);
+        $this->delete(route('announcements.destroy', $a->id));
+        $this->assertNull(Announcement::find($a->id));
+    }
+
+    public function test_strand_and_section_management(): void
+    {
+        $s = Strand::where('code', 'STEM')->first();
+        $this->put(route('strands.update', $s->id), ['code' => 'STEM', 'name' => 'Science & Tech'])->assertSessionHasNoErrors();
+        $this->assertSame('Science & Tech', $s->fresh()->name);
+
+        $this->postJson(route('sections.store'), ['strand' => 'STEM', 'name' => 'Rizal'])->assertSuccessful();
+        $section = Section::where('name', 'Rizal')->firstOrFail();
+        $this->deleteJson(route('sections.destroy', $section->id))->assertSuccessful();
+        $this->assertNull(Section::find($section->id));
+
+        $empty = Strand::create(['code' => 'ZZTEST', 'name' => 'Unused strand']);
+        $this->delete(route('strands.destroy', $empty->id));
+        $this->assertNull(Strand::find($empty->id));
+    }
+
+    public function test_admin_chat_send_and_toggle(): void
+    {
+        [, $alumni] = $this->alumnus();
+        $c = Conversation::create(['alumni_id' => $alumni->id, 'status' => 'open']);
+
+        $this->postJson(route('admin.chat.send', $c->id), ['body' => 'Hello from the office'])->assertSuccessful();
+        $this->assertSame('Hello from the office', $c->messages()->latest('id')->value('body'));
+
+        $before = $c->fresh()->status;
+        $this->patch(route('admin.chat.toggle', $c->id))->assertSessionHas('success');
+        $this->assertNotSame($before, $c->fresh()->status);
+    }
+
+    public function test_ai_assistant_without_a_key_answers_gracefully_and_history_is_managed(): void
+    {
+        $this->postJson(route('admin.ai.chat'), ['message' => 'How many alumni are there?'])->assertSuccessful();
+
+        $m = AdminAiMessage::create(['user_id' => $this->admin->id, 'role' => 'user', 'content' => 'hi']);
+        $this->deleteJson(route('admin.ai.delete', $m->id))->assertSuccessful();
+        $this->assertNull(AdminAiMessage::find($m->id));
+
+        AdminAiMessage::create(['user_id' => $this->admin->id, 'role' => 'user', 'content' => 'hi']);
+        $this->deleteJson(route('admin.ai.clear'))->assertSuccessful();
+        $this->assertSame(0, AdminAiMessage::where('user_id', $this->admin->id)->count());
+
+        $this->patchJson(route('admin.ai.visibility'), ['visible' => false])->assertSuccessful();
+    }
+
+    public function test_password_resets_for_alumnus_and_staff(): void
+    {
+        [$user, $alumni] = $this->alumnus();
+        $old = $user->password;
+        $this->post(route('alumni.password.reset', $alumni->id))->assertSessionHasNoErrors();
+        $this->assertNotSame($old, $user->fresh()->password);
+
+        $ed = User::create(['name' => 'Ed', 'email' => 'ed@example.test', 'password' => bcrypt('x'), 'role' => 'editor', 'status' => 'active']);
+        $old = $ed->password;
+        $this->post(route('staff.password', $ed->id))->assertSessionHas('sticky_code');
+        $this->assertNotSame($old, $ed->fresh()->password);
+    }
+
+    public function test_two_factor_full_cycle(): void
+    {
+        $this->post(route('two-factor.enable'))->assertSessionHasNoErrors();
+        $secret = $this->admin->fresh()->two_factor_secret;
+        $this->assertNotEmpty($secret);
+
+        $this->post(route('two-factor.confirm'), ['code' => Totp::codeAt($secret, time())])->assertSessionHasNoErrors();
+        $this->assertNotNull($this->admin->fresh()->two_factor_confirmed_at);
+
+        $codes = $this->admin->fresh()->two_factor_recovery_codes;
+        $this->post(route('two-factor.codes'), ['current_password' => 'Secret-pass-123'])->assertSessionHasNoErrors();
+        $this->assertNotEquals($codes, $this->admin->fresh()->two_factor_recovery_codes);
+
+        $this->delete(route('two-factor.disable'), ['current_password' => 'Secret-pass-123'])->assertSessionHasNoErrors();
+        $this->assertFalse($this->admin->fresh()->hasTwoFactor());
+
+        $ed = User::create(['name' => 'Ed', 'email' => 'ed@example.test', 'password' => bcrypt('x'), 'role' => 'editor', 'status' => 'active']);
+        $ed->forceFill(['two_factor_secret' => Totp::newSecret(), 'two_factor_confirmed_at' => now()])->save();
+        $this->post(route('staff.two-factor.reset', $ed->id))->assertSessionHasNoErrors();
+        $this->assertFalse($ed->fresh()->hasTwoFactor());
+    }
+
+    public function test_logout_ends_the_session(): void
+    {
+        $this->post(route('logout'))->assertRedirect();
+        $this->assertGuest();
+    }
+
+    public function test_events_create_update_caption_publish_delete(): void
+    {
+        $this->post(route('yearbook.events.store'), ['batch_year' => 2019, 'title' => 'Foundation Day', 'event_date' => '2019-03-01', 'description' => 'Fun'])
+            ->assertSessionHasNoErrors();
+        $e = YearbookEvent::where('title', 'Foundation Day')->firstOrFail();
+
+        $this->put(route('yearbook.events.update', $e->id), ['title' => 'Foundation Week', 'description' => 'More fun'])->assertSessionHasNoErrors();
+        $this->assertSame('Foundation Week', $e->fresh()->title);
+
+        $p = YearbookEventPhoto::create(['yearbook_event_id' => $e->id, 'path' => 'events/x.jpg', 'sort' => 1]);
+        $this->patch(route('yearbook.events.caption', $p->id), ['caption' => 'The stage'])->assertSessionHasNoErrors();
+        $this->assertSame('The stage', $p->fresh()->caption);
+
+        $this->patch(route('yearbook.events.status', $e->id), ['status' => 'published'])->assertSessionHasNoErrors();
+        $this->assertSame('published', $e->fresh()->status);
+
+        $this->delete(route('yearbook.events.destroy', $e->id));
+        $this->assertNull(YearbookEvent::find($e->id));
+    }
+
+    public function test_yearbook_editor_saves(): void
+    {
+        [, $alumni] = $this->alumnus();
+        $y = ['batch_year' => 2019];
+
+        $this->postJson(route('yearbook.programme.save'), $y + ['presenters' => array_fill(0, 24, 'Someone')])->assertSuccessful();
+        $this->postJson(route('yearbook.honors.save'), $y + ['honors' => [['name' => 'Ana', 'title' => 'Valedictorian', 'message' => 'Thanks']]])->assertSuccessful();
+        $this->postJson(route('yearbook.save.motto'), $y + ['alumni_id' => $alumni->id, 'motto' => 'Dream big', 'section' => 'Rizal'])->assertSuccessful();
+        $this->assertSame('Dream big', $alumni->fresh()->motto);
+        $this->postJson(route('yearbook.bulk.section'), $y + ['alumni_ids' => [$alumni->id], 'section' => 'Mabini'])->assertSuccessful();
+        $this->assertSame('Mabini', $alumni->fresh()->section);
+        $this->postJson(route('yearbook.sections.save'), $y + ['sections' => [['strand' => 'STEM', 'name' => 'Mabini', 'adviser_name' => 'Mr. Cruz']]])->assertSuccessful();
+        $this->postJson(route('yearbook.staff.save'), $y + ['staff' => [['name' => 'Ms. Reyes', 'title' => 'Adviser']], 'poem_text' => 'A poem'])->assertSuccessful();
+        $this->postJson(route('yearbook.verses.save'), $y + ['left_title' => 'Left', 'left_text' => 'Verse'])->assertSuccessful();
+        $this->postJson(route('yearbook.content.save'), $y + ['text' => ['cover_title' => 'Batch 2019'], 'style' => ['accent_color' => '#123456', 'font_scale' => 100], 'print_mode' => 'single'])->assertSuccessful();
+    }
+
+    public function test_yearbook_photos_upload_swap_delete_stay_in_the_test_folder(): void
+    {
+        $y = ['batch_year' => 2019];
+        $this->post(route('yearbook.photo.upload'), $y + ['type' => 'commencement', 'slot' => 1, 'photo' => UploadedFile::fake()->image('a.jpg', 300, 200)], ['Accept' => 'application/json'])->assertSuccessful();
+        $this->post(route('yearbook.photo.upload'), $y + ['type' => 'commencement', 'slot' => 2, 'photo' => UploadedFile::fake()->image('b.png', 300, 200)], ['Accept' => 'application/json'])->assertSuccessful();
+        $dir = $this->publicDir . '/images/yearbook';
+        $this->assertFileExists("$dir/commencement-photo-2019-1.jpg");
+        $this->assertFileExists("$dir/commencement-photo-2019-2.png");
+
+        $this->postJson(route('yearbook.photo.swap'), $y + ['type' => 'commencement', 'a' => 1, 'b' => 2])->assertSuccessful();
+        $this->assertFileExists("$dir/commencement-photo-2019-1.png");
+        $this->assertFileExists("$dir/commencement-photo-2019-2.jpg");
+
+        $this->postJson(route('yearbook.photo.delete'), $y + ['type' => 'commencement', 'slot' => 1])->assertSuccessful();
+        $this->assertFileDoesNotExist("$dir/commencement-photo-2019-1.png");
+    }
+
+    public function test_preview_print_generate_and_bulk_delete(): void
+    {
+        $this->alumnus();
+        $y = ['batch_year' => 2019, 'paper_size' => 'a4', 'print_mode' => 'single'];
+
+        $this->post(route('yearbook.preview.page'), $y + ['sections' => ['cover']])->assertSuccessful();
+        $this->post(route('yearbook.print'), $y)->assertSuccessful()->assertHeader('Content-Type', 'application/pdf');
+
+        $this->postJson(route('yearbook.generate'), $y)->assertSuccessful()->assertJson(['success' => true]);
+        $yb = Yearbook::where('batch_year', 2019)->firstOrFail();
+        Storage::disk(Yearbook::DISK)->assertExists($yb->file_path);
+
+        $this->postJson(route('yearbook.bulk.destroy'), ['ids' => [$yb->id]])->assertSuccessful()->assertJson(['deleted' => 1]);
+        Storage::disk(Yearbook::DISK)->assertMissing($yb->file_path);
+    }
+}

@@ -132,7 +132,12 @@ window.sendAdminAI = async function() {
       window.adminAiHistory.push({ role: 'assistant', content: reply });
       if (window.adminAiHistory.length > 20) window.adminAiHistory = window.adminAiHistory.slice(-20);
     } else {
-      window.appendAiMessage('Something went wrong. Please try again.', 'assistant');
+      const data = await res.json().catch(() => ({}));
+      const msg = res.status === 429
+        ? 'You have asked a lot of questions in a short time. Please wait a minute, then try again.'
+        : (window.requestErrorMessage ? window.requestErrorMessage(res, data, 'Something went wrong. Please try again.') : 'Something went wrong. Please try again.');
+      window.appendAiMessage(msg, 'assistant');
+      window.adminAiHistory.pop();   // the unanswered question is not sent again as history
     }
   } catch(e) {
     document.getElementById('aiTyping')?.remove();

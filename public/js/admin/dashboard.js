@@ -182,6 +182,114 @@ function initAdminPage() {
   });
 }
 
+// ─── Shared notices and error wording for background requests ──────────────
+// adminNotice(text, 'error'|'success'|'info') shows a short message in the corner.
+window.adminNotice = function (text, kind) {
+  document.getElementById('adminNotice')?.remove();
+  const el = document.createElement('div');
+  el.id = 'adminNotice';
+  el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  const bg = kind === 'error' ? '#9b1c1c' : (kind === 'success' ? '#166534' : '#1f2430');
+  el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100000;max-width:min(92vw,440px);padding:12px 18px;border-radius:12px;color:#fff;font:600 13.5px/1.5 Inter,system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.25);background:' + bg;
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 5000);
+};
+
+// A clear sentence for a failed request: the server's own reason when it gave one.
+window.requestErrorMessage = function (res, data, fallback) {
+  const first = data && data.errors ? Object.values(data.errors)[0] : null;
+  if (first && first[0]) return first[0];
+  if (data && data.error) return data.error;
+  const status = res ? res.status : 0;
+  if (status === 413) return 'That file is too large to upload.';
+  if (status === 419 || status === 401) return 'Your session has ended. Please sign in again.';
+  if (status === 429) return 'You are doing that too quickly. Please wait a minute and try again.';
+  if (status === 403) return 'You do not have permission to do that.';
+  if (status === 404) return 'That item no longer exists. Reload the page to see the latest list.';
+  if (status === 503) return 'The portal is under maintenance. Please try again shortly.';
+  if (status >= 500) return 'Something went wrong on our side. Please try again in a moment.';
+  return fallback;
+};
+
+// ─── Keep what was typed in a pop-up form when saving fails ────────────────
+// A pop-up form remembers which form it was and where it posted; when the
+// server sends the person back with an error, the same pop-up reopens with
+// their text and the problem fields marked.
+(function () {
+  if (window.__modalRestoreBound) return;
+  window.__modalRestoreBound = true;
+
+  function setHidden(form, name, value) {
+    let el = form.querySelector('input[type="hidden"][name="' + name + '"]');
+    if (!el) { el = document.createElement('input'); el.type = 'hidden'; el.name = name; form.appendChild(el); }
+    el.value = value;
+  }
+
+  document.addEventListener('submit', function (e) {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement) || !form.id || !form.closest('#modalOverlay')) return;
+    setHidden(form, '_restore_form', form.id);
+    setHidden(form, '_restore_action', form.getAttribute('action') || '');
+  }, true);
+
+  function restore() {
+    const holder = document.getElementById('formRestore');
+    if (!holder) return;
+    let payload;
+    try { payload = JSON.parse(holder.textContent); } catch (e) { return; }
+    holder.remove();
+    const old = payload.old || {}, errors = payload.errors || {};
+    const form = old._restore_form && document.getElementById(old._restore_form);
+    if (!form) return;
+
+    document.getElementById('openAddModal')?.click();   // the page's own way of opening the pop-up
+
+    try {
+      const url = new URL(old._restore_action || '', location.href);
+      if (url.origin === location.origin) form.action = url.href;
+    } catch (e) { /* keep the default action */ }
+
+    Object.keys(old).forEach(function (name) {
+      if (name === '_token' || name.startsWith('_restore')) return;
+      const value = old[name];
+      form.querySelectorAll('[name="' + CSS.escape(name) + '"]').forEach(function (field) {
+        if (field.type === 'file' || field.type === 'password') return;
+        if (field.type === 'checkbox' || field.type === 'radio') field.checked = String(field.value) === String(value) || (field.type === 'checkbox' && value && field.value === 'on');
+        else field.value = value == null ? '' : value;
+      });
+    });
+
+    if (String(old._method || '').toUpperCase() === 'PUT') {
+      const title = document.getElementById('modalTitle');
+      if (title) title.innerHTML = title.innerHTML.replace(/\bAdd\b/, 'Edit');
+    }
+
+    form.querySelector('.form-restore-error')?.remove();
+    const box = document.createElement('div');
+    box.className = 'form-restore-error';
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.5;';
+    const list = Object.values(errors).map(function (m) { return m[0]; });
+    box.textContent = list.length > 1 ? 'Please fix these and save again: ' + list.join(' ') : (list[0] || 'Please check the form and save again.');
+    const firstField = form.querySelector('input:not([type=hidden]), select, textarea');
+    (firstField?.closest('.pr-field, .form-group, label, div') || form.firstElementChild)?.before(box);
+
+    let focused = false;
+    Object.keys(errors).forEach(function (name) {
+      form.querySelectorAll('[name="' + CSS.escape(name) + '"]').forEach(function (field) {
+        field.setAttribute('aria-invalid', 'true');
+        field.style.borderColor = '#dc2626';
+        field.addEventListener('input', function () { field.removeAttribute('aria-invalid'); field.style.borderColor = ''; }, { once: true });
+        if (!focused) { field.focus(); focused = true; }
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', restore);
+  document.addEventListener('turbo:load', restore);
+})();
+
 // ─── Expired sign-in during a background request ────────────────────────────
 // A 419 (expired form token) or 401, or being redirected to the sign-in page,
 // means the session ended: tell the person and take them to sign in again.

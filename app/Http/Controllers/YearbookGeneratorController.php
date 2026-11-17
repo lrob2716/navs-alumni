@@ -515,7 +515,7 @@ class YearbookGeneratorController extends Controller
             return $this->builder->render('admin.yearbook-pdf', $data, $paperSize, $printMode === 'duplex');
         } catch (\Throwable $e) {
             Log::error('Yearbook build error: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
-            return response()->json(['error' => 'The yearbook could not be built: ' . $e->getMessage()], 500);
+            return response()->json(['error' => 'The yearbook could not be built. Please try again; if it keeps failing, tell the system administrator (details are in the error log).'], 500);
         }
     }
 
@@ -560,7 +560,7 @@ class YearbookGeneratorController extends Controller
                 ->stream("yearbook_{$batchYear}_preview.pdf");
         } catch (\Throwable $e) {
             Log::error('Yearbook page preview error: ' . $e->getMessage());
-            return response()->json(['error' => 'The page preview could not be built: ' . $e->getMessage()], 500);
+            return response()->json(['error' => 'This page could not be previewed. Please try again; if it keeps failing, tell the system administrator (details are in the error log).'], 500);
         }
     }
 
