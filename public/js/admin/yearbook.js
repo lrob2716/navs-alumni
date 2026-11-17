@@ -2975,7 +2975,7 @@ window.printFromPreview = function () {
   const frame = $('previewFrame');
   // Drawn pages (phones): open the PDF itself so the phone's viewer can print it.
   if (state.previewUrl && state.bookView) {
-    window.open(state.previewUrl, '_blank');
+    window.open(state.previewUrl, '_blank', 'noopener');
     toast('The PDF opened in a new tab. Print it from there.', 'info');
     return;
   }
@@ -2989,7 +2989,7 @@ window.printFromPreview = function () {
     }
   } catch (e) {
     // Some browsers block printing an embedded PDF: open it in its own tab instead.
-    window.open(state.previewUrl, '_blank');
+    window.open(state.previewUrl, '_blank', 'noopener');
   }
 };
 

@@ -30,6 +30,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     protected function casts(): array
@@ -42,6 +44,9 @@ class User extends Authenticatable
             'last_login_at'     => 'datetime',
             'registered_as_minor' => 'boolean',
             'guardian_consent_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -82,6 +87,25 @@ class User extends Authenticatable
             'editor' => 'Yearbook Editor',
             default  => 'Alumnus',
         };
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && $this->two_factor_secret;
+    }
+
+    /**
+     * End this account's other sessions (database session driver) and make old
+     * "remember me" cookies useless. Used after a password change or reset.
+     */
+    public function signOutOtherSessions(?string $keepSessionId = null): void
+    {
+        \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))
+            ->where('user_id', $this->id)
+            ->when($keepSessionId, fn($q) => $q->where('id', '!=', $keepSessionId))
+            ->delete();
+        $this->setRememberToken(\Illuminate\Support\Str::random(60));
+        $this->saveQuietly();
     }
 
     public function isAlumnus(): bool

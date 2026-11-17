@@ -1,0 +1,45 @@
+name: Tests and security checks
+
+# Runs on every push and pull request. Protect the main branch in GitHub
+# (Settings → Branches) so nothing is merged or deployed while this fails.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # full history for the secrets scan
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_sqlite, gd, zip, intl, bcmath, fileinfo
+          coverage: none
+
+      - name: Install PHP packages
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare the app
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Unit and feature tests (in-memory SQLite)
+        run: php artisan test
+
+      - name: Known vulnerabilities in PHP packages
+        run: composer audit --no-dev
+
+      - name: Secrets in the code or Git history
+        run: php artisan security:scan-secrets
+
+      - name: Unexpected files in public/
+        run: php artisan security:check-public

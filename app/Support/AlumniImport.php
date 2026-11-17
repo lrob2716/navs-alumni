@@ -31,6 +31,10 @@ class AlumniImport
     /** @return array{rows?: array, counts?: array, error?: string} */
     public function read(string $path, string $extension): array
     {
+        if (in_array(strtolower($extension), ['xlsx'], true) && !$this->zipSizeIsSafe($path)) {
+            return ['error' => 'This spreadsheet is unusually large inside. Save it again as .xlsx or .csv with only the graduate list.'];
+        }
+
         try {
             $type   = match (strtolower($extension)) { 'csv', 'txt' => 'Csv', 'xls' => 'Xls', default => 'Xlsx' };
             $reader = IOFactory::createReader($type);
@@ -111,6 +115,20 @@ class AlumniImport
                 'error' => count(array_filter($rows, fn($r) => $r['status'] === 'error')),
             ],
         ];
+    }
+
+    /** An .xlsx unpacks to at most 50 MB in at most 200 parts (zip-bomb guard). */
+    private function zipSizeIsSafe(string $path): bool
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($path) !== true) return false;
+        $total = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $total += (int) ($zip->statIndex($i)['size'] ?? 0);
+        }
+        $ok = $zip->numFiles <= 200 && $total <= 50 * 1024 * 1024;
+        $zip->close();
+        return $ok;
     }
 
     private function mapHeader(array $header): array

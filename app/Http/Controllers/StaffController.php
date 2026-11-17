@@ -108,6 +108,7 @@ class StaffController extends Controller
         $user = User::whereIn('role', User::STAFF_ROLES)->findOrFail($id);
         $temp = $this->temporaryPassword();
         $user->update(['password' => Hash::make($temp)]);
+        $user->signOutOtherSessions();
         AuditLog::record('account.password_reset', "Reset the password of staff member {$user->name}", $user);
 
         return back()

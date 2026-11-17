@@ -17,6 +17,8 @@
   if (window.PdfPages) return;
 
   const LIB    = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  // Subresource Integrity: the browser refuses the file if the CDN copy was changed.
+  const LIB_SRI = 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e';
   const WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const FONTS  = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/';
 
@@ -34,6 +36,9 @@
       libPromise = new Promise((resolve, reject) => {
         const s = document.createElement('script');
         s.src = LIB;
+        s.integrity = LIB_SRI;
+        s.crossOrigin = 'anonymous';
+        s.referrerPolicy = 'no-referrer';
         s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = WORKER; resolve(window.pdfjsLib); };
         s.onerror = () => { libPromise = null; s.remove(); reject(new Error('PDF.js failed to load')); };
         document.head.appendChild(s);

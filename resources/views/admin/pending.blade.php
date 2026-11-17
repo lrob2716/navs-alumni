@@ -54,13 +54,13 @@
           <td>
             <div class="pr-actions">
               <form method="POST" action="{{ route('accounts.approve', $acc['id']) }}" style="display:inline"
-                    onsubmit="return confirm('Approve {{ addslashes($acc['name']) }}? They can sign in and open the Batch {{ $acc['year'] }} yearbook.')">
+                    onsubmit="return confirm('Approve ' + @js($acc['name']) + '? They can sign in and open the Batch {{ $acc['year'] }} yearbook.')">
                 @csrf @method('PATCH')
                 <button type="submit" class="pr-btn pr-btn-approve"><i class="fa fa-check"></i> Approve</button>
               </form>
               @if($acc['status'] === 'pending')
               <form method="POST" action="{{ route('accounts.reject', $acc['id']) }}" style="display:inline"
-                    onsubmit="return confirm('Reject {{ addslashes($acc['name']) }}? They will be told their registration was not approved.')">
+                    onsubmit="return confirm('Reject ' + @js($acc['name']) + '? They will be told their registration was not approved.')">
                 @csrf @method('PATCH')
                 <button type="submit" class="pr-btn pr-btn-reject"><i class="fa fa-xmark"></i> Reject</button>
               </form>
@@ -173,14 +173,14 @@
             <div class="pr-actions">
               @if($r['status'] === 'pending')
                 <form method="POST" action="{{ route('pending.approve', $r['id']) }}" style="display:inline"
-                  onsubmit="return confirm('{{ $r['yearbook_ready'] ? 'Approve and send ' . addslashes($r['name']) . ' the download link?' : 'Approve? ' . addslashes($r['name']) . ' will be told the yearbook is coming, and gets the link automatically once you publish it.' }}')">
+                  onsubmit="return confirm(@js($r['yearbook_ready'] ? 'Approve and send ' . $r['name'] . ' the download link?' : 'Approve? ' . $r['name'] . ' will be told the yearbook is coming, and gets the link automatically once you publish it.'))">
                   @csrf @method('PATCH')
                   <button type="submit" class="pr-btn pr-btn-approve" style="cursor:pointer">
                     <i class="fa fa-check"></i> Approve
                   </button>
                 </form>
                 <form method="POST" action="{{ route('pending.reject', $r['id']) }}" style="display:inline"
-                  onsubmit="return confirm('Reject this request from {{ addslashes($r['name']) }}?')">
+                  onsubmit="return confirm('Reject this request from ' + @js($r['name']) + '?')">
                   @csrf @method('PATCH')
                   <button type="submit" class="pr-btn pr-btn-reject" style="cursor:pointer">
                     <i class="fa fa-xmark"></i> Reject

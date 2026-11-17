@@ -27,3 +27,7 @@
 .stf-hint { margin: 10px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
 
 @media (max-width: 1000px) { .stf-grid, .stf-roles { grid-template-columns: 1fr; } }
+
+.stf-2fa { font-weight: 600; }
+.stf-2fa.on { color: #166534; }
+.stf-2fa.off { color: #92400e; }

@@ -16,6 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Http\Request::HEADER_X_FORWARDED_PORT |
             \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO);
 
+        // Production answers only to its own host name (no Host-header poisoning).
+        // Read from config at request time, so it also works with cached config.
+        $middleware->trustHosts(at: fn() => app()->environment('production')
+            ? array_filter([parse_url((string) config('app.url'), PHP_URL_HOST)])
+            : [], subdomains: false);
+
         $middleware->web(append: [
             \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\LogSlowRequests::class,

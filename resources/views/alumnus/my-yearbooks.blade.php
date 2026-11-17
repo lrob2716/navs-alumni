@@ -117,7 +117,7 @@
       {{-- Phones can't show a PDF inside a page, so the pages are drawn here instead --}}
       <div id="alPdfPages" class="al-pdf-pages" hidden aria-live="polite"></div>
       <div class="al-pdf-modal-ft">
-        <a id="alPdfDownloadLink" href="#" class="al-yb-btn al-yb-btn-dl" target="_blank">
+        <a id="alPdfDownloadLink" href="#" class="al-yb-btn al-yb-btn-dl" target="_blank" rel="noopener noreferrer">
           <i class="fa fa-download"></i> Download
         </a>
       </div>

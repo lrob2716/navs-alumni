@@ -37,19 +37,21 @@ Write the announcement and choose **Published** or **Draft**. Editors without pu
 - **Add / Edit / Delete** a record. Editing the email also changes that person's sign-in email.
 - **Import** an Excel or CSV graduate list: download the template, upload, check every row (green *will be added*, orange *skipped*, red *problem*), then **Add**. Nothing is saved before you confirm. Imported graduates can register without waiting for approval.
 - **Export** the filtered list to Excel or CSV; **Print directory** makes a PDF grouped by batch and strand.
-- **Reset password** gives a forgotten-password alumnus a temporary password, shown once: copy it and give it to them privately.
+- **Reset password** gives a forgotten-password alumnus a temporary password, shown once: copy it and give it to them privately. **Check who is asking first**: only reset for a request made in person, from the alumnus's signed-in chat, or confirmed through a phone number already on record. Never reset because of an email or a message from an unknown account claiming to be someone; that is how accounts are stolen.
 - **Deactivate / Reactivate** stops or allows sign-in without deleting the record.
 
 ## 7. Staff & Roles (administrators)
 - **Add a staff member**: name, email, role, and for editors whether they **Can publish**. A first password is shown once.
 - Change role or permission in the table; reset passwords; deactivate people who leave. There must always be at least one active administrator.
+- **Lost phone:** the phone button removes a staff member's two-step sign-in so they can set it up again. Do it only after confirming in person.
 
 ## 8. Settings
 - **School Contact** (administrators): email, phone and address shown on the home and sign-in pages, and the **Data Protection Officer** shown in the privacy notice.
 - **AI in the alumni chat** (administrators): switch automatic AI replies on or off. Off keeps every alumni message on the school's server.
 - **Scheduled maintenance notice** (administrators): set start and end; a banner warns everyone from 7 days before.
 - **AI Assistant**: show or hide your floating assistant button.
-- **Security**: change your own password.
+- **Security**: change your own password (this signs you out on other devices).
+- **Two-step sign-in**: turn it on with an authenticator app (strongly recommended for every administrator); keep the recovery codes safe.
 - **Sections**: the section names per strand used by the editor and profiles.
 
 ## 9. Activity Log (administrators)

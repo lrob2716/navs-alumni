@@ -37,7 +37,7 @@ E2E_ADMIN=... E2E_EDITOR=... E2E_ALUMNUS=... E2E_PASSWORD=... npm run test:e2e
 
 | Suite | Result |
 |---|---|
-| PHPUnit | **44 tests, 220 assertions, all passed** (5 unit, 39 feature) |
+| PHPUnit | **58 tests, 296 assertions, all passed** (5 unit, 53 feature incl. 14 attack tests) |
 | Browser: pages checked | **54** (5 guest, 12 admin, 5 editor, 5 alumnus pages × desktop and phone) |
 | Browser: script errors / CSP violations / phone overflow | **0 / 0 / 0** |
 | Accessibility (axe WCAG 2.0/2.1/**2.2** A and AA, serious + critical) | **0** after fixes (contrast of muted text, badges, pills and approve/reject buttons; names for icon-only buttons; skip links; focus outlines; focused items kept clear of sticky bars) |
@@ -48,6 +48,8 @@ E2E_ADMIN=... E2E_EDITOR=... E2E_ALUMNUS=... E2E_PASSWORD=... npm run test:e2e
 | Backup | 17.3 MB zip, 71 files, 31 tables, checksums verified |
 | Restore test | users 8/8, alumni 4/4, yearbooks 1/1, messages 8/8, settings 9/9: all matched |
 | `composer audit` | no vulnerabilities |
+| Secrets scan (code + full Git history) | none found |
+| `public/` web-shell check | clean |
 
 ## 4. User acceptance test (UAT) script
 

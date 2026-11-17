@@ -1,0 +1,18 @@
+# Safety net for servers (like Laragon) that serve the whole project folder
+# instead of only public/. Everything outside public/ is refused, so .env,
+# .git, storage/logs, backups and source code can never be downloaded.
+# The proper setup is still: web server document root = public/.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # The site itself lives in public/
+    RewriteRule ^public(/|$) - [L]
+    # Visiting the project folder opens the site
+    RewriteRule ^$ public/ [L,R=302]
+    # Anything else (".env", ".git/config", "storage/…", "composer.json", …) is forbidden
+    RewriteRule ^ - [F]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

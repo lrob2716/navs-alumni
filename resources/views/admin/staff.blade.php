@@ -60,19 +60,27 @@
                   @endif
                 </form>
               </td>
-              <td><small>{{ $u->last_login_at?->diffForHumans() ?? 'Never' }}</small></td>
+              <td><small>{{ $u->last_login_at?->diffForHumans() ?? 'Never' }}</small><br>
+                @if($u->hasTwoFactor())<small class="stf-2fa on"><i class="fa fa-mobile-screen"></i> Two-step on</small>
+                @else<small class="stf-2fa off"><i class="fa fa-triangle-exclamation"></i> Two-step off</small>@endif</td>
               <td>
                 @if($u->status === 'active')<span class="badge badge-success">Active</span>
                 @else<span class="badge badge-rejected">Deactivated</span>@endif
               </td>
               <td>
                 <div class="stf-actions">
-                  <form method="POST" action="{{ route('staff.password', $u->id) }}" onsubmit="return confirm('Give {{ addslashes($u->name) }} a new temporary password?')">
+                  <form method="POST" action="{{ route('staff.password', $u->id) }}" onsubmit="return confirm('Give ' + @js($u->name) + ' a new temporary password?')">
                     @csrf
                     <button class="btn btn-outline btn-sm" title="Make a new temporary password"><i class="fa fa-key"></i><span class="sr-only"> Reset password of {{ $u->name }}</span></button>
                   </form>
+                  @if($u->hasTwoFactor() && !$me)
+                  <form method="POST" action="{{ route('staff.two-factor.reset', $u->id) }}" onsubmit="return confirm(@js('Remove two-step sign-in for ' . $u->name . '? Only do this after confirming in person that they lost their phone.'))">
+                    @csrf
+                    <button class="btn btn-outline btn-sm" title="Lost phone: remove two-step sign-in"><i class="fa fa-mobile-screen"></i><span class="sr-only"> Remove two-step sign-in for {{ $u->name }}</span></button>
+                  </form>
+                  @endif
                   @unless($me)
-                  <form method="POST" action="{{ route('staff.toggle', $u->id) }}" onsubmit="return confirm('{{ $u->status === 'active' ? 'Deactivate ' . addslashes($u->name) . '? They will not be able to sign in.' : 'Reactivate ' . addslashes($u->name) . '?' }}')">
+                  <form method="POST" action="{{ route('staff.toggle', $u->id) }}" onsubmit="return confirm(@js($u->status === 'active' ? 'Deactivate ' . $u->name . '? They will not be able to sign in.' : 'Reactivate ' . $u->name . '?'))">
                     @csrf @method('PATCH')
                     <button class="btn btn-outline btn-sm" title="{{ $u->status === 'active' ? 'Deactivate' : 'Reactivate' }}">
                       <i class="fa {{ $u->status === 'active' ? 'fa-user-slash' : 'fa-user-check' }}"></i><span class="sr-only"> {{ $u->status === 'active' ? 'Deactivate' : 'Reactivate' }} {{ $u->name }}</span>

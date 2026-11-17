@@ -72,6 +72,21 @@ Point the staging service at `navs_alumni_staging`. Never point staging at the p
 
 ## 5. Server and firewall
 
+**Production hardening checklist** (tick on the live server):
+- [ ] Document root is `public/` (the project-root `.htaccess` is only a safety net)
+- [ ] `APP_ENV=production`, `APP_DEBUG=false`, unique `APP_KEY`, `LOG_LEVEL=warning`, `SESSION_SECURE_COOKIE=true`, `SESSION_ENCRYPT=true`, `CHECK_BREACHED_PASSWORDS=true`, `MASK_PROTECTED_DATABASES` includes the production database
+- [ ] HTTPS with auto-renewing certificate; HTTP redirects to HTTPS
+- [ ] The app connects with its own MySQL user (not `root`), with rights only on its database, strong unique password; MySQL not reachable from outside
+- [ ] No phpMyAdmin/Adminer on the server (use the host's console or an SSH tunnel)
+- [ ] SSH: keys only (`PasswordAuthentication no`), fail2ban or the host's brute-force protection
+- [ ] Firewall: only 80/443 (and 22 from known IPs)
+- [ ] PHP `expose_php = Off`; Apache `ServerTokens Prod` / Nginx `server_tokens off`
+- [ ] `storage/` and `bootstrap/cache/` writable by the web user; everything else read-only
+- [ ] OS, PHP and packages on supported versions with automatic security updates
+- [ ] No test accounts or default passwords; first admin password changed; two-step sign-in on for every administrator
+- [ ] `php artisan security:check-public` clean; external checks in [SECURITY_TESTING.md §4](SECURITY_TESTING.md) done
+
+
 - Open only ports **80/443** (and 22 for SSH, limited to known IPs or key-only login). MySQL (3306) must **not** be reachable from the internet.
 - Turn on automatic OS security updates (VPS).
 - Upload limit: `upload_max_filesize = 50M`, `post_max_size = 55M`, `memory_limit = 512M`, `max_execution_time = 300` (yearbook PDFs are large).

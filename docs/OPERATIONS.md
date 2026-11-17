@@ -74,6 +74,7 @@ Restore the newest backup into a **scratch** database (`navs_restore_test`) and 
 | Backups | `Backup created` / `Backup verified` / `Backup verification failed` lines |
 | Health check | `GET /up` returns 200 when the app runs. Point a free uptime monitor (e.g. UptimeRobot) at `https://your-domain/up` for e-mail alerts |
 | Sensitive actions | Admin → **Activity Log** |
+| Sign-ins | Activity Log → **Sign-ins** (successful, failed, lockouts, two-step failures). Administrators see a red alert in the bell after 10 failed sign-ins or any lockout within an hour |
 
 ## 4. Updates and security patches
 
@@ -86,9 +87,22 @@ Release as in [DEPLOYMENT.md §6](DEPLOYMENT.md). Patch releases (security fixes
 
 Status on November 15, 2026: `composer audit` reports **no** vulnerabilities after updating to Laravel 12.72, Guzzle 7.16, DomPDF 3.1.6, Livewire 4.4.8, Symfony 7.4.23. `npm audit --omit=dev` reports none; the remaining npm findings are inside Puppeteer's browser-download helpers (`basic-ftp`, `extract-zip`), used only on a developer's PC for testing and never deployed.
 
+## 5a. Rotating secrets and ending sessions
+
+| Secret | How to rotate | Side effects |
+|---|---|---|
+| **Everyone's sessions** | `php artisan sessions:revoke --all` (one person: `--user=email`) | Everyone signs in again |
+| **Gemini API key** | Google AI Studio → create a new key → put it in `.env` (`GEMINI_API_KEY`) → `php artisan config:cache` → delete the old key | None |
+| **Database password** | Change it at the host / `ALTER USER … IDENTIFIED BY …` → update `DB_PASSWORD` → `php artisan config:cache` | Brief errors until both match |
+| **Backup password** | Set a new `BACKUP_PASSWORD`; keep the old one in the password manager until old backups expire (30 days) | Older backups need the old password |
+| **`APP_KEY`** | Put the current key in `APP_PREVIOUS_KEYS`, then `php artisan key:generate --force` → `php artisan config:cache`. Laravel still decrypts old values with the previous key. After a week, ask staff with two-step sign-in to turn it off and on again (Settings), then remove `APP_PREVIOUS_KEYS` | All sessions end; never rotate without `APP_PREVIOUS_KEYS`, or two-step secrets become unreadable |
+| **Staff passwords** | Staff & Roles → reset; or `sessions:revoke --user=` | — |
+
+Record every rotation in the DPO's incident register.
+
 ## 5. Incident and personal-data breach response
 
-1. **Contain:** deactivate affected accounts, `php artisan down` if needed, rotate exposed secrets (`APP_KEY` only with care, `GEMINI_API_KEY`, database password).
+1. **Contain:** deactivate affected accounts, `php artisan sessions:revoke --all`, `php artisan down` if needed, rotate exposed secrets (§5a), run `php artisan security:check-public` and `php artisan security:scan-secrets`.
 2. **Assess:** Activity Log, daily logs; what data, how many people.
 3. **Notify:** if personal data was exposed, the DPO notifies the National Privacy Commission and the affected alumni **within 72 hours** (see [PRIVACY_COMPLIANCE.md §6](PRIVACY_COMPLIANCE.md)).
 4. **Recover:** fix, restore from backup if needed, test.

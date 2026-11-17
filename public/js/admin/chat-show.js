@@ -45,14 +45,14 @@ function appendBubble(msg) {
   wrap.dataset.id = msg.id;
 
   var attachHtml = msg.attachment_url
-    ? '<a href="' + escHtml(msg.attachment_url) + '" target="_blank" class="chat-msg-attachment">' +
+    ? '<a href="' + escHtml(msg.attachment_url) + '" target="_blank" rel="noopener noreferrer" class="chat-msg-attachment">' +
         '<i class="fa fa-file-arrow-down"></i><span>' + escHtml(msg.attachment_name || 'Attachment') + '</span></a>'
     : '';
 
   var bodyHtml = '';
   if (msg.body) {
     bodyHtml = msg.yearbook_url
-      ? '<a href="' + escHtml(msg.yearbook_url) + '" target="_blank" class="chat-yb-bubble">' +
+      ? '<a href="' + escHtml(msg.yearbook_url) + '" target="_blank" rel="noopener noreferrer" class="chat-yb-bubble">' +
           '<i class="fa fa-book-open yb-icon"></i>' +
           '<span>' + escHtml(msg.body) + '<br><small style="font-weight:400;opacity:.8;">Click to Download</small></span>' +
           '<i class="fa fa-download yb-dl"></i></a>'

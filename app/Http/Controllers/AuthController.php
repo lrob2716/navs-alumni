@@ -23,6 +23,9 @@ class AuthController extends Controller
     // Failed attempts older than this no longer count towards the lock.
     private const ATTEMPT_WINDOW  = 600;
 
+    // Failed sign-ins allowed from one address (any accounts) per 10 minutes.
+    private const MAX_ATTEMPTS_PER_IP = 30;
+
     public function showLogin()
     {
         return view('login');
@@ -38,9 +41,14 @@ class AuthController extends Controller
 
         $key  = 'login:' . Str::lower($credentials['email']) . '|' . $request->ip();
         $lock = $key . ':locked';
+        // Password spraying / credential stuffing: many accounts from one address.
+        $ipKey = 'login-ip:' . $request->ip();
 
         if (RateLimiter::tooManyAttempts($lock, 1)) {
             return $this->lockedOut($lock);
+        }
+        if (RateLimiter::tooManyAttempts($ipKey, self::MAX_ATTEMPTS_PER_IP)) {
+            return $this->lockedOut($ipKey);
         }
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
@@ -65,7 +73,21 @@ class AuthController extends Controller
             // Played once by the page the user lands on (see partials/login-splash).
             $request->session()->flash('login_splash', true);
 
-            Auth::user()->forceFill(['last_login_at' => now()])->saveQuietly();
+            // Two-step sign-in: password was right, now ask for the app code.
+            $user = Auth::user();
+            if ($user->hasTwoFactor()) {
+                Auth::logout();
+                $request->session()->regenerate();
+                $request->session()->put([
+                    '2fa.user_id'  => $user->id,
+                    '2fa.remember' => $request->boolean('remember'),
+                    '2fa.expires'  => time() + 300,
+                ]);
+                return redirect()->route('two-factor.challenge');
+            }
+
+            $user->forceFill(['last_login_at' => now()])->saveQuietly();
+            AuditLog::record('auth.login', "{$user->name} signed in", $user);
 
             return Auth::user()->isStaff()
                 ? redirect()->intended(route('dashboard'))
@@ -73,12 +95,17 @@ class AuthController extends Controller
         }
 
         RateLimiter::hit($key, self::ATTEMPT_WINDOW);
+        RateLimiter::hit($ipKey, self::ATTEMPT_WINDOW);
         $left = self::MAX_ATTEMPTS - RateLimiter::attempts($key);
+        // The typed email is kept so attacks can be seen; never the password.
+        AuditLog::record('auth.login_failed', 'Failed sign-in for ' . mb_substr($credentials['email'], 0, 120));
 
         if ($left <= 0) {
             // Start the lock, and give a fresh set of tries once it ends.
             RateLimiter::clear($key);
             RateLimiter::hit($lock, self::LOCKOUT_SECONDS);
+            \Illuminate\Support\Facades\Log::channel('daily')->warning('Sign-in lockout', ['ip' => $request->ip()]);
+            AuditLog::record('auth.lockout', 'Sign-in locked for ' . mb_substr($credentials['email'], 0, 120) . ' after ' . self::MAX_ATTEMPTS . ' wrong passwords');
             return $this->lockedOut($lock);
         }
 
@@ -112,7 +139,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'first_name'     => 'required|string|max:100',
             'last_name'      => 'required|string|max:100',
-            'email'          => 'required|email|max:255|unique:users,email',
+            'email'          => 'required|email|max:255',
             'password'       => ['required', 'string', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
             'strand'         => ['required', Rule::exists('strands', 'code')],
             'year_graduated' => 'required|digits:4|integer|min:1990|max:' . date('Y'),
@@ -129,6 +156,13 @@ class AuthController extends Controller
         ]);
 
         $fullName = trim($data['first_name'] . ' ' . $data['last_name']);
+
+        // Account enumeration: an existing email gets the same reply as a new
+        // registration waiting for approval, so the form can't be used to test emails.
+        if (User::where('email', $data['email'])->exists()) {
+            AuditLog::record('account.duplicate_registration', 'Registration attempt for an email that already has an account');
+            return redirect()->route('login')->with('success', $this->pendingMessage($data['first_name']));
+        }
 
         // A graduate the school already added (same email, no account yet) is
         // known, so they get in straight away. Anyone else waits for an admin,
@@ -191,9 +225,7 @@ class AuthController extends Controller
         );
 
         if ($status === 'pending') {
-            return redirect()->route('login')->with('success',
-                "Thanks, {$data['first_name']}! Your account was created and is waiting for approval. "
-                . "The school checks new registrations first, so you can sign in as soon as an admin approves it.");
+            return redirect()->route('login')->with('success', $this->pendingMessage($data['first_name']));
         }
 
         Auth::login($user);
@@ -204,8 +236,18 @@ class AuthController extends Controller
             ->with('success', 'Welcome to NAVS Alumni Portal, ' . $data['first_name'] . '!');
     }
 
+    private function pendingMessage(string $firstName): string
+    {
+        return "Thanks, {$firstName}! Your account was created and is waiting for approval. "
+            . 'The school checks new registrations first, so you can sign in as soon as an admin approves it. '
+            . 'Already have an account? Sign in, or use Forgot password.';
+    }
+
     public function logout(Request $request)
     {
+        if ($request->user()) {
+            AuditLog::record('auth.logout', "{$request->user()->name} signed out", $request->user());
+        }
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

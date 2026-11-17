@@ -80,9 +80,21 @@ class AlumniController extends Controller
     {
         foreach ($this->filteredQuery($f)->with('user:id,status')->orderByDesc('year_graduated')->orderBy('strand')->orderBy('name')->cursor() as $a) {
             [$first, $last] = array_pad(explode(' ', (string) $a->name, 2), 2, '');
-            yield [$first, $last, $a->email, $a->strand, $a->year_graduated, $a->section ?? '',
-                   $a->user ? ucfirst($a->user->status) : 'None', $a->achievements ?? ''];
+            yield array_map([self::class, 'safeCell'], [$first, $last, $a->email, $a->strand, $a->year_graduated, $a->section ?? '',
+                   $a->user ? ucfirst($a->user->status) : 'None', $a->achievements ?? '']);
         }
+    }
+
+    /**
+     * A value that starts like a formula (=, +, -, @, tab, return) is prefixed
+     * with an apostrophe so Excel shows it as text instead of running it.
+     */
+    public static function safeCell($value)
+    {
+        if (is_string($value) && $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+        return $value;
     }
 
     /** Download the (filtered) list as Excel (.xlsx) or CSV that opens correctly in Excel. */
@@ -108,7 +120,13 @@ class AlumniController extends Controller
         $sheet = $book->getActiveSheet()->setTitle('Alumni');
         $sheet->fromArray(self::EXPORT_COLUMNS, null, 'A1');
         $r = 2;
-        foreach ($this->exportRows($f) as $row) { $sheet->fromArray($row, null, 'A' . $r++); }
+        foreach ($this->exportRows($f) as $row) {
+            // Write every cell as text so nothing is ever evaluated as a formula.
+            foreach (array_values($row) as $c => $value) {
+                $sheet->setCellValueExplicit([$c + 1, $r], (string) $value, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            }
+            $r++;
+        }
         $sheet->getStyle('A1:H1')->getFont()->setBold(true);
         $sheet->freezePane('A2');
         foreach (range('A', 'H') as $col) { $sheet->getColumnDimension($col)->setAutoSize(true); }
@@ -230,7 +248,7 @@ class AlumniController extends Controller
             'strand'         => ['required', Rule::exists('strands', 'code')],
             'year_graduated' => 'required|digits:4|integer|min:1990|max:2099',
             'achievements'   => 'nullable|string',
-            'photo'          => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'photo'          => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=8000,max_height=8000',
         ]);
 
         $data['name'] = trim($data['first_name'] . ' ' . $data['last_name']);
@@ -260,7 +278,7 @@ class AlumniController extends Controller
             'strand'         => ['required', Rule::exists('strands', 'code')],
             'year_graduated' => 'required|digits:4|integer|min:1990|max:2099',
             'achievements'   => 'nullable|string',
-            'photo'          => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'photo'          => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=8000,max_height=8000',
             'remove_photo'   => 'nullable|in:0,1',
         ]);
 
@@ -317,6 +335,7 @@ class AlumniController extends Controller
 
         $temp = Str::upper(Str::random(4)) . '-' . random_int(1000, 9999) . '-' . Str::lower(Str::random(4));
         $user->update(['password' => Hash::make($temp)]);
+        $user->signOutOtherSessions();
         AuditLog::record('account.password_reset', "Reset the password of {$alumni->name}", $user);
 
         return redirect()->route('alumni.index')

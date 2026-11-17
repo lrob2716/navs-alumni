@@ -36,6 +36,11 @@
               onclick="settingsSwitchTab('security')">
         <i class="fa fa-shield-halved"></i> Security
       </button>
+      <button type="button" class="set-tab {{ $startTab === 'twofactor' ? 'active' : '' }}" data-tab="twofactor"
+              onclick="settingsSwitchTab('twofactor')">
+        <i class="fa fa-mobile-screen"></i> Two-step sign-in
+        @unless(auth()->user()->hasTwoFactor())<span class="set-tab-dot" title="Not turned on yet"></span>@endunless
+      </button>
       <button type="button" class="set-tab" data-tab="sections"
               onclick="settingsSwitchTab('sections')">
         <i class="fa fa-layer-group"></i> Sections
@@ -81,7 +86,7 @@
                 value="{{ old('dpo_email', $settings['dpo_email'] ?? '') }}" placeholder="dpo@school.edu.ph"/>
             </div>
           </div>
-          <p class="set-desc">Shown in the <a href="{{ route('privacy') }}" target="_blank">privacy notice</a> as the person alumni contact about their personal data (Data Privacy Act, RA 10173).</p>
+          <p class="set-desc">Shown in the <a href="{{ route('privacy') }}" target="_blank" rel="noopener noreferrer">privacy notice</a> as the person alumni contact about their personal data (Data Privacy Act, RA 10173).</p>
         </div>
       </div>
 
@@ -150,7 +155,7 @@
       </div>
     </div>
 
-    <div class="set-section" id="tab-security">
+    <div class="set-section {{ $startTab === 'security' ? 'active' : '' }}" id="tab-security">
       <div class="panel" style="--delay:.10s">
         <div class="panel-header">
           <h2 class="panel-title"><i class="fa fa-shield-halved"></i> Account Security</h2>
@@ -193,7 +198,7 @@
       </div>
     </div>
 
-    <div class="set-section" id="tab-sections"
+    <div class="set-section {{ $startTab === 'sections' ? 'active' : '' }}" id="tab-sections"
          data-sections-url="{{ route('sections.index') }}"
          data-store-url="{{ route('sections.store') }}"
          data-destroy-url="{{ route('sections.destroy', '__ID__') }}">
@@ -236,7 +241,7 @@
       </div>
     </div>
 
-    <div class="set-footer">
+    <div class="set-footer" @if($startTab === 'twofactor') hidden @endif>
       <button type="button" class="set-btn set-btn-cancel" onclick="window.location.reload()">
         <i class="fa fa-xmark"></i> Cancel
       </button>
@@ -245,6 +250,57 @@
       </button>
     </div>
   </form>
+
+  {{-- Two-step sign-in: its own forms, outside the settings form --}}
+  @php $me = auth()->user(); @endphp
+  <div class="set-section {{ $startTab === 'twofactor' ? 'active' : '' }}" id="tab-twofactor">
+    <div class="panel" style="--delay:.10s">
+      <div class="panel-header"><h2 class="panel-title"><i class="fa fa-mobile-screen"></i> Two-step sign-in</h2></div>
+      <div class="set-body tf-body">
+        @if($me->hasTwoFactor())
+          <p class="tf-status on"><i class="fa fa-circle-check"></i> <strong>On.</strong> After your password, the portal asks for a 6-digit code from your authenticator app.
+            {{ count($me->two_factor_recovery_codes ?? []) }} recovery code(s) left.</p>
+          <div class="tf-row">
+            <form method="POST" action="{{ route('two-factor.codes') }}" class="tf-inline">
+              @csrf
+              <label class="sr-only" for="tfPwCodes">Current password</label>
+              <input type="password" name="current_password" id="tfPwCodes" class="set-input" placeholder="Current password" required autocomplete="current-password">
+              <button class="btn btn-outline"><i class="fa fa-rotate"></i> New recovery codes</button>
+            </form>
+            <form method="POST" action="{{ route('two-factor.disable') }}" class="tf-inline" onsubmit="return confirm('Turn off two-step sign-in? Your account will be protected by the password only.')">
+              @csrf @method('DELETE')
+              <label class="sr-only" for="tfPwOff">Current password</label>
+              <input type="password" name="current_password" id="tfPwOff" class="set-input" placeholder="Current password" required autocomplete="current-password">
+              <button class="btn btn-outline tf-danger"><i class="fa fa-power-off"></i> Turn off</button>
+            </form>
+          </div>
+          @error('current_password')<p class="tf-error">{{ $message }}</p>@enderror
+        @elseif($twoFactorQr)
+          <ol class="tf-steps">
+            <li>Install an authenticator app on your phone (Google Authenticator, Microsoft Authenticator or Authy).</li>
+            <li>In the app, add an account and scan this code:
+              <div class="tf-qr" role="img" aria-label="QR code for the authenticator app">{!! $twoFactorQr !!}</div>
+              <small>Can't scan? Type this key: <code class="tf-key">{{ trim(chunk_split($me->two_factor_secret, 4, ' ')) }}</code></small>
+            </li>
+            <li>Type the 6-digit code the app shows:
+              <form method="POST" action="{{ route('two-factor.confirm') }}" class="tf-inline">
+                @csrf
+                <label class="sr-only" for="tfCode">6-digit code</label>
+                <input type="text" name="code" id="tfCode" class="set-input" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" required>
+                <button class="btn btn-primary"><i class="fa fa-check"></i> Turn on</button>
+              </form>
+            </li>
+          </ol>
+        @else
+          <p class="tf-status off"><i class="fa fa-triangle-exclamation"></i> <strong>Off.</strong> Staff accounts can open alumni records and publish yearbooks, so a second step is strongly recommended: even if someone learns your password, they can't sign in without your phone.</p>
+          <form method="POST" action="{{ route('two-factor.enable') }}">
+            @csrf
+            <button class="btn btn-primary"><i class="fa fa-mobile-screen"></i> Set up two-step sign-in</button>
+          </form>
+        @endif
+      </div>
+    </div>
+  </div>
 
 @endsection
 

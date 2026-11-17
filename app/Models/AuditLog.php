@@ -23,6 +23,7 @@ class AuditLog extends Model
         'yearbook'     => ['label' => 'Yearbooks',     'icon' => 'fa-book'],
         'event'        => ['label' => 'Events',        'icon' => 'fa-calendar-days'],
         'announcement' => ['label' => 'Announcements', 'icon' => 'fa-bullhorn'],
+        'auth'         => ['label' => 'Sign-ins',      'icon' => 'fa-right-to-bracket'],
         'account'      => ['label' => 'Accounts',      'icon' => 'fa-user-check'],
         'alumni'       => ['label' => 'Alumni records', 'icon' => 'fa-users'],
         'request'      => ['label' => 'Yearbook requests', 'icon' => 'fa-inbox'],
@@ -71,7 +72,8 @@ class AuditLog extends Model
     public function getToneAttribute(): string
     {
         return match (true) {
-            str_contains($this->action, 'delete'), str_contains($this->action, 'reject'), str_contains($this->action, 'unpublish') => 'danger',
+            str_contains($this->action, 'delete'), str_contains($this->action, 'reject'), str_contains($this->action, 'unpublish'),
+            str_contains($this->action, 'failed'), str_contains($this->action, 'lockout') => 'danger',
             str_contains($this->action, 'publish'), str_contains($this->action, 'approve')  => 'success',
             str_contains($this->action, 'password')                                          => 'warn',
             default                                                                          => 'info',

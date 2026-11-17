@@ -25,7 +25,7 @@
     @endif
 
     @if($msg['attachment_url'])
-      <a href="{{ $msg['attachment_url'] }}" target="_blank" class="chat-msg-attachment">
+      <a href="{{ $msg['attachment_url'] }}" target="_blank" rel="noopener noreferrer" class="chat-msg-attachment">
         <i class="fa fa-file-arrow-down"></i>
         <span>{{ $msg['attachment_name'] ?? 'Attachment' }}</span>
       </a>
@@ -33,7 +33,7 @@
 
     @if($msg['body'])
       @if($msg['yearbook_url'])
-        <a href="{{ $msg['yearbook_url'] }}" target="_blank" class="chat-yb-bubble">
+        <a href="{{ $msg['yearbook_url'] }}" target="_blank" rel="noopener noreferrer" class="chat-yb-bubble">
           <i class="fa fa-book-open yb-icon"></i>
           <span>{{ $msg['body'] }}<br><small style="font-weight:400;opacity:.8;">Click to Download</small></span>
           <i class="fa fa-download yb-dl"></i>

@@ -232,7 +232,12 @@ class YearbookPhotos
      * Straighten phone photos (EXIF rotation is ignored by the PDF renderer) and
      * scale down oversized pictures. Never fatal: on any problem the file is kept as uploaded.
      */
-    public static function optimise(string $path, int $maxEdge = self::MAX_EDGE): void
+    /**
+     * Resize, fix rotation, and re-encode the image. Re-encoding always happens
+     * ($stripMetadata), which drops EXIF data such as the GPS location where a
+     * phone photo was taken.
+     */
+    public static function optimise(string $path, int $maxEdge = self::MAX_EDGE, bool $stripMetadata = true): void
     {
         if (!function_exists('imagecreatetruecolor') || !is_file($path)) {
             return;
@@ -252,7 +257,7 @@ class YearbookPhotos
             }
 
             $scale = min(1, $maxEdge / max($width, $height));
-            if ($scale >= 1 && $angle === 0) {
+            if ($scale >= 1 && $angle === 0 && !$stripMetadata) {
                 return;
             }
 

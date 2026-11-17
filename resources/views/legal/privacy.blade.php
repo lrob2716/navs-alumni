@@ -81,7 +81,7 @@
   </ul>
 
   <h2>9. Your rights</h2>
-  <p>Under the Data Privacy Act of 2012 you have the right to be informed, to access, to object, to correct, to erasure or blocking, to data portability, to damages, and to file a complaint with the National Privacy Commission (<a href="https://privacy.gov.ph" rel="noopener" target="_blank">privacy.gov.ph</a>). You can correct most profile details yourself under <em>My Profile</em>. For anything else, including deleting your account, message the school in the portal chat or contact the Data Protection Officer.</p>
+  <p>Under the Data Privacy Act of 2012 you have the right to be informed, to access, to object, to correct, to erasure or blocking, to data portability, to damages, and to file a complaint with the National Privacy Commission (<a href="https://privacy.gov.ph" rel="noopener" target="_blank" rel="noopener noreferrer">privacy.gov.ph</a>). You can correct most profile details yourself under <em>My Profile</em>. For anything else, including deleting your account, message the school in the portal chat or contact the Data Protection Officer.</p>
 
   <h2>10. If something goes wrong</h2>
   <p>If a breach affects your personal information, the school will notify you and the National Privacy Commission within seventy-two (72) hours of knowing about it, as the law requires, and tell you what we are doing about it.</p>

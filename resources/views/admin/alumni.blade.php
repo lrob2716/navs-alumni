@@ -17,7 +17,7 @@
   </div>
   @php $q = array_filter($filters); @endphp
   <div class="alm-header-actions">
-    <a class="alm-btn-print" href="{{ route('alumni.report', $q) }}" target="_blank" data-turbo="false" title="Printable directory of the graduates shown (PDF)">
+    <a class="alm-btn-print" href="{{ route('alumni.report', $q) }}" target="_blank" rel="noopener noreferrer" data-turbo="false" title="Printable directory of the graduates shown (PDF)">
       <i class="fa fa-print"></i> Print directory
     </a>
     <details class="alm-export">
@@ -181,18 +181,18 @@
           <td>
             <div class="alm-actions">
               <button class="alm-btn alm-btn-view"
-                onclick="openViewModal({{ $a['id'] }},'{{ addslashes($a['name']) }}','{{ $a['strand'] }}','{{ $a['year'] }}','{{ $a['email'] }}','{{ $a['photo_url'] ?? '' }}')"
+                onclick="openViewModal({{ $a['id'] }},@js($a['name']),@js($a['strand']),@js((string) $a['year']),@js($a['email']),@js($a['photo_url'] ?? ''))"
                 title="View">
                 <i class="fa fa-eye"></i> View
               </button>
               <button class="alm-btn alm-btn-edit"
-                onclick="openEditModal({{ $a['id'] }},'{{ addslashes($a['name']) }}','{{ $a['strand'] }}','{{ $a['year'] }}','{{ $a['email'] }}','{{ $a['photo_url'] ?? '' }}')"
+                onclick="openEditModal({{ $a['id'] }},@js($a['name']),@js($a['strand']),@js((string) $a['year']),@js($a['email']),@js($a['photo_url'] ?? ''))"
                 title="Edit">
                 <i class="fa fa-pen-to-square"></i> Edit
               </button>
               @if(in_array($a['account_status'], ['active', 'inactive'], true))
               <form method="POST" action="{{ route('alumni.account.toggle', $a['id']) }}" style="display:inline"
-                onsubmit="return confirm('{{ $a['account_status'] === 'active' ? 'Deactivate ' . addslashes($a['name']) . '? They will not be able to sign in until you reactivate the account.' : 'Reactivate ' . addslashes($a['name']) . '? They can sign in again.' }}')">
+                onsubmit="return confirm(@js($a['account_status'] === 'active' ? 'Deactivate ' . $a['name'] . '? They will not be able to sign in until you reactivate the account.' : 'Reactivate ' . $a['name'] . '? They can sign in again.'))">
                 @csrf @method('PATCH')
                 <button type="submit" class="alm-btn alm-btn-view" title="{{ $a['account_status'] === 'active' ? 'Stop this account from signing in' : 'Let this account sign in again' }}">
                   <i class="fa {{ $a['account_status'] === 'active' ? 'fa-user-slash' : 'fa-user-check' }}"></i> {{ $a['account_status'] === 'active' ? 'Deactivate' : 'Reactivate' }}
@@ -201,7 +201,7 @@
               @endif
               @if($a['has_account'])
               <form method="POST" action="{{ route('alumni.password.reset', $a['id']) }}" style="display:inline"
-                onsubmit="return confirm('Give {{ addslashes($a['name']) }} a new temporary password? Their current password will stop working.')">
+                onsubmit="return confirm('Give ' + @js($a['name']) + ' a new temporary password? Their current password will stop working.')">
                 @csrf
                 <button type="submit" class="alm-btn alm-btn-view" title="Forgot their password? Make a new temporary one">
                   <i class="fa fa-key"></i> Reset password
@@ -210,7 +210,7 @@
               @endif
               <form method="POST" action="{{ route('alumni.destroy', $a['id']) }}"
                 style="display:inline"
-                onsubmit="return confirm('Delete {{ addslashes($a['name']) }}?')">
+                onsubmit="return confirm('Delete ' + @js($a['name']) + '?')">
                 @csrf @method('DELETE')
                 <button type="submit" class="alm-btn alm-btn-delete" title="Delete">
                   <i class="fa fa-trash"></i> Delete

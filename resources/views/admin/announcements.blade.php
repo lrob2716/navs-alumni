@@ -100,7 +100,7 @@
             <td>
               <div class="ann-actions">
                 <button class="ann-btn ann-btn-edit"
-                  onclick="openEditModal({{ $a['id'] }},'{{ addslashes($a['title']) }}','{{ $a['category'] }}','{{ $a['status'] }}',`{{ addslashes($a['content'] ?? '') }}`)">
+                  onclick="openEditModal({{ $a['id'] }},@js($a['title']),@js($a['category']),@js($a['status']),@js($a['content'] ?? ''))">
                   <i class="fa fa-pen-to-square"></i> Edit
                 </button>
                 <form method="POST" action="{{ route('announcements.destroy', $a['id']) }}"

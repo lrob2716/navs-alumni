@@ -52,6 +52,19 @@ class SecurityHeaders
             }
         }
 
+        // Signed-in pages hold personal data: never store them in the browser
+        // or a shared cache (Back button after logout shows nothing private).
+        if ($request->user() || $request->is('two-factor-challenge')) {
+            $response->headers->set('Cache-Control', 'no-store, private, max-age=0');
+            $response->headers->set('Pragma', 'no-cache');
+        }
+
+        // Don't advertise the PHP version.
+        $response->headers->remove('X-Powered-By');
+        if (function_exists('header_remove') && !headers_sent()) {
+            header_remove('X-Powered-By');
+        }
+
         return $response;
     }
 }

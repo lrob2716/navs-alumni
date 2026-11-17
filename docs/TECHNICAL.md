@@ -194,7 +194,7 @@ Each message is tagged: `sender_role` = who's side (`alumnus`/`admin`), `sender_
 
 ## 8. Security design
 
-- **Authentication:** passwords 12–128 characters (breached ones refused in production), stored with bcrypt; login lock after 5 failed tries (60 s); registration throttled; sessions regenerated on login; case-insensitive emails stored lowercase.
+- **Authentication:** optional TOTP two-step sign-in for staff; sign-ins, failures and lockouts logged with an admin alert; per-address limit against password spraying; register does not reveal existing emails; password changes end other sessions; passwords 12–128 characters (breached ones refused in production), stored with bcrypt; login lock after 5 failed tries (60 s); registration throttled; sessions regenerated on login; case-insensitive emails stored lowercase.
 - **Authorization:** see §3. Every record access checks ownership (yearbook visibility, chat attachment owner).
 - **Files:** yearbook PDFs and chat attachments on the private disk, served only through controllers; `yearbooks:secure` moves legacy public files. Uploads validated by type and size; photos re-encoded and resized (`YearbookPhotos::optimise`).
 - **Headers:** `SecurityHeaders` middleware: CSP (self + cdnjs/jsDelivr for PDF.js), `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS on HTTPS.

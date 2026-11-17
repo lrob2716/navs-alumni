@@ -13,9 +13,24 @@ class SettingsController extends Controller
     {
         // Editors open on their own account settings.
         $startTab = Auth::user()->isAdmin() ? 'general' : 'assistant';
+        if (in_array(request('tab'), ['general', 'assistant', 'security', 'twofactor', 'sections'], true)
+            && !(request('tab') === 'general' && !Auth::user()->isAdmin())) {
+            $startTab = request('tab');
+        }
+
+        // Two-step sign-in setup: QR code for the authenticator app (secret not yet confirmed).
+        $twoFactorQr = null;
+        $u = Auth::user();
+        if ($u->two_factor_secret && !$u->two_factor_confirmed_at) {
+            $renderer = new \BaconQrCode\Renderer\ImageRenderer(
+                new \BaconQrCode\Renderer\RendererStyle\RendererStyle(200, 1),
+                new \BaconQrCode\Renderer\Image\SvgImageBackEnd()
+            );
+            $twoFactorQr = (new \BaconQrCode\Writer($renderer))->writeString(\App\Support\Totp::uri($u->two_factor_secret, $u->email));
+        }
         $settings  = Setting::allAsArray();
         $aiVisible = Setting::aiAssistantVisible(Auth::id());
-        return view('admin.settings', compact('settings', 'aiVisible', 'startTab'));
+        return view('admin.settings', compact('settings', 'aiVisible', 'startTab', 'twoFactorQr'));
     }
 
     public function update(Request $request)
@@ -69,6 +84,8 @@ class SettingsController extends Controller
 
         if ($changePassword) {
             Auth::user()->update(['password' => Hash::make($request->new_password)]);
+            Auth::user()->signOutOtherSessions($request->session()->getId());
+            \App\Models\AuditLog::record('account.password_changed', Auth::user()->name . ' changed their password', Auth::user());
         }
 
         \App\Models\AuditLog::record('settings.updated', ($isAdmin ? 'Saved the school contact settings' : 'Updated own account settings') . ($changePassword ? ' and changed own password' : ''));

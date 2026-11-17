@@ -202,11 +202,14 @@ function appendMsg(msg, animate = true) {
               : '<i class="fa fa-user-tie"></i>';
   const avatarClass = isMine ? 'al-chat-avatar-me' : 'al-chat-avatar-admin';
 
-  const attachmentHtml = msg.attachment_url
-    ? `<a href="${msg.attachment_url}" target="_blank" rel="noopener" class="al-chat-attachment">
-         <img src="${msg.attachment_url}" alt="${escHtml(msg.attachment_name || 'Attachment')}" loading="lazy"/>
-       </a>`
-    : '';
+  const attachmentHtml = !msg.attachment_url ? ''
+    : msg.attachment_is_image === false
+      ? `<a href="${msg.attachment_url}" class="al-chat-bubble al-chat-yb" download>
+           <i class="fa fa-file-arrow-down"></i><span>${escHtml(msg.attachment_name || 'Attachment')}<small>Tap to download</small></span>
+         </a>`
+      : `<a href="${msg.attachment_url}" target="_blank" rel="noopener noreferrer" class="al-chat-attachment">
+           <img src="${msg.attachment_url}" alt="${escHtml(msg.attachment_name || 'Attachment')}" loading="lazy"/>
+         </a>`;
   let bodyHtml = msg.body ? `<div class="al-chat-bubble">${escHtml(msg.body)}</div>` : '';
   if (msg.yearbook_url) {
     bodyHtml = `<a class="al-chat-bubble al-chat-yb" href="${msg.yearbook_url}">

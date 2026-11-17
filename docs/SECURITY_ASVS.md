@@ -9,7 +9,9 @@ Review of the application against the OWASP Application Security Verification St
 | | Password strength shown; paste allowed (2.1.8, 2.1.11) | Met | Strength meter on register; no paste blocking |
 | | Brute-force protection (2.2.1) | Met | 5 failures → 60 s lock per email+IP; registration throttled |
 | | Credentials never shown in plain text, stored with bcrypt (2.4) | Met | `hashed` cast, `BCRYPT_ROUNDS=12` |
-| | Secure recovery without hints/questions (2.5) | Met | Admin issues a random temporary password, shown once, logged |
+| | Secure recovery without hints/questions (2.5) | Met | Admin issues a random temporary password, shown once, logged; identity check required (Admin guide) |
+| | Multi-factor authentication available (2.8, Level 2) | **Met** | TOTP two-step sign-in for staff (`TwoFactorController`, RFC 6238, replay protection, rate-limited, recovery codes, encrypted secrets) |
+| | Other sessions ended on password change (3.3.3) | **Met** | `User::signOutOtherSessions()` |
 | | Generic sign-in errors | Met | "Invalid email or password"; status messages only after a correct password |
 | V3 Session management | New session id on sign-in, invalidated on sign-out (3.2, 3.3) | Met | `session()->regenerate()` / `invalidate()` |
 | | Cookies `Secure`, `HttpOnly`, `SameSite` (3.4) | Met in production | `SESSION_SECURE_COOKIE=true`, Laravel HttpOnly default, `SameSite=lax` |
@@ -25,10 +27,11 @@ Review of the application against the OWASP Application Security Verification St
 | | No dangerous deserialisation / eval | Met | None used |
 | V7 Errors & logging | No stack traces to users (7.4) | Met in production | `APP_DEBUG=false`, custom error pages |
 | | Security events logged without secrets (7.1) | Met | Activity Log; passwords never logged |
-| V8 Data protection | Sensitive data not cached by browsers; minimal data to third parties | Met | Private file responses `Cache-Control: private`; minimal AI prompts (`DATA_GOVERNANCE.md §4`) |
+| V8 Data protection | Sensitive data not cached by browsers; minimal data to third parties | Met | `Cache-Control: no-store` on every signed-in page and private file; minimal AI prompts (`DATA_GOVERNANCE.md §4`); photo EXIF/GPS removed on upload |
 | V9 Communications | TLS for all traffic, HSTS (9.1) | **At deployment** | HTTPS host, `URL::forceScheme('https')`, HSTS header on HTTPS |
 | V10 Malicious code | No backdoors; dependencies from trusted sources | Met | Composer/npm lock files; `composer audit` clean |
-| V12 Files | Upload size/type limits, stored outside web root, served with `nosniff` (12.1–12.5) | Met | Validation rules; private disk for PDFs and chat files; `X-Content-Type-Options` |
+| V12 Files | Upload size/type limits, stored outside web root, served with `nosniff` (12.1–12.5) | Met | Validation rules incl. 8000-px dimension limit; private disk for PDFs and chat files; non-images download instead of opening; `X-Content-Type-Options`; zip-bomb check on spreadsheet imports |
+| V7 Logging | Authentication events logged (7.2) | **Met** | Sign-ins, failures, lockouts, two-step failures, password changes in the Activity Log; admin alert on bursts |
 | V13 API | JSON endpoints authenticated, CSRF-protected, rate-limited | Met | Same session auth; `throttle:ai` |
 | V14 Configuration | Security headers (CSP, X-Frame-Options, Referrer-Policy) (14.4) | Met | `SecurityHeaders` middleware (test) |
 | | Debug off, components up to date (14.1, 14.2) | Met | `.env` production values; dependency updates Nov 2026 |

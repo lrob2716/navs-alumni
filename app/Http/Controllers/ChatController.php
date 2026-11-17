@@ -79,10 +79,14 @@ class ChatController extends Controller
         if ($request->hasFile('attachment')) {
             $request->validate([
                 'body'       => 'nullable|string|max:5000',
-                'attachment' => 'file|max:20480',
+                // Photos and common documents only; no HTML, SVG or scripts.
+                'attachment' => 'file|mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx|max:20480',
             ]);
             $file = $request->file('attachment');
             $path = $file->store('chat_attachments', 'local');   // private: served by attachment()
+            if (str_starts_with((string) $file->getMimeType(), 'image/')) {
+                \App\Support\YearbookPhotos::optimise(\Illuminate\Support\Facades\Storage::disk('local')->path($path));
+            }
 
             $msg = Message::create([
                 'conversation_id' => $conversation->id,
@@ -282,6 +286,7 @@ class ChatController extends Controller
             'sender_name'     => $name,
             'attachment_url'  => $m->attachment_path ? route('chat.attachment', $m->id) : null,
             'attachment_name' => $m->attachment_name,
+            'attachment_is_image' => $m->attachment_path ? (bool) preg_match('/\.(jpe?g|png|webp)$/i', $m->attachment_path) : false,
             'yearbook_url'    => $yearbookUrl,
             'time'            => $m->created_at->format('h:i A'),
         ];
@@ -293,17 +298,23 @@ class ChatController extends Controller
      */
     public function attachment($id)
     {
-        $m    = Message::with('conversation')->findOrFail($id);
-        $user = Auth::user();
-        $mine = $user->alumni && $m->conversation && $m->conversation->alumni_id === $user->alumni->id;
-        abort_unless($m->attachment_path && ($user->isAdmin() || $mine), 403);
+        $m = Message::with('conversation')->findOrFail($id);
+        abort_unless(\Illuminate\Support\Facades\Gate::allows('open-attachment', $m), 403);
 
         foreach (['local', 'public'] as $disk) {
-            if (\Illuminate\Support\Facades\Storage::disk($disk)->exists($m->attachment_path)) {
-                return response()->file(\Illuminate\Support\Facades\Storage::disk($disk)->path($m->attachment_path), [
-                    'Content-Disposition' => 'inline; filename="' . str_replace('"', '', $m->attachment_name ?: 'attachment') . '"',
+            $store = \Illuminate\Support\Facades\Storage::disk($disk);
+            if ($store->exists($m->attachment_path)) {
+                $mime  = (string) $store->mimeType($m->attachment_path);
+                $image = in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true);
+                $name  = preg_replace('/[^\w.\- ]+/u', '_', $m->attachment_name ?: 'attachment');
+                // Only real images are shown in the browser; anything else downloads,
+                // so an uploaded file can never run as a page on this site.
+                return response()->file($store->path($m->attachment_path), [
+                    'Content-Type'           => $image ? $mime : 'application/octet-stream',
+                    'Content-Disposition'    => ($image ? 'inline' : 'attachment') . '; filename="' . $name . '"',
                     'X-Content-Type-Options' => 'nosniff',
-                    'Cache-Control' => 'private, max-age=3600',
+                    'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+                    'Cache-Control'          => 'private, no-store',
                 ]);
             }
         }
@@ -380,11 +391,12 @@ class ChatController extends Controller
         if ($request->hasFile('attachment')) {
             $request->validate([
                 'body'       => 'nullable|string|max:5000',
-                'attachment' => 'file|image|max:10240',
+                'attachment' => 'file|image|mimes:jpg,jpeg,png,webp|max:10240|dimensions:max_width=8000,max_height=8000',
             ]);
 
             $file    = $request->file('attachment');
             $path    = $file->store('chat_attachments', 'local');   // private: served by attachment()
+            \App\Support\YearbookPhotos::optimise(\Illuminate\Support\Facades\Storage::disk('local')->path($path));   // drops GPS/EXIF
             $caption = (string) $request->input('body', '');
 
             $userMessage = Message::create([

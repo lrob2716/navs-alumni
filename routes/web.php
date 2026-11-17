@@ -17,7 +17,7 @@ use App\Http\Controllers\SectionController;
 use App\Http\Controllers\Alumnus\AlumnusDashboardController;
 use App\Http\Controllers\ChatController;
 
-Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home')->middleware('throttle:public');
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms',   'legal.terms')->name('terms');
 
@@ -26,6 +26,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/login',    [AuthController::class, 'login']);   // locks itself after repeated failures
     Route::get ('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])    ->middleware('throttle:10,1');
+    Route::get ('/two-factor-challenge', [\App\Http\Controllers\TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
+    Route::post('/two-factor-challenge', [\App\Http\Controllers\TwoFactorController::class, 'verify'])->name('two-factor.verify')->middleware('throttle:20,1');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
@@ -35,7 +37,7 @@ Route::get('/chat-attachment/{id}', [ChatController::class, 'attachment'])->midd
 
 // Staff portal: administrators and yearbook editors. Publishing actions also
 // check User::canPublish() inside the controllers.
-Route::middleware(['auth', 'role:admin,editor'])->group(function () {
+Route::middleware(['auth', 'role:admin,editor', 'throttle:actions'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -76,7 +78,7 @@ Route::middleware(['auth', 'role:admin,editor'])->group(function () {
 
     // Every picture in the builder goes through these four endpoints
     Route::get ('/yearbook/photos',       [YearbookPhotoController::class, 'index'])  ->name('yearbook.photo.list');
-    Route::post('/yearbook/photo',        [YearbookPhotoController::class, 'upload']) ->name('yearbook.photo.upload');
+    Route::post('/yearbook/photo',        [YearbookPhotoController::class, 'upload']) ->name('yearbook.photo.upload')->middleware('throttle:uploads');
     Route::post('/yearbook/photo/delete', [YearbookPhotoController::class, 'destroy'])->name('yearbook.photo.delete');
     Route::post('/yearbook/photo/swap',   [YearbookPhotoController::class, 'swap'])   ->name('yearbook.photo.swap');
 
@@ -104,6 +106,11 @@ Route::middleware(['auth', 'role:admin,editor'])->group(function () {
     Route::get   ('/sections',      [SectionController::class, 'index'])  ->name('sections.index');
     Route::post  ('/sections',      [SectionController::class, 'store'])  ->name('sections.store');
     Route::delete('/sections/{id}', [SectionController::class, 'destroy'])->name('sections.destroy');
+
+    Route::post  ('/two-factor/enable',  [\App\Http\Controllers\TwoFactorController::class, 'enable'])         ->name('two-factor.enable');
+    Route::post  ('/two-factor/confirm', [\App\Http\Controllers\TwoFactorController::class, 'confirm'])        ->name('two-factor.confirm')->middleware('throttle:10,1');
+    Route::post  ('/two-factor/codes',   [\App\Http\Controllers\TwoFactorController::class, 'regenerateCodes'])->name('two-factor.codes');
+    Route::delete('/two-factor',         [\App\Http\Controllers\TwoFactorController::class, 'disable'])        ->name('two-factor.disable');
 
     Route::get  ('/chat/assistant',   [ChatController::class, 'adminAssistant'])   ->name('admin.chat.assistant');
     Route::patch('/admin/ai-visibility', [ChatController::class, 'adminAiVisibility'])->name('admin.ai.visibility');
@@ -134,7 +141,7 @@ Route::middleware(['auth', 'role:admin,editor'])->group(function () {
         Route::get ('/alumni/report',          [AlumniController::class, 'report'])        ->name('alumni.report');
         Route::get ('/alumni/import',          [AlumniController::class, 'importForm'])    ->name('alumni.import');
         Route::get ('/alumni/import/template', [AlumniController::class, 'importTemplate'])->name('alumni.import.template');
-        Route::post('/alumni/import/preview',  [AlumniController::class, 'importPreview']) ->name('alumni.import.preview');
+        Route::post('/alumni/import/preview',  [AlumniController::class, 'importPreview']) ->name('alumni.import.preview')->middleware('throttle:uploads');
         Route::post('/alumni/import/confirm',  [AlumniController::class, 'importConfirm']) ->name('alumni.import.confirm');
         Route::patch('/alumni/{id}/account',   [AlumniController::class, 'toggleAccount']) ->name('alumni.account.toggle')->whereNumber('id');
 
@@ -143,17 +150,18 @@ Route::middleware(['auth', 'role:admin,editor'])->group(function () {
         Route::put   ('/staff/{id}',               [\App\Http\Controllers\StaffController::class, 'update'])       ->name('staff.update')->whereNumber('id');
         Route::patch ('/staff/{id}/toggle',        [\App\Http\Controllers\StaffController::class, 'toggle'])       ->name('staff.toggle')->whereNumber('id');
         Route::post  ('/staff/{id}/reset-password', [\App\Http\Controllers\StaffController::class, 'resetPassword'])->name('staff.password')->whereNumber('id');
+        Route::post  ('/staff/{id}/reset-two-factor', [\App\Http\Controllers\TwoFactorController::class, 'resetFor'])->name('staff.two-factor.reset')->whereNumber('id');
     });
 });
 
-Route::middleware(['auth', 'role:alumnus'])->prefix('alumnus')->name('alumnus.')->group(function () {
+Route::middleware(['auth', 'role:alumnus', 'throttle:actions'])->prefix('alumnus')->name('alumnus.')->group(function () {
     Route::get('/dashboard',     [AlumnusDashboardController::class, 'dashboard'])    ->name('dashboard');
     Route::get('/announcements', [AlumnusDashboardController::class, 'announcements'])->name('announcements');
     Route::get('/yearbooks',     [AlumnusDashboardController::class, 'yearbooks'])    ->name('yearbooks');
     Route::get('/profile',       [AlumnusDashboardController::class, 'profile'])      ->name('profile');
     Route::get('/settings',      [AlumnusDashboardController::class, 'settings'])     ->name('settings');
 
-    Route::put('/profile',                [AlumnusDashboardController::class, 'updateProfile'])   ->name('profile.update');
+    Route::put('/profile',                [AlumnusDashboardController::class, 'updateProfile'])   ->name('profile.update')->middleware('throttle:uploads');
     Route::get('/sections',               [SectionController::class, 'forStrand'])               ->name('sections.list');
     Route::put('/password',               [AlumnusDashboardController::class, 'updatePassword'])  ->name('password.update');
     Route::get('/yearbook/{id}/download', [AlumnusDashboardController::class, 'downloadYearbook'])->name('yearbook.download');

@@ -76,7 +76,7 @@
           </button>
           <div class="strand-dropdown" id="menu-{{ $s['id'] }}">
             <button class="strand-dd-item"
-              onclick="openEditModal({{ $s['id'] }},'{{ $s['code'] }}','{{ addslashes($s['name']) }}','{{ $s['graduates'] }}','{{ $s['icon'] }}')">
+              onclick="openEditModal({{ $s['id'] }},@js($s['code']),@js($s['name']),@js((string) $s['graduates']),@js($s['icon']))">
               <i class="fa fa-pen-to-square"></i> Edit
             </button>
             <form method="POST" action="{{ route('strands.destroy', $s['id']) }}"
@@ -100,7 +100,7 @@
       </div>
       <button class="strand-view-btn"
         data-code="{{ $s['code'] }}"
-        data-name="{{ addslashes($s['name']) }}"
+        data-name="{{ $s['name'] }}"
         data-graduates="{{ $s['graduates'] }}"
         data-color="{{ $s['color'] }}"
         data-icon="{{ $s['icon'] }}"

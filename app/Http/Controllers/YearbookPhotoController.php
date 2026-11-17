@@ -19,7 +19,7 @@ use App\Support\YearbookPhotos;
 class YearbookPhotoController extends Controller
 {
     private const YEAR_RULE  = 'required|digits:4|integer|min:1990|max:2099';
-    private const PHOTO_RULE = 'required|image|mimes:jpg,jpeg,png,webp|max:8192';
+    private const PHOTO_RULE = 'required|image|mimes:jpg,jpeg,png,webp|max:8192|dimensions:max_width=8000,max_height=8000';
 
     // Numbered galleries: type => file prefix.
     private const GALLERIES = ['words_heart' => 'words-heart', 'places' => 'places'];

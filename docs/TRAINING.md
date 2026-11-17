@@ -18,6 +18,14 @@ Materials for training the people who will run and use the portal. The sessions 
 | 1:40 | Backups | Run `backup:run` and `backup:verify` with the developer; walk through the restore procedure |
 | 1:55 | Questions; sign attendance | |
 
+### Security awareness (15 minutes, in sessions 1 and 2)
+- Never share your password or two-step codes; the school will never ask for them by message or email.
+- The portal does not send emails. A message "from NAVS Alumni" asking you to sign in through a link is phishing: report it.
+- Turn on two-step sign-in now (exercise); store the recovery codes in a safe place.
+- Lock your screen when you leave; sign out on shared computers.
+- Verify identity before any password reset (Admin guide §6).
+- Report anything odd (unknown staff account, unexpected publish, bell alert about sign-ins) to the system administrator the same day.
+
 ## Session 2 — Yearbook editors (2–3 hours)
 **Who:** yearbook adviser and staff.
 

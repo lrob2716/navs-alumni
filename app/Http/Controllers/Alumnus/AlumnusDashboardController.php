@@ -179,7 +179,7 @@ class AlumnusDashboardController extends Controller
             'employment_status' => 'nullable|in:Employed,Self-employed,Unemployed,Student,Others',
             'company'           => 'nullable|string|max:255',
             'position'          => 'nullable|string|max:255',
-            'photo'             => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'photo'             => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096|dimensions:max_width=8000,max_height=8000',
             'remove_photo'      => 'nullable|in:0,1',
             'show_photo_to_batch' => 'nullable|in:0,1',
         ]);
@@ -240,8 +240,10 @@ class AlumnusDashboardController extends Controller
         }
 
         $user->update(['password' => Hash::make($request->new_password)]);
+        $user->signOutOtherSessions($request->session()->getId());
+        \App\Models\AuditLog::record('account.password_changed', "{$user->name} changed their password", $user);
 
-        return back()->with('success', 'Password updated successfully.');
+        return back()->with('success', 'Password updated. You were signed out everywhere else.');
     }
 
     /** A yearbook of the alumnus's own batch (and strand, for a strand edition), or a 403/404. */
@@ -249,7 +251,8 @@ class AlumnusDashboardController extends Controller
     {
         $yearbook = Yearbook::findOrFail($id);
 
-        abort_unless($yearbook->isVisibleTo($this->ensureAlumni()), 403, 'You can only open the yearbook of your own batch and strand.');
+        $this->ensureAlumni();
+        abort_unless(\Illuminate\Support\Facades\Gate::allows('open-yearbook', $yearbook), 403, 'You can only open the yearbook of your own batch and strand.');
         abort_unless($yearbook->fileExists(), 404, 'This yearbook file is no longer available.');
 
         return $yearbook;
@@ -310,6 +313,6 @@ class AlumnusDashboardController extends Controller
             $json[$year] = ['year' => $year, 'strands' => $strands];
         }
 
-        return json_encode($json);
+        return json_encode($json, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     }
 }

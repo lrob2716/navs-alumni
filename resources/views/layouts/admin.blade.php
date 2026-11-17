@@ -181,14 +181,25 @@
                   event.stopPropagation();
                 })()">
           <i class="fa fa-bell"></i>
-          @if($isAdmin && ($pendingCount ?? 0) > 0)
-            <span class="notif-dot">{{ $pendingCount }}</span>
+          @if($isAdmin && (($pendingCount ?? 0) > 0 || !empty($securityAlert)))
+            <span class="notif-dot">{{ ($pendingCount ?? 0) + (!empty($securityAlert) ? 1 : 0) }}</span>
           @endif
         </button>
         <div class="topbar-dropdown notif-dropdown" id="notifDropdown">
           <div class="notif-drop-hd">
             <i class="fa fa-bell"></i> Notifications
           </div>
+          @if($isAdmin && !empty($securityAlert))
+            <a href="{{ route('activity.index', ['group' => 'auth']) }}" class="notif-drop-item">
+              <span class="notif-drop-icon" style="background:rgba(155,28,28,.12);color:#9b1c1c;">
+                <i class="fa fa-shield-halved"></i>
+              </span>
+              <div>
+                <div class="notif-drop-title">Unusual sign-in activity</div>
+                <div class="notif-drop-sub">{{ $securityAlert['failed'] }} failed sign-ins and {{ $securityAlert['locks'] }} lockout(s) in the last hour. Review the sign-in log.</div>
+              </div>
+            </a>
+          @endif
           @if($isAdmin && ($pendingCount ?? 0) > 0)
             <a href="{{ route('pending.index') }}" class="notif-drop-item">
               <span class="notif-drop-icon" style="background:rgba(200,150,12,.12);color:#c8960c;">
@@ -199,7 +210,7 @@
                 <div class="notif-drop-sub">New accounts and yearbook requests to review</div>
               </div>
             </a>
-          @else
+          @elseif(!$isAdmin || empty($securityAlert))
             <div class="notif-drop-empty">
               <i class="fa fa-bell-slash"></i>
               <p>No new notifications</p>

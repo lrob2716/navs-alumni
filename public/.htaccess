@@ -47,3 +47,11 @@
 <FilesMatch "^\.">
     Require all denied
 </FilesMatch>
+
+
+# ── Don't reveal the PHP version; static files are not MIME-sniffed ──
+<IfModule mod_headers.c>
+    Header unset X-Powered-By
+    Header always unset X-Powered-By
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>
