@@ -36,8 +36,9 @@ Copy `.env.example` to `.env` and adjust. `.env` holds secrets and is **never co
 |---|---|---|
 | `SESSION_DRIVER` | `database` | `database` |
 | `SESSION_LIFETIME` | `120` | `120` (minutes of inactivity) |
-| `SESSION_ENCRYPT` | `false` | `true` |
-| `SESSION_SECURE_COOKIE` | `false` | `true` (cookie only over HTTPS) |
+| `SESSION_ENCRYPT` | unset (off) | unset: **on** automatically in production |
+| `SESSION_SECURE_COOKIE` | unset (off) | unset: **on** automatically in production (cookie only over HTTPS) |
+| `FORCE_HTTPS` | — | `true` (default): plain HTTP is redirected to the HTTPS `APP_URL`. Set `false` only if the host already redirects |
 | `SESSION_SAME_SITE` | `lax` | `lax` |
 | `BCRYPT_ROUNDS` | `12` | `12` |
 | `CHECK_BREACHED_PASSWORDS` | `false` | `true` (refuse passwords found in data breaches; sends only a 5-character hash prefix to Have I Been Pwned) |
@@ -67,6 +68,10 @@ Each person may send 20 AI messages per minute (`throttle:ai`). Only the alumnus
 | Key | Default | Notes |
 |---|---|---|
 | `BACKUP_KEEP_DAYS` | `30` | Backups older than this are deleted after each new backup |
+| `BACKUP_OFFSITE_DISK` | empty | `offsite-s3` or `offsite-folder`: copy every backup off the server ([OPERATIONS.md §2.3](OPERATIONS.md)) |
+| `BACKUP_OFFSITE_KEEP_DAYS` | `90` | Off-site copies older than this are deleted |
+| `BACKUP_OFFSITE_PATH` | empty | `offsite-folder`: mounted network drive / NAS path |
+| `BACKUP_S3_KEY`, `BACKUP_S3_SECRET`, `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT` | empty | `offsite-s3`: S3, Backblaze B2 or Wasabi bucket (write-only key recommended) |
 | `BACKUP_PASSWORD` | empty | When set, backup zips are AES-256 encrypted. Store the password in the school's password manager; without it a backup cannot be restored |
 | `DATA_RETENTION_YEARS` | `5` | Chat messages and log entries older than this are deleted weekly |
 | `MASK_PROTECTED_DATABASES` | `navs_alumni` | `data:mask` refuses to run on these database names (comma-separated). Add the production database name on every server |

@@ -52,6 +52,8 @@ Everything in `.env` is explained in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
 | `php artisan sessions:revoke --all` | Sign everyone out immediately (incident response); `--user=email` for one person |
 | `php artisan security:scan-secrets` | Look for API keys and passwords in the code and the whole Git history |
 | `php artisan security:check-public` | Find unexpected scripts, backups or secrets under `public/` (web shells) |
+| `php artisan security:file-integrity --record` | Fingerprint the code after deploying; without `--record` (daily) it reports changed, added or removed files |
+| `php artisan deploy:check --http` | Production readiness report on the live server (settings, database, backups, accounts, HTTPS, hidden files) |
 | `composer security` | All of the above checks plus `composer audit` |
 | `composer audit` | Check PHP dependencies for known vulnerabilities |
 

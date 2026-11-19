@@ -82,7 +82,14 @@ return [
     */
     'backup_keep_days'   => (int) env('BACKUP_KEEP_DAYS', 30),
     'backup_password'    => env('BACKUP_PASSWORD', ''),
+    // Off-site copy: name of a disk in config/filesystems.php (e.g. "offsite"
+    // for S3/Backblaze/Wasabi, or "sftp"). Empty = keep backups on this server only.
+    'backup_offsite_disk' => env('BACKUP_OFFSITE_DISK', ''),
+    'backup_offsite_keep_days' => (int) env('BACKUP_OFFSITE_KEEP_DAYS', 90),
     'retention_years'    => (int) env('DATA_RETENTION_YEARS', 5),
+
+    // Production: send plain-HTTP requests to HTTPS (App\Http\Middleware\ForceHttps).
+    'force_https' => (bool) env('FORCE_HTTPS', true),
 
     // Refuse passwords found in known data breaches (OWASP ASVS 2.1.7). Only the
     // first 5 characters of the password's SHA-1 hash are sent to the

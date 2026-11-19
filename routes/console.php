@@ -17,3 +17,8 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('backup:run')->dailyAt('01:30')->withoutOverlapping()->onOneServer()
     ->after(fn() => Artisan::call('backup:verify'));
 Schedule::command('privacy:prune')->weeklyOn(0, '02:30');
+// Once fingerprints were recorded at deployment, check the code files every day.
+Schedule::command('security:file-integrity')->dailyAt('03:00')
+    ->when(fn() => is_file(\App\Console\Commands\FileIntegrity::manifestPath()));
+// Web shells or stray backups dropped into public/ (production only: dev copies hold test files).
+Schedule::command('security:check-public')->dailyAt('03:15')->environments(['production']);

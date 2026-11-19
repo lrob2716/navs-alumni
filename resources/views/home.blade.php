@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
   <style>
     @font-face { font-family: 'Inter'; src: url('{{ asset('css/Inter/Inter-VariableFont_opsz,wght.woff2') }}') format('woff2'), url('{{ asset('css/Inter/Inter-VariableFont_opsz,wght.ttf') }}') format('truetype'); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: 'Inter'; src: url('{{ asset('css/Inter/Inter-Latin.woff2') }}') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303, U+2000-206F, U+20AC, U+20B1, U+2122, U+2190-2193, U+2212, U+2215, U+2713, U+FEFF, U+FFFD; }
     @font-face { font-family: 'Cinzel'; src: url('{{ asset('css/Cinzel/Cinzel-VariableFont_wght.woff2') }}') format('woff2'), url('{{ asset('css/Cinzel/Cinzel-VariableFont_wght.ttf') }}') format('truetype'); font-weight: 400 900; font-display: swap; }
 
     :root {
@@ -128,7 +129,7 @@
 <header class="hd">
   <div class="wrap">
     <a href="{{ route('home') }}" class="brand">
-      <img src="{{ asset('images/navslogo.png') }}" alt="NAVS logo">
+      <img src="{{ asset('images/navslogo-web.png') }}" alt="NAVS logo">
       <span>
         <strong>Digital Archive &amp; NAVS Alumni Communication System</strong>
         <small>Preserving Memories · Connecting Alumni · Building the Future</small>

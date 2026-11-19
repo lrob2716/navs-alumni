@@ -13,12 +13,15 @@ A checklist of the security measures and attack tests to consider when building 
 > - [✓] ~~Needed and already done~~
 > - [✗] Not needed for this system
 >
-> **Still open after the November 17, 2026 update** — need the live server, the school's accounts, or outside testers:
-> production settings and server hardening (checklist in `docs/DEPLOYMENT.md §5`), HTTPS/SSL and external header/SSL checks,
-> off-site and encrypted backups, OWASP ZAP and Burp testing on staging (`docs/SECURITY_TESTING.md`), CDN/DDoS protection,
-> MFA and password managers on the team's own accounts, restricting the Gemini key, staff security training, a named breach
-> contact, committing `package-lock.json`, and a professional penetration test. `npm audit` still lists 9 high issues inside
-> the test-only Puppeteer tool, which is never deployed (`npm audit --omit=dev` is clean).
+> **Still open after the November 19, 2026 update** — need the live server, the school's accounts, or outside testers.
+> Most production items are checked in one go on the live server by `php artisan deploy:check --http` (debug off, unique key,
+> HTTPS redirect, secure cookies, log level, database user and password, backup encryption and off-site copy, test accounts,
+> two-step sign-in for admins, dev packages, `/.env` and `/.git` blocked, version headers, error pages): server hardening and
+> firewall (`docs/DEPLOYMENT.md §5`), SSL and external header/SSL checks, choosing the off-site backup target, OWASP ZAP and Burp
+> testing on staging (`docs/SECURITY_TESTING.md`), CDN/DDoS protection, MFA and password managers on the team's own accounts,
+> restricting the Gemini key in Google AI Studio, staff security training, a named breach contact, and a professional
+> penetration test. Built in the November 19 update: HTTPS redirect and secure cookies by default in production, code
+> file-integrity checks after each deployment, daily checks of `public/`, encrypted off-site backup copies, `npm audit` clean.
 
 ---
 
@@ -75,15 +78,15 @@ A checklist of the security measures and attack tests to consider when building 
 - [✓] ~~Every web form includes `@csrf`~~
 - [✓] ~~CSRF protection is not disabled for regular web routes~~
 - [✓] ~~State-changing actions do not use GET requests~~
-- [✓] `SESSION_SECURE_COOKIE=true` in production configuration
+- [✓] ~~`SESSION_SECURE_COOKIE=true` in production configuration~~
 - [✓] ~~Session cookies are HttpOnly~~
 - [✓] ~~Session SameSite is set to `lax` or `strict`~~
 - [✓] ~~Session lifetime is reasonable for the system~~
 
 ## A6. 🌐 HTTPS & Security Headers
 
-- [✓] HTTPS is enforced in production
-- [✓] HTTP redirects to HTTPS
+- [✓] ~~HTTPS is enforced in production~~
+- [✓] ~~HTTP redirects to HTTPS~~
 - [✓] ~~`X-Frame-Options` header is set~~
 - [✓] ~~`X-Content-Type-Options: nosniff` header is set~~
 - [✓] ~~`Referrer-Policy` header is set~~
@@ -131,9 +134,9 @@ A checklist of the security measures and attack tests to consider when building 
 ## A10. 📦 Dependencies
 
 - [✓] ~~`composer audit` reports no high or critical vulnerabilities~~
-- [✓] `npm audit` reports no high or critical vulnerabilities
+- [✓] ~~`npm audit` reports no high or critical vulnerabilities~~
 - [✓] ~~`composer.lock` is committed~~
-- [✓] `package-lock.json` (or equivalent lockfile) is committed
+- [✓] ~~`package-lock.json` (or equivalent lockfile) is committed~~
 - [✓] ~~No unused or abandoned packages are installed~~
 - [✓] ~~Dev/debug packages are excluded from production installs~~
 
@@ -389,7 +392,7 @@ Each item is an attack attempt. The test **passes** when the attack is blocked.
 
 - [✓] ~~Session fixation: a session ID set before login is still valid after login → not possible (regenerated)~~
 - [✓] ~~Session cookie read by JavaScript → not possible (HttpOnly)~~
-- [✓] Session cookie sent over HTTP → not possible (Secure flag)
+- [✓] ~~Session cookie sent over HTTP → not possible (Secure flag)~~
 - [✓] ~~Old session works after password change → invalidated~~
 - [✓] ~~Session stays valid forever → expires after inactivity~~
 - [✗] API token used after logout or revocation → rejected
@@ -515,7 +518,7 @@ Each item is an attack attempt. The test **passes** when the attack is blocked.
 - [✓] Port scan on the server → only required ports open
 - [✓] Database port reached from outside → blocked
 - [✓] SSH password login attempted → disabled
-- [✓] Host header changed to another domain → no poisoned links or redirects
+- [✓] ~~Host header changed to another domain → no poisoned links or redirects~~
 - [✓] Old TLS versions and weak ciphers → disabled (SSL Labs)
 - [✓] Security headers → verified (securityheaders.com)
 
@@ -561,7 +564,7 @@ Each item is an attack attempt. The test **passes** when the attack is blocked.
 ## E18. 📦 Third-Party & Supply-Chain Attacks
 
 - [✓] ~~`composer audit` → no high or critical vulnerabilities~~
-- [✓] `npm audit` → no high or critical vulnerabilities
+- [✓] ~~`npm audit` → no high or critical vulnerabilities~~
 - [✓] ~~Packages checked for typos in names (typosquatting) before installing~~
 - [✓] ~~External scripts loaded from CDNs use Subresource Integrity (SRI) where possible~~
 - [✓] Third-party API keys have only the permissions they need
@@ -577,8 +580,8 @@ Each item is an attack attempt. The test **passes** when the attack is blocked.
 
 ## E20. 🦠 Malware & Ransomware Readiness
 
-- [✓] Server has no unknown files in public folders (web shells)
-- [✓] File integrity checked after deployment (unexpected changed files)
+- [✓] ~~Server has no unknown files in public folders (web shells)~~
+- [✓] ~~File integrity checked after deployment (unexpected changed files)~~
 - [✗] Uploaded files scanned for malware if the system accepts documents from the public
 - [✓] Backup restore tested after simulating total server loss
 - [✓] Offline/off-site backup unreachable from the production server confirmed

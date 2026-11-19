@@ -83,7 +83,59 @@ class BackupRun extends Command
         Log::channel('daily')->info('Backup created', ['file' => basename($zipPath), 'mb' => $size]);
 
         $this->prune($dir);
-        return self::SUCCESS;
+
+        return $this->copyOffsite($zipPath, $password !== '') ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Copy the backup to the off-site disk (BACKUP_OFFSITE_DISK), check the copy
+     * is complete, and remove off-site copies older than BACKUP_OFFSITE_KEEP_DAYS.
+     */
+    private function copyOffsite(string $zipPath, bool $encrypted): bool
+    {
+        $diskName = (string) config('app.backup_offsite_disk', '');
+        if ($diskName === '') {
+            $this->warn('No off-site copy: set BACKUP_OFFSITE_DISK (docs/OPERATIONS.md §2.3).');
+            return true;
+        }
+        if (!$encrypted) {
+            $this->warn('This backup is NOT encrypted. Set BACKUP_PASSWORD before sending backups off the server.');
+        }
+
+        $name = 'navs-backups/' . basename($zipPath);
+        try {
+            if (str_contains((string) config("filesystems.disks.{$diskName}.root"), 'offsite-not-configured')) {
+                throw new \RuntimeException('BACKUP_OFFSITE_PATH is not set, so the copy would stay on this server');
+            }
+            $disk = \Illuminate\Support\Facades\Storage::disk($diskName);
+            $in = fopen($zipPath, 'rb');
+            $disk->writeStream($name, $in);
+            if (is_resource($in)) fclose($in);
+
+            if ($disk->size($name) !== filesize($zipPath)) {
+                throw new \RuntimeException('the off-site copy is incomplete (size differs)');
+            }
+
+            $keepDays = max(1, (int) config('app.backup_offsite_keep_days', 90));
+            foreach ($disk->files('navs-backups') as $old) {
+                if (preg_match('/navs-backup-(\d{4}-\d{2}-\d{2})_/', $old, $m)
+                    && \Illuminate\Support\Carbon::parse($m[1])->lt(now()->subDays($keepDays)->startOfDay())) {
+                    $disk->delete($old);
+                }
+            }
+        } catch (\Throwable $e) {
+            $this->error("Off-site copy to \"{$diskName}\" failed: " . $e->getMessage());
+            if (str_contains($e->getMessage(), 'AwsS3V3')) {
+                $this->line('The S3 driver is not installed. Run: composer require league/flysystem-aws-s3-v3');
+            }
+            Log::channel('daily')->error('Off-site backup copy failed', ['disk' => $diskName, 'error' => $e->getMessage()]);
+            \App\Models\AuditLog::record('system.backup_offsite_failed', "The off-site backup copy to \"{$diskName}\" failed", null, ['error' => mb_substr($e->getMessage(), 0, 200)]);
+            return false;
+        }
+
+        $this->info("Off-site copy saved on \"{$diskName}\" as {$name}.");
+        Log::channel('daily')->info('Off-site backup copy saved', ['disk' => $diskName, 'file' => $name]);
+        return true;
     }
 
     /** Plain SQL dump through the app's own connection (no mysqldump needed). */

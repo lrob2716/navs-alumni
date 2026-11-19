@@ -103,11 +103,15 @@ async function sendChatMessage(body) {
       formData.append('body', body);
       formData.append('attachment', pendingAttachment);
 
-      res = await fetch(ROUTES.chatSend, {
-        method: 'POST',
-        headers: { 'X-CSRF-TOKEN': getCsrf(), 'Accept': 'application/json' },
-        body: formData,
-      });
+      const label = attachName ? attachName.textContent : '';
+      if (chatSend) chatSend.disabled = true;
+      try {
+        res = await postWithProgress(ROUTES.chatSend, formData, { 'X-CSRF-TOKEN': getCsrf(), 'Accept': 'application/json' },
+          pct => { if (attachName) attachName.textContent = pct < 100 ? `Uploading… ${pct}%` : 'Sending…'; });
+      } finally {
+        if (attachName) attachName.textContent = label;
+        if (chatSend) chatSend.disabled = false;
+      }
     } else {
       res = await fetch(ROUTES.chatSend, {
         method: 'POST',
@@ -138,6 +142,21 @@ async function sendChatMessage(body) {
     restoreDraft(body);
     appendChatError('Your message could not be sent. Check your connection and try again.');
   }
+}
+
+// POST with upload progress (fetch cannot report it). Resolves like fetch: { ok, status, json() }.
+function postWithProgress(url, formData, headers, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    Object.entries(headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)); };
+    xhr.onload = () => resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, json: async () => JSON.parse(xhr.responseText || '{}') });
+    xhr.onerror = () => reject(new Error('network'));
+    xhr.timeout = 180000;
+    xhr.ontimeout = () => reject(new Error('timeout'));
+    xhr.send(formData);
+  });
 }
 
 // Put the typed text back after a failed send so nothing has to be retyped.

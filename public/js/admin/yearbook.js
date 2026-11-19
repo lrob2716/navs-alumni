@@ -71,18 +71,25 @@ function toast(message, type = 'info') {
 }
 window.showYbToast = toast;
 
-async function request(url, { method = 'GET', body = null, form = null } = {}) {
+// Building PDFs (whole book, print copy, page preview, events album) can take minutes.
+const SLOW_ROUTES = () => [R.generate, R.print, R.previewPage, R.eventsAlbum].filter(Boolean);
+
+async function request(url, { method = 'GET', body = null, form = null, timeout = null } = {}) {
   const headers = { 'Accept': 'application/json', 'X-CSRF-TOKEN': meta('csrf-token'), 'X-Requested-With': 'XMLHttpRequest' };
   let payload = form;
   if (body) {
     headers['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }
+  const limit = timeout ?? (SLOW_ROUTES().some(r => url.startsWith(r)) ? 300000 : 60000);
 
   let res;
   try {
-    res = await fetch(url, { method, headers, body: payload });
+    res = await fetch(url, { method, headers, body: payload, signal: AbortSignal.timeout(limit) });
   } catch (e) {
+    if (e.name === 'TimeoutError') {
+      throw new Error('The server is taking too long to answer. Check your connection and try again; your saved work is safe.');
+    }
     throw new Error('Could not reach the server. Check your connection and try again.');
   }
 

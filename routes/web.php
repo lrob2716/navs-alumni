@@ -131,6 +131,8 @@ Route::middleware(['auth', 'role:admin,editor', 'throttle:actions'])->group(func
         Route::put   ('/strands/{id}', [StrandController::class, 'update']) ->name('strands.update');
         Route::delete('/strands/{id}', [StrandController::class, 'destroy'])->name('strands.destroy');
         Route::get('/activity', [\App\Http\Controllers\ActivityLogController::class, 'index'])->name('activity.index');
+        // Badge and bell numbers, refreshed in the background (dashboard.js).
+        Route::get('/admin/live-counts', fn() => response()->json(\App\Support\AdminCounts::compute()))->name('admin.live.counts');
         Route::get  ('/chat',             [ChatController::class, 'adminIndex'])       ->name('admin.chat.index');
         Route::get  ('/chat/{id}',        [ChatController::class, 'adminShow'])        ->name('admin.chat.show')->whereNumber('id');
         Route::post ('/chat/{id}/send',   [ChatController::class, 'adminSend'])        ->name('admin.chat.send');

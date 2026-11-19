@@ -3,10 +3,11 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "test:e2e": "node tests/e2e/run.mjs"
+        "test:e2e": "node tests/e2e/run.mjs",
+        "test:e2e:firefox": "node tests/e2e/firefox.mjs"
     },
     "devDependencies": {
         "axe-core": "^4.10.2",
-        "puppeteer-core": "^24.43.1"
+        "puppeteer-core": "^25.16.0"
     }
 }

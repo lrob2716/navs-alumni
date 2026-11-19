@@ -2,7 +2,7 @@
 
   <div class="al-sb-brand">
     <div class="al-sb-logo">
-      <img src="{{ asset('images/navslogo.png') }}" alt="NAVS logo"/>
+      <img src="{{ asset('images/navslogo-web.png') }}" alt="NAVS logo"/>
     </div>
     <div>
       <div class="al-sb-title">Digital Archive &amp; NAVS</div>

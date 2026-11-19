@@ -19,10 +19,12 @@ This file is used together with:
 > - [✓] ~~Needed and already done~~
 > - [✗] Not needed for this system
 >
-> **Still open after the November 16, 2026 update** — these need the hosting account, the school or real users:
+> **Still open after the November 19, 2026 update** — these need the hosting account, the school or real users:
 > a staging copy on the host, UAT sign-off, the training sessions (plans are in `docs/TRAINING.md`), designating the DPO,
-> and the hosting security items (network segmentation, private database network, encryption at rest and in transit,
-> choosing the provider) listed in `docs/DEPLOYMENT.md §4`.
+> and the hosting security items (network segmentation, private database network, encryption at rest of the host's disks,
+> choosing the provider) listed in `docs/DEPLOYMENT.md §4`. Encryption in transit is enforced by the app (HTTPS redirect,
+> HSTS, HTTPS-only cookies) once the host has a certificate. Vulnerability scanning now runs every Monday (GitHub Actions)
+> with Dependabot update proposals.
 
 ---
 

@@ -171,6 +171,18 @@ class ActionsTest extends TestCase
         $this->assertFalse($ed->fresh()->hasTwoFactor());
     }
 
+    public function test_live_badge_counts_for_admins_only(): void
+    {
+        User::create(['name' => 'New', 'email' => 'new@example.test', 'password' => bcrypt('x'), 'role' => 'alumnus', 'status' => 'pending']);
+        $this->getJson(route('admin.live.counts'))->assertOk()->assertJson(['pending' => 1, 'chat' => 0, 'security' => null, 'system' => null]);
+
+        $ed = User::create(['name' => 'Ed', 'email' => 'ed@example.test', 'password' => bcrypt('x'), 'role' => 'editor', 'status' => 'active']);
+        $this->actingAs($ed)->getJson(route('admin.live.counts'))->assertForbidden();
+
+        auth()->logout();
+        $this->get(route('admin.live.counts'))->assertRedirect(route('login'));
+    }
+
     public function test_logout_ends_the_session(): void
     {
         $this->post(route('logout'))->assertRedirect();

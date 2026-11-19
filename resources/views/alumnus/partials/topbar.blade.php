@@ -3,7 +3,7 @@
     <button class="al-hamburger" id="alHamburger" onclick="toggleSidebar()" aria-label="Menu">
       <span></span><span></span><span></span>
     </button>
-    <img src="{{ asset('images/navslogo.png') }}" alt="" class="al-header-logo">
+    <img src="{{ asset('images/navslogo-web.png') }}" alt="" class="al-header-logo">
     <div style="min-width:0;">
       <div class="al-page-title">@yield('page-title', 'Dashboard')</div>
       <div class="al-page-sub">Digital Archive &amp; NAVS Alumni Communication System</div>

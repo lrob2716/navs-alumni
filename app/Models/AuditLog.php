@@ -29,6 +29,7 @@ class AuditLog extends Model
         'request'      => ['label' => 'Yearbook requests', 'icon' => 'fa-inbox'],
         'strand'       => ['label' => 'Strands',       'icon' => 'fa-graduation-cap'],
         'settings'     => ['label' => 'Settings',      'icon' => 'fa-gear'],
+        'system'       => ['label' => 'System & backups', 'icon' => 'fa-server'],
     ];
 
     public function user()

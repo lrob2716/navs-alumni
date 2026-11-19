@@ -21,8 +21,11 @@
 |---|---|---|
 | Every day 01:30 | Backup + verification | Automatic (`backup:run`, `backup:verify`) |
 | Every day | Look at Pending Requests and Messages | Admin |
+| Every day 01:30 | Off-site copy of that backup | Automatic when `BACKUP_OFFSITE_DISK` is set (§2.3) |
+| Every day 03:00 | Code fingerprint check | Automatic (`security:file-integrity`), alert in the bell |
+| Every day 03:15 | Unexpected files in `public/` | Automatic in production (`security:check-public`), alert in the bell |
 | Every week (Sun 02:30) | Retention clean-up | Automatic (`privacy:prune`) |
-| Every week | Copy the newest backup off the server | Admin (§2.3) |
+| Every Monday | Tests and vulnerability scan; Dependabot update proposals | Automatic (GitHub Actions) |
 | Every month | Check logs for errors and slow pages; review the Activity Log | Admin / developer |
 | Every month | `composer audit`; apply security patches | Developer (§4) |
 | Every 3 months | **Restore test** (§2.5) | Developer |
@@ -44,7 +47,14 @@ Backups older than `BACKUP_KEEP_DAYS` (30) are deleted automatically. With `BACK
 `php artisan backup:verify` (newest) or `php artisan backup:verify navs-backup-….zip` re-reads every file and compares checksums, and checks that every table is in the SQL. It runs automatically after the nightly backup; failures are written to the daily log.
 
 ### 2.3 Off-site copy
-A backup on the same server is lost if the server is. Once a week, download the newest zip (Railway: volume browser or `railway run`; shared host: file manager / SFTP) and keep it in the school's Google Drive folder *NAVS Alumni Backups* (restricted to the admin and DPO). Keep the last 8 weekly copies there.
+A backup on the same server is lost if the server is. After every backup, `backup:run` copies the zip to the off-site disk named in `BACKUP_OFFSITE_DISK`, checks the copy is complete, and deletes off-site copies older than `BACKUP_OFFSITE_KEEP_DAYS` (90). A failed copy shows as **System problem** in the administrators' bell and in Activity Log → System & backups.
+
+| Target | Settings |
+|---|---|
+| S3-compatible storage (Backblaze B2, Wasabi, Amazon S3) — recommended | `BACKUP_OFFSITE_DISK=offsite-s3`, `BACKUP_S3_KEY`, `BACKUP_S3_SECRET`, `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT`; once: `composer require league/flysystem-aws-s3-v3`. Use a key that can only write to that bucket, and turn on the bucket's object lock/versioning so the server cannot delete old copies |
+| Network drive / NAS mounted on the server | `BACKUP_OFFSITE_DISK=offsite-folder`, `BACKUP_OFFSITE_PATH=/mnt/nas/navs` |
+
+Always set `BACKUP_PASSWORD` first: backups leaving the server must be encrypted. `php artisan deploy:check` fails until both are set. If the host offers neither, download the newest zip once a week into the school's restricted Google Drive folder *NAVS Alumni Backups* (admin and DPO only) and keep the last 8.
 
 ### 2.4 Restore procedure
 1. `php artisan down`.
@@ -55,7 +65,7 @@ A backup on the same server is lost if the server is. Once a week, download the 
 6. `php artisan up`. Sign in, open a yearbook and a chat to confirm.
 
 ### 2.5 Restore test (every 3 months)
-Restore the newest backup into a **scratch** database (`navs_restore_test`) and compare row counts with the live database for `users`, `alumni`, `yearbooks`, `messages`, `settings`; then drop the scratch database. Last done: **November 15, 2026** — all tables matched (see [TESTING.md](TESTING.md)).
+Restore the newest backup into a **scratch** database (`navs_restore_test`) and compare row counts with the live database for `users`, `alumni`, `yearbooks`, `messages`, `settings`; then drop the scratch database. Last done: **November 19, 2026** on a copy of the data — an encrypted backup (71 files, 31 tables) was copied off-site, decrypted, restored into an empty database: every table matched and every file checksum was correct (see [TESTING.md](TESTING.md)). Repeat it on the live server after go-live.
 
 ### 2.6 Disaster recovery
 | Situation | Action | Target time |
@@ -75,17 +85,21 @@ Restore the newest backup into a **scratch** database (`navs_restore_test`) and 
 | Health check | `GET /up` returns 200 when the app runs. Point a free uptime monitor (e.g. UptimeRobot) at `https://your-domain/up` for e-mail alerts |
 | Sensitive actions | Admin → **Activity Log** |
 | Sign-ins | Activity Log → **Sign-ins** (successful, failed, lockouts, two-step failures). Administrators see a red alert in the bell after 10 failed sign-ins or any lockout within an hour |
+| Code tampering | `security:file-integrity` compares every code file with the fingerprints recorded at deployment; changes show as **System problem** in the bell |
+| Production settings | `php artisan deploy:check` (add `--http` to test the live site from outside): debug off, HTTPS, secure cookies, database user, backups, test accounts, two-step sign-in for admins, hidden files |
 
 ## 4. Updates and security patches
 
 ```bash
 composer audit            # known vulnerabilities in PHP packages
-composer update           # within the version limits in composer.json
+npm audit                 # test tools (never deployed)
+composer update           # within the version limits in composer.json (locked to PHP 8.2 so the server can install it)
 php artisan test && npm run test:e2e
 ```
+Dependabot (`.github/dependabot.yml`) proposes updates as pull requests every week; GitHub Actions runs the tests and audits on each one and every Monday.
 Release as in [DEPLOYMENT.md §6](DEPLOYMENT.md). Patch releases (security fixes) should go out within a week; major upgrades (e.g. Laravel 13) are planned separately.
 
-Status on November 15, 2026: `composer audit` reports **no** vulnerabilities after updating to Laravel 12.72, Guzzle 7.16, DomPDF 3.1.6, Livewire 4.4.8, Symfony 7.4.23. `npm audit --omit=dev` reports none; the remaining npm findings are inside Puppeteer's browser-download helpers (`basic-ftp`, `extract-zip`), used only on a developer's PC for testing and never deployed.
+Status on November 19, 2026: `composer audit` and `npm audit` both report **no** vulnerabilities (Laravel 12.73, Symfony 7.4, Guzzle 7.16, DomPDF 3.1.6; Puppeteer 25.16 for the browser tests). `composer.json` pins the platform to PHP 8.2 (`config.platform.php`), so `composer update` never picks a package the PHP 8.2 server cannot run.
 
 ## 5a. Rotating secrets and ending sessions
 

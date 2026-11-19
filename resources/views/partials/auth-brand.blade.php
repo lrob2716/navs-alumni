@@ -4,7 +4,7 @@
 
   <div class="auth-brand-main">
     <div class="auth-seal">
-      <img src="{{ asset('images/navslogo.png') }}" alt="Seal of Northern Antique Vocational School"/>
+      <img src="{{ asset('images/navslogo-web.png') }}" alt="Seal of Northern Antique Vocational School"/>
     </div>
     <div>
       <p class="auth-school">Northern Antique Vocational School</p>

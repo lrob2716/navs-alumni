@@ -44,6 +44,10 @@ class CheckPublicFolder extends Command
         }
         $this->table(['Problem', 'File'], $found);
         $this->warn('Check these files. Anything you did not put there must be removed and investigated (docs/OPERATIONS.md §5).');
+        // Shows as "System problem" in the administrators' bell (scheduled daily on the server).
+        \App\Models\AuditLog::record('system.files_changed', 'Unexpected files found in the public folder (' . count($found) . ')', null, [
+            'files' => array_slice(array_column($found, 1), 0, 20),
+        ]);
         return self::FAILURE;
     }
 

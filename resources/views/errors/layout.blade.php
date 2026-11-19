@@ -25,7 +25,7 @@
 </head>
 <body>
   <main class="card" role="main">
-    <img class="logo" src="{{ asset('images/navslogo.png') }}" alt="Northern Antique Vocational School seal">
+    <img class="logo" src="{{ asset('images/navslogo-web.png') }}" alt="Northern Antique Vocational School seal">
     <div class="code">ERROR @yield('code')</div>
     <h1>@yield('heading')</h1>
     <p>@yield('message')</p>

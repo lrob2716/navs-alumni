@@ -1,10 +1,14 @@
 name: Tests and security checks
 
-# Runs on every push and pull request. Protect the main branch in GitHub
-# (Settings → Branches) so nothing is merged or deployed while this fails.
+# Runs on every push and pull request, and every Monday so newly published
+# vulnerabilities are found even when nobody is pushing. Protect the main branch
+# in GitHub (Settings → Branches) so nothing is merged or deployed while this fails.
 on:
   push:
   pull_request:
+  schedule:
+    - cron: '0 1 * * 1'     # Mondays 01:00 UTC (09:00 Manila)
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,6 +41,9 @@ jobs:
 
       - name: Known vulnerabilities in PHP packages
         run: composer audit --no-dev
+
+      - name: Known vulnerabilities in npm packages (test tools only)
+        run: npm audit --audit-level=high
 
       - name: Secrets in the code or Git history
         run: php artisan security:scan-secrets

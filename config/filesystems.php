@@ -60,6 +60,31 @@ return [
             'report' => false,
         ],
 
+        /*
+        | Off-site backup targets (BACKUP_OFFSITE_DISK in .env, see docs/OPERATIONS.md).
+        | offsite-folder: a mounted network drive / NAS / external disk path.
+        | offsite-s3: Amazon S3, Backblaze B2, Wasabi or any S3-compatible storage
+        |   (needs: composer require league/flysystem-aws-s3-v3).
+        */
+        'offsite-folder' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_OFFSITE_PATH') ?: storage_path('app/offsite-not-configured'),
+            'throw' => true,
+            'report' => false,
+        ],
+
+        'offsite-s3' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_S3_KEY'),
+            'secret' => env('BACKUP_S3_SECRET'),
+            'region' => env('BACKUP_S3_REGION', 'us-east-1'),
+            'bucket' => env('BACKUP_S3_BUCKET'),
+            'endpoint' => env('BACKUP_S3_ENDPOINT'),
+            'use_path_style_endpoint' => env('BACKUP_S3_PATH_STYLE', false),
+            'throw' => true,
+            'report' => false,
+        ],
+
     ],
 
     /*

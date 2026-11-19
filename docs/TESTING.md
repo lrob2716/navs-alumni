@@ -11,7 +11,7 @@
 | Accessibility | axe-core WCAG 2.0/2.1/2.2 A and AA scan of every page; serious/critical issues fail | same run | Before each release |
 | Performance | Page load time and database queries of every page; target **< 3 s** (and ≤ 40 queries) on each page; with `E2E_THROTTLE=1` a low-end phone on slow 4G, target **< 6 s** | same run (`storage/logs/e2e-report*.json`) | Before each release |
 | Backup / restore | `backup:run`, `backup:verify`, restore into a scratch database and compare | [OPERATIONS.md §2.5](OPERATIONS.md) | Every 3 months |
-| Browser compatibility | Chrome and Microsoft Edge (automated, every page); Firefox and Safari on iPhone (manual pass with the UAT script; not installed on the development PC) | `E2E_CHROME=…msedge.exe npm run test:e2e`; manual | Before go-live |
+| Browser compatibility | **Chrome**, **Microsoft Edge** (full suite) and **Firefox** (every page: loads, no script errors, no CSP blocks, no sideways scrolling) automated; Safari on iPhone in the UAT pass (no Safari engine on Windows) | `npm run test:e2e`; `E2E_CHROME=…msedge.exe npm run test:e2e`; `E2E_FIREFOX=… npm run test:e2e:firefox`; manual | Before each release |
 | User acceptance (UAT) | Real users follow the script in §4 | school staff + alumni volunteers | Before go-live |
 
 ## 2. Running the tests
@@ -37,16 +37,18 @@ E2E_ADMIN=... E2E_EDITOR=... E2E_ALUMNUS=... E2E_PASSWORD=... npm run test:e2e
 
 | Suite | Result |
 |---|---|
-| PHPUnit | **71 tests, 375 assertions, all passed** (5 unit, 66 feature incl. 14 attack tests and 13 action tests) |
+| PHPUnit | **80 tests, 403 assertions, all passed** (5 unit, 75 feature incl. 14 attack tests, 14 action tests and 8 production tests: HTTPS redirect behind a proxy, forged host, secure cookies, code-integrity detection, system alerts, deploy check) |
+| Browser: Firefox 160 | **54 / 54** pages passed (November 19, 2026) |
 | Browser: pages checked | **54** (5 guest, 12 admin, 5 editor, 5 alumnus pages × desktop and phone) |
 | Browser: script errors / CSP violations / phone overflow | **0 / 0 / 0** |
 | Accessibility (axe WCAG 2.0/2.1/**2.2** A and AA, serious + critical) | **0** after fixes (contrast of muted text, badges, pills and approve/reject buttons; names for icon-only buttons; skip links; focus outlines; focused items kept clear of sticky bars) |
 | Page load, Chrome (local server, busy PC) | median **0.65 s**, 90th percentile **0.93 s**, slowest **1.64 s**: all 54 under the 3 s target |
 | Page load, **Microsoft Edge** | median **0.29 s**, slowest **1.98 s**; 0 errors, 0 CSP violations, 0 accessibility issues: all 54 passed |
-| Page load, **low-end phone on slow mobile data** (Slow 4G ≈ 1.6 Mbps, 150 ms latency, CPU 4× slower) | content ready in a median **3.5 s**; **45 of 54** pages within the 6 s target; the 9 heaviest pages (yearbook editor, announcements, alumni list, home on phone) take 6.5–10 s. The test server does not compress files; production Apache compresses CSS/JS (≈ 70 % smaller), so real numbers are lower |
+| Page load, **low-end phone on slow mobile data** (Slow 4G ≈ 1.6 Mbps, 150 ms latency, CPU 4× slower) | server answers in ~0.26 s; most pages ready in 3–6 s on the test server, a few slightly over the 6 s target, varying between runs with the PC's load. The test server sends files **uncompressed**; the live server compresses them (`public/.htaccess`), which brings a first visit to ≈ 430 KB and later visits much lower (fonts, icons and scripts are cached). Reduced on November 19, 2026: Inter font subset to Latin (341 → 104 KB), logo 80 → 16 KB, splash font WOFF2 (123 → 48 KB) |
 | Database queries per page | at most **17** (dashboard); no N+1 queries |
 | Backup | 17.3 MB zip, 71 files, 31 tables, checksums verified |
-| Restore test | users 8/8, alumni 4/4, yearbooks 1/1, messages 8/8, settings 9/9: all matched |
+| Restore test | users 8/8, alumni 4/4, yearbooks 1/1, messages 8/8, settings 9/9: all matched. Repeated November 19, 2026 from an **encrypted** backup copied off-site: all 31 tables and 71 file checksums matched |
+| Production mode (APP_ENV=production on a copy) | http → 301 to https; HTTPS behind proxy 200 with HSTS; cookies `secure; httponly; samesite=lax`; forged Host → 400; error pages show no code or paths |
 | `composer audit` | no vulnerabilities |
 | Secrets scan (code + full Git history) | none found |
 | `public/` web-shell check | clean |

@@ -35,7 +35,7 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header><div class="wrap">
-    <img src="{{ asset('images/navslogo.png') }}" alt="">
+    <img src="{{ asset('images/navslogo-web.png') }}" alt="">
     <a href="{{ url('/') }}">Digital Archive &amp; NAVS Alumni Communication System</a>
   </div></header>
   <main id="main" class="wrap">

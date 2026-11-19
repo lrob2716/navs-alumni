@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="login-url" content="{{ route('login') }}">
+  @if(auth()->user()?->isAdmin())<meta name="live-counts-url" content="{{ route('admin.live.counts') }}">@endif
   <link rel="icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}" sizes="any">
   <link rel="icon" type="image/png" href="{{ asset('images/icons/favicon-32.png') }}" sizes="32x32">
   <link rel="apple-touch-icon" href="{{ asset('images/icons/apple-touch-icon.png') }}">
@@ -27,7 +28,7 @@
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
     <div class="sb-logo-wrap">
-      <img src="{{ asset('images/navslogo.png') }}" alt="Logo" class="sb-logo"/>
+      <img src="{{ asset('images/navslogo-web.png') }}" alt="Logo" class="sb-logo"/>
       <div class="sb-logo-glow"></div>
     </div>
     <div class="sb-brand">
@@ -54,9 +55,7 @@
        class="nav-item {{ request()->routeIs('pending.*') ? 'active' : '' }}">
       <span class="nav-icon"><i class="fa fa-clock"></i></span>
       <span class="nav-label">Pending Requests</span>
-      @if(($pendingCount ?? 0) > 0)
-        <span class="nav-badge">{{ $pendingCount }}</span>
-      @endif
+      <span class="nav-badge" data-live="pending" @if(!($pendingCount ?? 0)) hidden @endif>{{ $pendingCount ?? 0 }}</span>
       <span class="nav-indicator"></span>
     </a>
     @endif
@@ -97,9 +96,7 @@
        class="nav-item {{ request()->routeIs('admin.chat.*') ? 'active' : '' }}">
       <span class="nav-icon"><i class="fa fa-comments"></i></span>
       <span class="nav-label">Messages</span>
-      @if(($chatUnread ?? 0) > 0)
-        <span class="nav-badge">{{ $chatUnread }}</span>
-      @endif
+      <span class="nav-badge" data-live="chat" @if(!($chatUnread ?? 0)) hidden @endif>{{ $chatUnread ?? 0 }}</span>
       <span class="nav-indicator"></span>
     </a>
     @endif
@@ -144,7 +141,7 @@
       <button class="hamburger" id="hamburger" aria-label="Show or hide the menu" title="Show or hide the menu">
         <span></span><span></span><span></span>
       </button>
-      <img src="{{ asset('images/navslogo.png') }}" alt="" class="topbar-logo">
+      <img src="{{ asset('images/navslogo-web.png') }}" alt="" class="topbar-logo">
       <nav class="breadcrumb">
         <span class="bc-home">Admin</span>
         <i class="fa fa-chevron-right bc-sep"></i>
@@ -181,41 +178,49 @@
                   event.stopPropagation();
                 })()">
           <i class="fa fa-bell"></i>
-          @if($isAdmin && (($pendingCount ?? 0) > 0 || !empty($securityAlert)))
-            <span class="notif-dot">{{ ($pendingCount ?? 0) + (!empty($securityAlert) ? 1 : 0) }}</span>
+          @php $bellCount = ($pendingCount ?? 0) + (!empty($securityAlert) ? 1 : 0) + (!empty($systemAlert) ? 1 : 0); @endphp
+          @if($isAdmin)
+            <span class="notif-dot" data-live="bell" @if(!$bellCount) hidden @endif>{{ $bellCount }}</span>
           @endif
         </button>
         <div class="topbar-dropdown notif-dropdown" id="notifDropdown">
           <div class="notif-drop-hd">
             <i class="fa fa-bell"></i> Notifications
           </div>
-          @if($isAdmin && !empty($securityAlert))
-            <a href="{{ route('activity.index', ['group' => 'auth']) }}" class="notif-drop-item">
+          @if($isAdmin)
+            {{-- Always present (hidden when empty) so dashboard.js can update them without a reload --}}
+            <a href="{{ route('activity.index', ['group' => 'auth']) }}" class="notif-drop-item" data-live-show="security" @if(empty($securityAlert)) hidden @endif>
               <span class="notif-drop-icon" style="background:rgba(155,28,28,.12);color:#9b1c1c;">
                 <i class="fa fa-shield-halved"></i>
               </span>
               <div>
                 <div class="notif-drop-title">Unusual sign-in activity</div>
-                <div class="notif-drop-sub">{{ $securityAlert['failed'] }} failed sign-ins and {{ $securityAlert['locks'] }} lockout(s) in the last hour. Review the sign-in log.</div>
+                <div class="notif-drop-sub"><span data-live="security-failed">{{ $securityAlert['failed'] ?? 0 }}</span> failed sign-ins and <span data-live="security-locks">{{ $securityAlert['locks'] ?? 0 }}</span> lockout(s) in the last hour. Review the sign-in log.</div>
               </div>
             </a>
-          @endif
-          @if($isAdmin && ($pendingCount ?? 0) > 0)
-            <a href="{{ route('pending.index') }}" class="notif-drop-item">
+            <a href="{{ route('activity.index', ['group' => 'system']) }}" class="notif-drop-item" data-live-show="system" @if(empty($systemAlert)) hidden @endif>
+              <span class="notif-drop-icon" style="background:rgba(155,28,28,.12);color:#9b1c1c;">
+                <i class="fa fa-server"></i>
+              </span>
+              <div>
+                <div class="notif-drop-title">System problem</div>
+                <div class="notif-drop-sub"><span data-live="system">{{ $systemAlert }}</span>. Tell the system administrator.</div>
+              </div>
+            </a>
+            <a href="{{ route('pending.index') }}" class="notif-drop-item" data-live-show="pending" @if(!($pendingCount ?? 0)) hidden @endif>
               <span class="notif-drop-icon" style="background:rgba(200,150,12,.12);color:#c8960c;">
                 <i class="fa fa-clock"></i>
               </span>
               <div>
-                <div class="notif-drop-title">{{ $pendingCount }} Pending Request{{ $pendingCount !== 1 ? 's' : '' }}</div>
+                <div class="notif-drop-title"><span data-live="pending-title">{{ ($pendingCount ?? 0) }} Pending Request{{ ($pendingCount ?? 0) !== 1 ? 's' : '' }}</span></div>
                 <div class="notif-drop-sub">New accounts and yearbook requests to review</div>
               </div>
             </a>
-          @elseif(!$isAdmin || empty($securityAlert))
-            <div class="notif-drop-empty">
-              <i class="fa fa-bell-slash"></i>
-              <p>No new notifications</p>
-            </div>
           @endif
+          <div class="notif-drop-empty" data-live-show="empty" @if($isAdmin && $bellCount) hidden @endif>
+            <i class="fa fa-bell-slash"></i>
+            <p>No new notifications</p>
+          </div>
         </div>
       </div>
 
@@ -302,14 +307,14 @@
   @if($isAdmin)
   <a href="{{ route('alumni.index') }}" class="{{ request()->routeIs('alumni.*') ? 'active' : '' }}"><i class="fa fa-users"></i><span>Alumni</span></a>
   <a href="{{ route('admin.chat.index') }}" class="{{ request()->routeIs('admin.chat.*') ? 'active' : '' }}">
-    <span class="mb-nav-icon"><i class="fa fa-comments"></i>@if(($chatUnread ?? 0) > 0)<span class="mb-nav-badge">{{ $chatUnread > 9 ? '9+' : $chatUnread }}</span>@endif</span><span>Messages</span>
+    <span class="mb-nav-icon"><i class="fa fa-comments"></i><span class="mb-nav-badge" data-live="chat" data-cap="9" @if(!($chatUnread ?? 0)) hidden @endif>{{ ($chatUnread ?? 0) > 9 ? '9+' : ($chatUnread ?? 0) }}</span></span><span>Messages</span>
   </a>
   @else
   <a href="{{ route('events.index') }}" class="{{ request()->routeIs('events.*') ? 'active' : '' }}"><i class="fa fa-calendar-days"></i><span>Events</span></a>
   <a href="{{ route('announcements.index') }}" class="{{ request()->routeIs('announcements.*') ? 'active' : '' }}"><i class="fa fa-bullhorn"></i><span>News</span></a>
   @endif
   <button type="button" onclick="openMoreSheet()" class="{{ $inMore ? 'active' : '' }}" aria-haspopup="dialog" aria-controls="mbSheet">
-    <span class="mb-nav-icon"><i class="fa fa-grip"></i>@if($isAdmin && ($pendingCount ?? 0) > 0)<span class="mb-nav-badge">{{ $pendingCount > 9 ? '9+' : $pendingCount }}</span>@endif</span><span>More</span>
+    <span class="mb-nav-icon"><i class="fa fa-grip"></i>@if($isAdmin)<span class="mb-nav-badge" data-live="pending" data-cap="9" @if(!($pendingCount ?? 0)) hidden @endif>{{ ($pendingCount ?? 0) > 9 ? '9+' : ($pendingCount ?? 0) }}</span>@endif</span><span>More</span>
   </button>
 </nav>
 
@@ -320,7 +325,7 @@
   <div class="mb-sheet-grid">
     @if($isAdmin)
     <a href="{{ route('announcements.index') }}" class="mb-tile {{ request()->routeIs('announcements.*') ? 'active' : '' }}"><i class="fa fa-bullhorn"></i><span>Announcements</span></a>
-    <a href="{{ route('pending.index') }}" class="mb-tile {{ request()->routeIs('pending.*') ? 'active' : '' }}"><i class="fa fa-clock"></i><span>Pending Requests</span>@if(($pendingCount ?? 0) > 0)<b class="mb-tile-badge">{{ $pendingCount }}</b>@endif</a>
+    <a href="{{ route('pending.index') }}" class="mb-tile {{ request()->routeIs('pending.*') ? 'active' : '' }}"><i class="fa fa-clock"></i><span>Pending Requests</span><b class="mb-tile-badge" data-live="pending" @if(!($pendingCount ?? 0)) hidden @endif>{{ $pendingCount ?? 0 }}</b></a>
     <a href="{{ route('events.index') }}" class="mb-tile {{ request()->routeIs('events.*') ? 'active' : '' }}"><i class="fa fa-calendar-days"></i><span>Event Archive</span></a>
     <a href="{{ route('strands.index') }}" class="mb-tile {{ request()->routeIs('strands.*') ? 'active' : '' }}"><i class="fa fa-graduation-cap"></i><span>Strands</span></a>
     @endif

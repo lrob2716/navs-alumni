@@ -72,7 +72,7 @@ Point the staging service at `navs_alumni_staging`. Never point staging at the p
 
 ## 5. Server and firewall
 
-**Production hardening checklist** (tick on the live server):
+**Production hardening checklist** (tick on the live server). Most of it is checked automatically by `php artisan deploy:check --http`, which the Railway start command also prints into the deploy log after every release:
 - [ ] Document root is `public/` (the project-root `.htaccess` is only a safety net)
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, unique `APP_KEY`, `LOG_LEVEL=warning`, `SESSION_SECURE_COOKIE=true`, `SESSION_ENCRYPT=true`, `CHECK_BREACHED_PASSWORDS=true`, `MASK_PROTECTED_DATABASES` includes the production database
 - [ ] HTTPS with auto-renewing certificate; HTTP redirects to HTTPS
@@ -85,6 +85,11 @@ Point the staging service at `navs_alumni_staging`. Never point staging at the p
 - [ ] OS, PHP and packages on supported versions with automatic security updates
 - [ ] No test accounts or default passwords; first admin password changed; two-step sign-in on for every administrator
 - [ ] `php artisan security:check-public` clean; external checks in [SECURITY_TESTING.md §4](SECURITY_TESTING.md) done
+- [ ] `BACKUP_PASSWORD` and an off-site disk set ([OPERATIONS.md §2.3](OPERATIONS.md)); `php artisan backup:run` copies off-site without errors
+- [ ] `php artisan security:file-integrity --record` run after deploying (automatic on Railway); the scheduler (cron) runs every minute
+- [ ] `php artisan deploy:check --http` shows no FAIL
+
+The app itself redirects plain HTTP to HTTPS in production (using `APP_URL`, behind the host's proxy via `X-Forwarded-Proto`) and makes session cookies HTTPS-only and encrypted unless `.env` says otherwise. Leave `SESSION_SECURE_COOKIE` and `SESSION_ENCRYPT` unset in production.
 
 
 - Open only ports **80/443** (and 22 for SSH, limited to known IPs or key-only login). MySQL (3306) must **not** be reachable from the internet.

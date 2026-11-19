@@ -13,7 +13,7 @@
   <style>
     @font-face {
       font-family: 'LS Cinzel';
-      src: url('{{ asset('css/Cinzel/Cinzel-VariableFont_wght.ttf') }}') format('truetype');
+      src: url('{{ asset('css/Cinzel/Cinzel-VariableFont_wght.woff2') }}') format('woff2'), url('{{ asset('css/Cinzel/Cinzel-VariableFont_wght.ttf') }}') format('truetype');
       font-weight: 400 900;
       font-display: swap;
     }
@@ -110,7 +110,7 @@
         <circle class="ls-ring-faint" cx="84" cy="84" r="80"/>
         <circle class="ls-ring" cx="84" cy="84" r="80"/>
       </svg>
-      <div class="ls-logo"><img src="{{ asset('images/navslogo.png') }}" alt="Seal of Northern Antique Vocational School"/></div>
+      <div class="ls-logo"><img src="{{ asset('images/navslogo-web.png') }}" alt="Seal of Northern Antique Vocational School"/></div>
       <div class="ls-shine"></div>
     </div>
     <p class="ls-kicker">{{ $splashRole }}</p>

@@ -212,6 +212,55 @@ window.requestErrorMessage = function (res, data, fallback) {
   return fallback;
 };
 
+// ─── Live badge and bell numbers ───────────────────────────────────────────
+// Administrators: every 30 s while the tab is visible (and at once when they
+// come back to it, which also keeps several open tabs in step) the pending,
+// unread-message and alert numbers are refreshed without reloading the page.
+(function () {
+  if (window.__liveCountsBound) return;
+  window.__liveCountsBound = true;
+  let busy = false;
+
+  function setNumber(key, value) {
+    document.querySelectorAll('[data-live="' + key + '"]').forEach(function (el) {
+      const cap = parseInt(el.dataset.cap || '0', 10);
+      el.textContent = cap && value > cap ? cap + '+' : String(value);
+      el.hidden = !value;
+    });
+  }
+  function show(key, visible) {
+    document.querySelectorAll('[data-live-show="' + key + '"]').forEach(function (el) { el.hidden = !visible; });
+  }
+
+  async function refresh() {
+    const url = document.querySelector('meta[name="live-counts-url"]')?.content;
+    if (!url || busy || document.visibilityState !== 'visible') return;
+    busy = true;
+    try {
+      const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+      if (!res.ok) return;
+      const c = await res.json();
+      const bell = (c.pending || 0) + (c.security ? 1 : 0) + (c.system ? 1 : 0);
+      setNumber('pending', c.pending || 0);
+      setNumber('chat', c.chat || 0);
+      setNumber('bell', bell);
+      document.querySelectorAll('[data-live="pending-title"]').forEach(function (el) {
+        el.textContent = (c.pending || 0) + ' Pending Request' + (c.pending === 1 ? '' : 's');
+      });
+      show('pending', (c.pending || 0) > 0);
+      show('security', !!c.security);
+      if (c.security) { setNumber('security-failed', c.security.failed); setNumber('security-locks', c.security.locks); document.querySelectorAll('[data-live^="security-"]').forEach(function (el) { el.hidden = false; }); }
+      show('system', !!c.system);
+      document.querySelectorAll('[data-live="system"]').forEach(function (el) { el.textContent = c.system || ''; });
+      show('empty', bell === 0);
+    } catch (e) { /* offline or slow: try again on the next tick */ }
+    finally { busy = false; }
+  }
+
+  setInterval(refresh, 30000);
+  document.addEventListener('visibilitychange', refresh);
+})();
+
 // ─── Keep what was typed in a pop-up form when saving fails ────────────────
 // A pop-up form remembers which form it was and where it posted; when the
 // server sends the person back with an error, the same pop-up reopens with

@@ -22,6 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
             ? array_filter([parse_url((string) config('app.url'), PHP_URL_HOST)])
             : [], subdomains: false);
 
+        // After TrustProxies (appended, not prepended), so X-Forwarded-Proto from the
+        // host's load balancer is honoured and HTTPS requests are not redirected in a loop.
+        $middleware->append(\App\Http\Middleware\ForceHttps::class);
+
         $middleware->web(append: [
             \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\LogSlowRequests::class,

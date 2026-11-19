@@ -5,10 +5,7 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\URL;
-use App\Models\YearbookRequest;
-use App\Models\Message;
 use App\Models\Strand;
-use App\Models\User;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -75,19 +72,11 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('admin.*', function ($view) {
             try {
-                // Waiting yearbook requests + new accounts waiting for approval.
-                $view->with('pendingCount',
-                    YearbookRequest::where('status', 'pending')->count()
-                    + User::where('role', 'alumnus')->where('status', 'pending')->count()
-                );
-                $view->with('chatUnread',
-                    Message::where('sender_role', 'alumnus')->where('is_read', false)->count()
-                );
-                // Security alert for administrators: many failed sign-ins or a lockout in the last hour.
-                $since = now()->subHour();
-                $failed = \App\Models\AuditLog::where('action', 'auth.login_failed')->where('created_at', '>=', $since)->count();
-                $locks  = \App\Models\AuditLog::whereIn('action', ['auth.lockout', 'auth.two_factor_failed'])->where('created_at', '>=', $since)->count();
-                $view->with('securityAlert', ($failed >= 10 || $locks > 0) ? ['failed' => $failed, 'locks' => $locks] : null);
+                $counts = \App\Support\AdminCounts::compute();
+                $view->with('pendingCount', $counts['pending']);
+                $view->with('chatUnread', $counts['chat']);
+                $view->with('securityAlert', $counts['security']);
+                $view->with('systemAlert', $counts['system']);
             } catch (\Exception $e) {
                 $view->with('pendingCount', 0);
                 $view->with('chatUnread', 0);

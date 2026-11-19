@@ -10,11 +10,13 @@ A master checklist of the components, integrations, security considerations, and
 > - [✓] ~~Needed and already done~~
 > - [✗] Not needed for this system
 
-> **Still open after the November 16, 2026 update** — these need the school, the hosting account or real users, not more code:
-> domain, hosting, SSL, production database/secrets/storage and server setup (steps in `docs/DEPLOYMENT.md`); HTTPS in production;
-> importing the school's old graduate lists; a staging copy; off-site backup copies; a manual check in Firefox and on an iPhone (Chrome and Edge pass automatically);
-> user acceptance testing with real users; designating the DPO and checking NPC registration; credential handover, account ownership,
-> training sessions and final sign-off (`docs/HANDOVER.md`).
+> **Still open after the November 19, 2026 update** — these need the school, the hosting account or real users, not more code:
+> domain, hosting, SSL certificate, production database/secrets/storage and server setup (steps in `docs/DEPLOYMENT.md`;
+> `php artisan deploy:check --http` verifies them on the live server); importing the school's old graduate lists (the import
+> tool is ready); a staging copy; choosing the off-site backup target (built in: `BACKUP_OFFSITE_DISK`, `docs/OPERATIONS.md §2.3`);
+> encryption at rest of the host's disks; user acceptance testing with real users (including Safari on an iPhone — Chrome,
+> Edge and Firefox pass automatically); designating the DPO and checking NPC registration; credential handover, account
+> ownership, training sessions and final sign-off (`docs/HANDOVER.md`).
 
 ---
 
@@ -577,7 +579,7 @@ Mostly for mobile apps or areas with weak connectivity:
 - [✓] ~~UI testing~~
 - [✓] ~~Security testing~~
 - [✓] ~~Mobile testing~~
-- [✓] Browser compatibility testing
+- [✓] ~~Browser compatibility testing~~
 - [✓] ~~Performance testing~~
 - [✓] ~~Accessibility testing~~
 - [✓] ~~Regression testing~~

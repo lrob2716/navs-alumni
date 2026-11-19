@@ -119,7 +119,34 @@ window.sendMessage = async function () {
     if (attachedFile) formData.append('attachment', attachedFile);
     formData.append('_token', ADMIN_CSRF);
 
-    var res  = await fetch(SEND_URL, { method: 'POST', headers: { 'Accept': 'application/json' }, body: formData });
+    var res;
+    if (attachedFile) {
+      // Show upload progress for attachments (fetch cannot report it).
+      var nameEl = document.getElementById('attachName');
+      var label  = nameEl ? nameEl.textContent : '';
+      try {
+        res = await new Promise(function (resolve, reject) {
+          var xhr = new XMLHttpRequest();
+          xhr.open('POST', SEND_URL);
+          xhr.setRequestHeader('Accept', 'application/json');
+          xhr.upload.onprogress = function (e) {
+            if (e.lengthComputable && nameEl) {
+              var pct = Math.round(e.loaded / e.total * 100);
+              nameEl.textContent = pct < 100 ? 'Uploading… ' + pct + '%' : 'Sending…';
+            }
+          };
+          xhr.onload = function () { resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, json: function () { return Promise.resolve(JSON.parse(xhr.responseText || '{}')); } }); };
+          xhr.onerror = function () { reject(new Error('network')); };
+          xhr.timeout = 180000;
+          xhr.ontimeout = function () { reject(new Error('timeout')); };
+          xhr.send(formData);
+        });
+      } finally {
+        if (nameEl) nameEl.textContent = label;
+      }
+    } else {
+      res = await fetch(SEND_URL, { method: 'POST', headers: { 'Accept': 'application/json' }, body: formData });
+    }
     var data = await res.json().catch(function () { return {}; });
     if (!res.ok || data.error) {
       window.adminNotice(window.requestErrorMessage(res, data, 'The message could not be sent. Please try again.'), 'error');
