@@ -238,9 +238,12 @@ class AuthController extends Controller
 
     private function pendingMessage(string $firstName): string
     {
-        return "Thanks, {$firstName}! Your account was created and is waiting for approval. "
-            . 'The school checks new registrations first, so you can sign in as soon as an admin approves it. '
-            . 'Already have an account? Sign in, or use Forgot password.';
+        // Must read true both for a new registration and for an email that already
+        // has an account (the reply is the same so the form can't reveal which).
+        return "Thanks, {$firstName}! We received your registration. "
+            . 'The school checks every new account, and you can sign in as soon as an admin approves it. '
+            . 'If this email already had an account, nothing new was created and your details were not changed: '
+            . 'sign in with that account instead, or use Forgot password.';
     }
 
     public function logout(Request $request)

@@ -64,7 +64,7 @@
               @forelse($availableBatches as $batch)
                 <option value="{{ $batch }}">{{ $batch }}</option>
               @empty
-                <option disabled>No batches found</option>
+                <option disabled>No graduates on record yet</option>
               @endforelse
             </select>
           </label>
@@ -81,6 +81,18 @@
             <i class="fa fa-pen-ruler"></i> Open Editor
           </button>
         </div>
+        <p class="yed-start-hint">
+          <i class="fa fa-circle-question"></i>
+          Only batches with graduates on record are listed, because a yearbook is built from its graduates.
+          @if(auth()->user()?->isAdmin())
+            Missing a year? Add that batch's graduates on the
+            <a href="{{ route('alumni.index') }}">Alumni page</a> (Add Alumni) or
+            <a href="{{ route('alumni.import') }}">import a list</a>, or approve their accounts in
+            <a href="{{ route('pending.index') }}">Pending Requests</a>. The year then appears here.
+          @else
+            Missing a year? Ask an administrator to add that batch's graduates on the Alumni page.
+          @endif
+        </p>
         <div class="ybw-info-box" id="step1BatchInfo" style="display:none;">
           <i class="fa fa-circle-info"></i> <span id="step1BatchInfoText"></span>
         </div>

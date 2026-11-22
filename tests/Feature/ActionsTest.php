@@ -183,6 +183,33 @@ class ActionsTest extends TestCase
         $this->get(route('admin.live.counts'))->assertRedirect(route('login'));
     }
 
+    public function test_registering_with_a_taken_email_creates_nothing_and_says_so_honestly(): void
+    {
+        [$user, $alumni] = $this->alumnus('taken@example.test');
+        auth()->logout();
+        $this->post(route('register'), [
+            'first_name' => 'Other', 'last_name' => 'Person', 'email' => 'taken@example.test',
+            'password' => 'A-long-pass-phrase-123', 'password_confirmation' => 'A-long-pass-phrase-123',
+            'strand' => 'STEM', 'year_graduated' => 2021, 'age_group' => 'adult', 'privacy_consent' => 1,
+        ])->assertRedirect(route('login'))
+          ->assertSessionHas('success', fn($m) => str_contains($m, 'nothing new was created') && !str_contains($m, 'Your account was created'));
+
+        $this->assertSame(1, User::where('email', 'taken@example.test')->count());
+        $this->assertSame(2019, (int) $alumni->fresh()->year_graduated);   // the existing record is untouched
+        $this->assertSame(0, Alumni::where('year_graduated', 2021)->count());
+    }
+
+    public function test_yearbook_page_explains_how_to_add_a_missing_batch(): void
+    {
+        $this->app->usePublicPath(base_path('public'));   // read-only: the page reads its stylesheets' dates
+        $this->get(route('yearbook.index'))->assertSee('Only batches with graduates on record are listed')
+            ->assertSee(route('alumni.import'));
+
+        $ed = User::create(['name' => 'Ed', 'email' => 'ed@example.test', 'password' => bcrypt('x'), 'role' => 'editor', 'status' => 'active']);
+        $this->actingAs($ed)->get(route('yearbook.index'))->assertSee('Ask an administrator')
+            ->assertDontSee(route('alumni.import'));
+    }
+
     public function test_logout_ends_the_session(): void
     {
         $this->post(route('logout'))->assertRedirect();

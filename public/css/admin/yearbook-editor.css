@@ -36,6 +36,9 @@ body.yed-open .admin-flash { margin: 12px 20px 0; }
 .yed-start-main h2 { font-size: 17px; font-weight: 700; color: var(--text); }
 .yed-start-main p { font-size: 13.5px; color: var(--muted); margin: 4px 0 16px; }
 .yed-start-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.yed-start-hint { margin: 12px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.yed-start-hint i { margin-right: 4px; }
+.yed-start-hint a { color: var(--text); font-weight: 600; text-decoration: underline; }
 .yed-start-go { height: 40px; }
 .yed-start .ybw-info-box { margin-top: 14px; }
 .yed-lib-title { font-size: 15px; font-weight: 700; color: var(--text); margin: 0; display: flex; align-items: center; gap: 8px; }

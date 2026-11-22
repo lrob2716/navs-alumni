@@ -37,7 +37,7 @@ E2E_ADMIN=... E2E_EDITOR=... E2E_ALUMNUS=... E2E_PASSWORD=... npm run test:e2e
 
 | Suite | Result |
 |---|---|
-| PHPUnit | **80 tests, 403 assertions, all passed** (5 unit, 75 feature incl. 14 attack tests, 14 action tests and 8 production tests: HTTPS redirect behind a proxy, forged host, secure cookies, code-integrity detection, system alerts, deploy check) |
+| PHPUnit | **82 tests, 413 assertions, all passed** (5 unit, 77 feature incl. 14 attack tests, 16 action tests and 8 production tests: HTTPS redirect behind a proxy, forged host, secure cookies, code-integrity detection, system alerts, deploy check) |
 | Browser: Firefox 160 | **54 / 54** pages passed (November 19, 2026) |
 | Browser: pages checked | **54** (5 guest, 12 admin, 5 editor, 5 alumnus pages × desktop and phone) |
 | Browser: script errors / CSP violations / phone overflow | **0 / 0 / 0** |
