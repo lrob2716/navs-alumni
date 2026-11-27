@@ -11,6 +11,11 @@
  *
  * Env: E2E_BASE, E2E_CHROME, E2E_ADMIN, E2E_EDITOR, E2E_ALUMNUS, E2E_PASSWORD,
  *      E2E_YEARBOOK_ID (a published yearbook the alumnus's batch can open).
+ *
+ * E2E_ALUMNUS must have no pending or approved request for their batch yet
+ * (on the copy, delete that alumnus's rows in yearbook_requests first);
+ * otherwise the site rightly answers "already approved" and the check stops.
+ * If it stops part-way, the yearbook is published again before it exits.
  */
 import puppeteer from 'puppeteer-core';
 
@@ -51,6 +56,7 @@ async function submitAndWait(page, selector) {
 }
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+let restore = null;   // set while the yearbook is unpublished by this check
 try {
   // ── 1. Editor without publishing permission ──────────────────────────────
   const editor = await signIn(browser, EDITOR);
@@ -71,6 +77,11 @@ try {
   await admin.goto(BASE + '/yearbook', { waitUntil: 'networkidle2' });
   await submitAndWait(admin, toggle);
   ok(/unpublished/i.test(await flash(admin)), 'admin: yearbook unpublished', await flash(admin));
+  restore = async () => {
+    await admin.goto(BASE + '/yearbook', { waitUntil: 'networkidle2' });
+    await submitAndWait(admin, toggle);
+    console.log('      (clean-up) yearbook published again:', await flash(admin));
+  };
 
   const alumnus = await signIn(browser, ALUMNUS);
   await alumnus.goto(BASE + '/alumnus/dashboard', { waitUntil: 'networkidle2' });
@@ -80,6 +91,9 @@ try {
   await alumnus.click('#alYbReqBtn');
   const reqJson = await (await reqResponse).json();
   ok(/submitted/i.test(reqJson.message || ''), 'alumnus: yearbook request submitted while it is hidden', reqJson.message);
+  if (reqJson.already_exists) {
+    throw new Error(`${ALUMNUS} already has a request for their batch (${reqJson.status}); delete it on the copy and run again.`);
+  }
 
   const tab1 = admin;
   const tab2 = await admin.browserContext().newPage();
@@ -97,6 +111,7 @@ try {
   await tab1.goto(BASE + '/yearbook', { waitUntil: 'networkidle2' });
   await submitAndWait(tab1, toggle);
   const back = await flash(tab1);
+  restore = null;
   ok(/published again/i.test(back) && /1 alumnus gets a message/i.test(back), 'admin: published again, 1 alumnus told', back);
 
   await pause(1500);   // the messages are written right after the response
@@ -107,7 +122,10 @@ try {
   const last = chat.slice(-3).join(' || ');
   ok(/now available/i.test(last), 'alumnus: gets the "now available" message', last.slice(0, 220));
   ok(chat.filter(b => /has been approved/i.test(b)).length === 1, 'alumnus: the approval message arrived exactly once');
+} catch (e) {
+  ok(false, 'flow stopped', e.message);
 } finally {
+  if (restore) await restore().catch(e => ok(false, 'clean-up: publish the yearbook again', e.message));
   await browser.close();
 }
 

@@ -199,17 +199,6 @@ class ActionsTest extends TestCase
         $this->assertSame(0, Alumni::where('year_graduated', 2021)->count());
     }
 
-    public function test_yearbook_page_explains_how_to_add_a_missing_batch(): void
-    {
-        $this->app->usePublicPath(base_path('public'));   // read-only: the page reads its stylesheets' dates
-        $this->get(route('yearbook.index'))->assertSee('Only batches with graduates on record are listed')
-            ->assertSee(route('alumni.import'));
-
-        $ed = User::create(['name' => 'Ed', 'email' => 'ed@example.test', 'password' => bcrypt('x'), 'role' => 'editor', 'status' => 'active']);
-        $this->actingAs($ed)->get(route('yearbook.index'))->assertSee('Ask an administrator')
-            ->assertDontSee(route('alumni.import'));
-    }
-
     public function test_deciding_a_request_or_account_twice_changes_nothing(): void
     {
         [, $alumni] = $this->alumnus();

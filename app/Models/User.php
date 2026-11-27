@@ -108,6 +108,17 @@ class User extends Authenticatable
         $this->saveQuietly();
     }
 
+    /**
+     * Sign-in bookkeeping (last sign-in, used two-step codes) without touching
+     * updated_at: signing in is not a change to the account, and the Alumni
+     * list and dashboard would otherwise offer "new updates" after every
+     * sign-in (App\Support\PageVersion).
+     */
+    public function saveSignInDetails(array $attributes): void
+    {
+        static::withoutTimestamps(fn() => $this->forceFill($attributes)->saveQuietly());
+    }
+
     public function isAlumnus(): bool
     {
         return $this->role === 'alumnus';

@@ -114,6 +114,39 @@ class LiveRefreshTest extends TestCase
         $this->assertNotSame($v1, $this->version($user, 'alumnus.page.version', 'alumnus-announcements'));
     }
 
+    public function test_signing_in_and_downloading_are_not_updates(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::disk('local')->put('yearbooks/y.pdf', '%PDF-1.4');
+        [$user] = $this->alumnus(2019);
+        $user->update(['password' => bcrypt('Passw0rd!')]);
+        $yb = Yearbook::create(['title' => 'Yearbook 2019', 'batch_year' => 2019, 'status' => Yearbook::PUBLISHED,
+            'file_path' => 'yearbooks/y.pdf', 'file_name' => 'y.pdf', 'file_size' => 8]);
+        $this->travel(5)->seconds();
+
+        $admin = ['dashboard' => '', 'alumni' => '', 'pending' => ''];
+        foreach ($admin as $scope => $_) $admin[$scope] = $this->version($this->admin, 'admin.page.version', $scope);
+        $mine = $this->version($user, 'alumnus.page.version', 'alumnus-yearbooks');
+        $stamp = $yb->fresh()->updated_at;
+        auth()->logout();
+
+        // An alumnus signs in and downloads the yearbook twice (as alumnus and as admin).
+        $this->post('/login', ['email' => $user->email, 'password' => 'Passw0rd!']);
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh()->last_login_at);
+        $this->get(route('alumnus.yearbook.download', $yb->id))->assertOk();
+        $this->actingAs($this->admin)->get(route('yearbook.download', $yb->id))->assertOk();
+
+        $this->assertSame(2, $yb->fresh()->downloads);
+        // Still "updated" when it was last changed; this is also when an unpublished
+        // edition was hidden, which decides who is told when it comes back.
+        $this->assertEquals($stamp, $yb->fresh()->updated_at);
+        foreach ($admin as $scope => $v) {
+            $this->assertSame($v, $this->version($this->admin, 'admin.page.version', $scope), "$scope bar after a sign-in or download");
+        }
+        $this->assertSame($mine, $this->version($user, 'alumnus.page.version', 'alumnus-yearbooks'));
+    }
+
     public function test_only_pages_that_list_changing_data_carry_the_marker(): void
     {
         [$user] = $this->alumnus();

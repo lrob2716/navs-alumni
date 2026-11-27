@@ -66,6 +66,38 @@ class Setting extends Model
         }
     }
 
+    /**
+     * The batch years staff can open in the Yearbook Editor, newest first.
+     * Administrators add and remove them in Settings → Batch years. Until the
+     * list is saved the first time it holds the years already in use (alumni
+     * records and yearbooks), so no batch disappears from the editor.
+     *
+     * @return int[]
+     */
+    public static function batchYears(): array
+    {
+        $saved = static::get('batch_years');
+        $years = $saved !== null
+            ? json_decode($saved, true) ?: []
+            : array_merge(
+                Alumni::whereNotNull('year_graduated')->distinct()->pluck('year_graduated')->all(),
+                Yearbook::distinct()->pluck('batch_year')->all(),
+            );
+
+        $years = array_values(array_unique(array_map('intval', $years)));
+        rsort($years);
+
+        return $years;
+    }
+
+    /** @param int[] $years */
+    public static function setBatchYears(array $years): void
+    {
+        $years = array_values(array_unique(array_map('intval', $years)));
+        rsort($years);
+        static::set('batch_years', json_encode($years));
+    }
+
     /** The school's contact details for alumni (Settings → School Contact). */
     public static function contact(): array
     {

@@ -3118,8 +3118,8 @@ window.ybBulkDelete = function () {
 window.editYearbook = async function (year, strand) {
   const yearSelect = $('sharedBatchYear');
   if (![...yearSelect.options].some(o => o.value === String(year))) {
-    toast(`Batch ${year} has no alumni records, so it cannot be opened in the builder.`, 'error');
-    return;
+    // Taken off Settings → Batch years: its published yearbook can still be edited.
+    yearSelect.add(new Option(String(year), String(year)));
   }
 
   yearSelect.value = String(year);
@@ -3147,8 +3147,8 @@ updatePrintHint();
 
   const yearSelect = $('sharedBatchYear');
   if (![...yearSelect.options].some(o => o.value === year)) {
-    // A school year can have events before it has alumni records.
-    yearSelect.add(new Option(`${year} (no alumni records yet)`, year));
+    // A school year can have events before it is on Settings → Batch years.
+    yearSelect.add(new Option(year, year));
   }
   yearSelect.value = year;
   await onBatchYearChange(year);

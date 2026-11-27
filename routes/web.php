@@ -118,6 +118,9 @@ Route::middleware(['auth', 'role:admin,editor', 'throttle:actions'])->group(func
     Route::patch('/admin/ai-visibility', [ChatController::class, 'adminAiVisibility'])->name('admin.ai.visibility');
     // ── Administrators only: personal data, approvals, staff, settings of record ──
     Route::middleware('role:admin')->group(function () {
+        // Batch years offered in the Yearbook Editor (Settings → Batch years)
+        Route::post  ('/settings/batch-years',        [SettingsController::class, 'addBatchYear'])   ->name('settings.years.add');
+        Route::delete('/settings/batch-years/{year}', [SettingsController::class, 'removeBatchYear'])->name('settings.years.remove')->whereNumber('year');
         Route::get   ('/alumni',      [AlumniController::class, 'index'])  ->name('alumni.index');
         Route::post  ('/alumni',      [AlumniController::class, 'store'])  ->name('alumni.store');
         Route::put   ('/alumni/{id}', [AlumniController::class, 'update']) ->name('alumni.update');

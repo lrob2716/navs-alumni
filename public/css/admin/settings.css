@@ -412,3 +412,35 @@
 .tf-key { font: 600 13px/1.6 ui-monospace, Consolas, monospace; letter-spacing: .06em; background: var(--surface2, #f3f4f6); padding: 2px 8px; border-radius: 6px; user-select: all; }
 
 .set-footer[hidden] { display: none; }
+
+/* ── Batch years (Settings → Batch years) ── */
+.by-add { display: flex; flex-direction: column; gap: 6px; max-width: 420px; }
+.by-add-row { display: flex; gap: 10px; }
+.by-add-row .set-input { flex: 1; min-width: 0; }
+.by-add-row .set-btn { flex-shrink: 0; }
+.by-list { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.by-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 8px 7px 14px; border-radius: 999px;
+  background: var(--surface2); border: 1px solid var(--border);
+  font-size: 14px; font-weight: 700; color: var(--text);
+}
+.by-chip form { display: contents; }
+.by-chip-muted { padding-right: 14px; font-weight: 600; }
+.by-chip small { color: var(--muted); font-weight: 500; }
+.by-remove {
+  display: grid; place-items: center; width: 26px; height: 26px;
+  border: 0; border-radius: 50%; background: transparent; color: #9b1c1c; cursor: pointer;
+}
+.by-remove:hover { background: rgba(155, 28, 28, .1); }
+.by-remove:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.by-none { color: var(--muted); font-size: 13px; }
+.by-entered { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
+.by-entered .by-list { margin-top: 10px; }
+
+/* Phones: the year box above a full-width Add button (every .set-btn is full width there). */
+@media (max-width: 768px) {
+  .by-add { max-width: none; }
+  .by-add-row { flex-direction: column; }
+  .by-add-row .set-input { flex: none; width: 100%; }
+}

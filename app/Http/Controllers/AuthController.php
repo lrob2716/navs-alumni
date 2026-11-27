@@ -86,7 +86,7 @@ class AuthController extends Controller
                 return redirect()->route('two-factor.challenge');
             }
 
-            $user->forceFill(['last_login_at' => now()])->saveQuietly();
+            $user->saveSignInDetails(['last_login_at' => now()]);
             AuditLog::record('auth.login', "{$user->name} signed in", $user);
 
             return Auth::user()->isStaff()

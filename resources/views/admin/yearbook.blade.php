@@ -64,7 +64,7 @@
               @forelse($availableBatches as $batch)
                 <option value="{{ $batch }}">{{ $batch }}</option>
               @empty
-                <option disabled>No graduates on record yet</option>
+                <option disabled>No batch years yet</option>
               @endforelse
             </select>
           </label>
@@ -81,18 +81,6 @@
             <i class="fa fa-pen-ruler"></i> Open Editor
           </button>
         </div>
-        <p class="yed-start-hint">
-          <i class="fa fa-circle-question"></i>
-          Only batches with graduates on record are listed, because a yearbook is built from its graduates.
-          @if(auth()->user()?->isAdmin())
-            Missing a year? Add that batch's graduates on the
-            <a href="{{ route('alumni.index') }}">Alumni page</a> (Add Alumni) or
-            <a href="{{ route('alumni.import') }}">import a list</a>, or approve their accounts in
-            <a href="{{ route('pending.index') }}">Pending Requests</a>. The year then appears here.
-          @else
-            Missing a year? Ask an administrator to add that batch's graduates on the Alumni page.
-          @endif
-        </p>
         <div class="ybw-info-box" id="step1BatchInfo" style="display:none;">
           <i class="fa fa-circle-info"></i> <span id="step1BatchInfoText"></span>
         </div>
@@ -114,8 +102,12 @@
         <summary><i class="fa fa-arrow-up-from-bracket"></i> Already have a finished yearbook PDF? Upload it instead</summary>
         <form method="POST" action="{{ route('yearbook.store') }}" enctype="multipart/form-data" data-turbo="false">
           @csrf
-          <input type="number" name="batch_year" class="ybw-select" min="1990" max="2099" required
-                 placeholder="Batch year" aria-label="Batch year" value="{{ old('batch_year') }}" style="width:140px;">
+          <select name="batch_year" class="ybw-select" required aria-label="Batch year" style="width:160px;">
+            <option value="">Batch year…</option>
+            @foreach($availableBatches as $batch)
+              <option value="{{ $batch }}" @selected(old('batch_year') == $batch)>{{ $batch }}</option>
+            @endforeach
+          </select>
           <input type="file" name="yearbook_file" accept="application/pdf" required aria-label="Yearbook PDF">
           <button type="submit" class="ybw-btn ybw-btn-outline ybw-btn-sm"><i class="fa fa-cloud-arrow-up"></i> Upload &amp; Publish</button>
         </form>

@@ -50,7 +50,7 @@ class TwoFactorController extends Controller
             $codes = $user->two_factor_recovery_codes ?? [];
             $match = collect($codes)->first(fn($c) => hash_equals($c, strtoupper(str_replace(' ', '', $input))));
             if ($match) {
-                $user->forceFill(['two_factor_recovery_codes' => array_values(array_diff($codes, [$match]))])->save();
+                $user->saveSignInDetails(['two_factor_recovery_codes' => array_values(array_diff($codes, [$match]))]);
                 $usedRecovery = true;
             }
         }
@@ -63,7 +63,7 @@ class TwoFactorController extends Controller
 
         RateLimiter::clear($key);
         if ($counter !== null) {
-            $user->forceFill(['two_factor_last_counter' => $counter])->save();
+            $user->saveSignInDetails(['two_factor_last_counter' => $counter]);
         }
 
         $remember = (bool) $request->session()->pull('2fa.remember', false);
@@ -71,7 +71,7 @@ class TwoFactorController extends Controller
         Auth::login($user, $remember);
         $request->session()->regenerate();
         $request->session()->flash('login_splash', true);
-        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+        $user->saveSignInDetails(['last_login_at' => now()]);
         AuditLog::record('auth.login', "{$user->name} signed in (two-step" . ($usedRecovery ? ', recovery code' : '') . ')', $user);
 
         $redirect = redirect()->intended(route('dashboard'));

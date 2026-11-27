@@ -27,6 +27,10 @@
               onclick="settingsSwitchTab('general')">
         <i class="fa fa-address-card"></i> School Contact
       </button>
+      <button type="button" class="set-tab {{ $startTab === 'years' ? 'active' : '' }}" data-tab="years"
+              onclick="settingsSwitchTab('years')">
+        <i class="fa fa-calendar-days"></i> Batch years
+      </button>
       @endif
       <button type="button" class="set-tab {{ $startTab === 'assistant' ? 'active' : '' }}" data-tab="assistant"
               onclick="settingsSwitchTab('assistant')">
@@ -241,7 +245,7 @@
       </div>
     </div>
 
-    <div class="set-footer" @if($startTab === 'twofactor') hidden @endif>
+    <div class="set-footer" @if(in_array($startTab, ['twofactor', 'years'], true)) hidden @endif>
       <button type="button" class="set-btn set-btn-cancel" onclick="window.location.reload()">
         <i class="fa fa-xmark"></i> Cancel
       </button>
@@ -250,6 +254,55 @@
       </button>
     </div>
   </form>
+
+  {{-- Batch years: its own forms, outside the settings form (administrators) --}}
+  @if($isAdmin)
+  <div class="set-section {{ $startTab === 'years' ? 'active' : '' }}" id="tab-years">
+    <div class="panel" style="--delay:.10s">
+      <div class="panel-header"><h2 class="panel-title"><i class="fa fa-calendar-days"></i> Batch years</h2></div>
+      <div class="set-body">
+        <p class="set-desc">The years listed in the Yearbook Editor.</p>
+
+        <form method="POST" action="{{ route('settings.years.add') }}" class="by-add">
+          @csrf
+          <label class="set-label" for="byYear">Year</label>
+          <div class="by-add-row">
+            <input type="number" name="year" id="byYear" class="set-input" inputmode="numeric"
+                   min="1990" max="{{ date('Y') + 1 }}" placeholder="e.g. {{ date('Y') }}" value="{{ old('year') }}" required>
+            <button type="submit" class="set-btn set-btn-save"><i class="fa fa-plus"></i> Add year</button>
+          </div>
+          @error('year')<p class="tf-error">{{ $message }}</p>@enderror
+        </form>
+
+        <ul class="by-list" aria-label="Batch years">
+          @forelse($batchYears as $year)
+            <li class="by-chip">
+              <span>{{ $year }}</span>
+              <form method="POST" action="{{ route('settings.years.remove', $year) }}"
+                    onsubmit="return confirm('Remove {{ $year }} from the list? Its yearbook and alumni stay as they are.')">
+                @csrf @method('DELETE')
+                <button type="submit" class="by-remove" aria-label="Remove {{ $year }}" title="Remove {{ $year }}"><i class="fa fa-xmark" aria-hidden="true"></i></button>
+              </form>
+            </li>
+          @empty
+            <li class="by-none">No years yet.</li>
+          @endforelse
+        </ul>
+
+        @if(count($enteredYears))
+          <div class="by-entered">
+            <span class="set-label">Entered by alumni, not on the list</span>
+            <ul class="by-list">
+              @foreach($enteredYears as $e)
+                <li class="by-chip by-chip-muted">{{ $e->year }} <small>· {{ $e->people }} {{ $e->people == 1 ? 'alumnus' : 'alumni' }}</small></li>
+              @endforeach
+            </ul>
+          </div>
+        @endif
+      </div>
+    </div>
+  </div>
+  @endif
 
   {{-- Two-step sign-in: its own forms, outside the settings form --}}
   @php $me = auth()->user(); @endphp

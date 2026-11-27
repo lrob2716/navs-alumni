@@ -261,7 +261,7 @@ class AlumnusDashboardController extends Controller
     public function downloadYearbook($id)
     {
         $yearbook = $this->ownYearbook($id);
-        $yearbook->increment('downloads');
+        $yearbook->countDownload();
 
         return response()->download($yearbook->absolutePath(), $yearbook->file_name);
     }

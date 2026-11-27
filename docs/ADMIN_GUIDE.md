@@ -12,7 +12,7 @@ For school staff who run the portal. **Administrators** can do everything; **Yea
 **What updates by itself:** open chats (every few seconds), and the sidebar badges and bell (every 30 seconds). Lists such as Pending Requests, Alumni, Announcements, Event Archive and the Dashboard show a **"This page has new updates — Refresh"** bar when someone else changes them; the page never reloads on its own, so nothing you are typing is lost. Alumni get the same bar on their Dashboard, My Yearbooks and Announcements.
 
 ## 2. Building a yearbook (editors and admins)
-1. **Yearbooks** → pick the batch (and strand, for a strand edition) → **Open editor**.
+1. **Yearbooks** → pick the batch (and strand, for a strand edition) → **Open editor**. The batch years listed are the ones an administrator added in **Settings → Batch years**.
 2. Work page by page from the left list. Dots show **Ready** (green), **Needs work** (orange), **Optional** (grey).
 3. **Photos:** click a picture to replace, crop, rotate or apply a filter; drag pictures between slots to swap them; click to view full size.
 4. **Text style** (right panel): pick a quick look, change fonts and sizes, press **Apply**.
@@ -48,6 +48,7 @@ Write the announcement and choose **Published** or **Draft**. Editors without pu
 - **Lost phone:** the phone button removes a staff member's two-step sign-in so they can set it up again. Do it only after confirming in person.
 
 ## 8. Settings
+- **Batch years** (administrators): the years listed in the Yearbook Editor and in *Upload it instead*. Type a year and press **Add year**; × removes it (its yearbook and alumni are not touched). Alumni type their own year when they register; years they entered that are not on the list yet are shown below it, and Pending Requests shows the year each person gave. Nothing is added by itself.
 - **School Contact** (administrators): email, phone and address shown on the home and sign-in pages, and the **Data Protection Officer** shown in the privacy notice.
 - **AI in the alumni chat** (administrators): switch automatic AI replies on or off. Off keeps every alumni message on the school's server.
 - **Scheduled maintenance notice** (administrators): set start and end; a banner warns everyone from 7 days before.

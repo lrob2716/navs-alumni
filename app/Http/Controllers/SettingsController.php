@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use App\Models\Alumni;
+use App\Models\AuditLog;
 use App\Models\Setting;
 
 class SettingsController extends Controller
@@ -13,8 +15,8 @@ class SettingsController extends Controller
     {
         // Editors open on their own account settings.
         $startTab = Auth::user()->isAdmin() ? 'general' : 'assistant';
-        if (in_array(request('tab'), ['general', 'assistant', 'security', 'twofactor', 'sections'], true)
-            && !(request('tab') === 'general' && !Auth::user()->isAdmin())) {
+        if (in_array(request('tab'), ['general', 'years', 'assistant', 'security', 'twofactor', 'sections'], true)
+            && !(in_array(request('tab'), ['general', 'years'], true) && !Auth::user()->isAdmin())) {
             $startTab = request('tab');
         }
 
@@ -30,7 +32,55 @@ class SettingsController extends Controller
         }
         $settings  = Setting::allAsArray();
         $aiVisible = Setting::aiAssistantVisible(Auth::id());
-        return view('admin.settings', compact('settings', 'aiVisible', 'startTab', 'twoFactorQr'));
+
+        // Batch years (administrators): the list, and the years alumni typed
+        // in when registering that are not on it, so the admin can add them.
+        $batchYears = $enteredYears = [];
+        if (Auth::user()->isAdmin()) {
+            $batchYears   = Setting::batchYears();
+            $enteredYears = Alumni::whereNotNull('year_graduated')
+                ->whereNotIn('year_graduated', $batchYears ?: [0])
+                ->selectRaw('year_graduated AS year, COUNT(*) AS people')
+                ->groupBy('year_graduated')->orderByDesc('year_graduated')
+                ->get()->all();
+        }
+
+        return view('admin.settings', compact('settings', 'aiVisible', 'startTab', 'twoFactorQr', 'batchYears', 'enteredYears'));
+    }
+
+    /** Add a year to the batch years shown in the Yearbook Editor (administrators). */
+    public function addBatchYear(Request $request)
+    {
+        $data = $request->validate([
+            'year' => 'required|digits:4|integer|min:1990|max:' . (date('Y') + 1),
+        ], [
+            'year.*' => 'Enter a 4-digit year from 1990 to ' . (date('Y') + 1) . '.',
+        ]);
+        $year  = (int) $data['year'];
+        $years = Setting::batchYears();
+
+        if (in_array($year, $years, true)) {
+            return redirect()->route('settings.index', ['tab' => 'years'])->with('success', "Batch {$year} is already on the list.");
+        }
+
+        Setting::setBatchYears([...$years, $year]);
+        AuditLog::record('settings.batch_year_added', "Added Batch {$year} to the batch years");
+
+        return redirect()->route('settings.index', ['tab' => 'years'])
+            ->with('success', "Batch {$year} added. It can now be chosen in the Yearbook Editor.");
+    }
+
+    /** Remove a year from the list. Its yearbook, graduates and alumni stay as they are. */
+    public function removeBatchYear(int $year)
+    {
+        $years = Setting::batchYears();
+        if (in_array($year, $years, true)) {
+            Setting::setBatchYears(array_diff($years, [$year]));
+            AuditLog::record('settings.batch_year_removed', "Removed Batch {$year} from the batch years");
+        }
+
+        return redirect()->route('settings.index', ['tab' => 'years'])
+            ->with('success', "Batch {$year} removed from the list. Its yearbook and alumni were not changed.");
     }
 
     public function update(Request $request)

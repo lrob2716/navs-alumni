@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use App\Models\Alumni;
 use App\Models\AuditLog;
+use App\Models\Setting;
 use App\Models\Strand;
 use App\Models\Yearbook;
 use App\Services\YearbookNotifier;
@@ -25,11 +25,8 @@ class YearbookController extends Controller
             'updated'    => $yb->updated_at?->format('M d, Y') ?? '—',
         ])->all();
 
-        $availableBatches = Alumni::whereNotNull('year_graduated')
-            ->distinct()
-            ->orderByDesc('year_graduated')
-            ->pluck('year_graduated')
-            ->all();
+        // Chosen by the administrators in Settings → Batch years.
+        $availableBatches = Setting::batchYears();
 
         $strands = Strand::orderBy('code')->pluck('code')->all();
 
@@ -43,7 +40,9 @@ class YearbookController extends Controller
 
         $data = $request->validate([
             'yearbook_file' => 'required|file|mimes:pdf|max:51200',
-            'batch_year'    => 'required|digits:4|integer|min:1990|max:2099',
+            'batch_year'    => ['required', 'integer', \Illuminate\Validation\Rule::in(Setting::batchYears())],
+        ], [
+            'batch_year.in' => 'Choose a year from the list. Years are added in Settings → Batch years.',
         ]);
 
         $file     = $request->file('yearbook_file');
@@ -74,7 +73,7 @@ class YearbookController extends Controller
 
         abort_unless($yb->fileExists(), 404, 'The yearbook file is missing. Please publish it again.');
 
-        $yb->increment('downloads');
+        $yb->countDownload();
 
         return response()->download($yb->absolutePath(), $yb->file_name);
     }

@@ -9,6 +9,7 @@
  *      Dismiss keeps it away while nothing else changes.
  *   3. After several Turbo page changes the page checks only its own data, on
  *      the timer, with no doubled timers.
+ *   3b. An alumnus signs in and downloads; the admin dashboard shows no bar.
  *   4. An alumnus on a phone watches My Yearbooks; the admin unpublishes their
  *      yearbook; the bar appears without sideways scrolling. (The yearbook is
  *      published again at the end.)
@@ -16,6 +17,11 @@
  * Env: E2E_BASE, E2E_CHROME, E2E_PASSWORD, E2E_ADMIN, E2E_EDITOR,
  *      E2E_ALUMNUS (batch with a published yearbook), E2E_ALUMNUS2 (batch without one),
  *      E2E_YEARBOOK_ID (the published yearbook of E2E_ALUMNUS's batch).
+ *
+ * E2E_ALUMNUS2 must have no pending or approved yearbook request yet (each run
+ * files one; on the copy, delete that alumnus's rows in yearbook_requests
+ * before running again). If the check stops after unpublishing the yearbook,
+ * it publishes it again before it exits.
  */
 import puppeteer from 'puppeteer-core';
 import { createRequire } from 'module';
@@ -58,6 +64,7 @@ const waitForBar = (page, ms = 45000) =>
 // Watchers and actors in separate browsers, so every window counts as "in front".
 const watch = await launch();
 const act   = await launch();
+let restore = null;   // set while the yearbook is unpublished by this check
 try {
   // ── 1. Pending Requests ─────────────────────────────────────────────────
   const admin = await signIn(watch, ADMIN);
@@ -73,7 +80,11 @@ try {
   await pause(800);
   const req = grad.waitForResponse(r => r.url().includes('/chat/request-yearbook'));
   await grad.click('#alYbReqBtn');
-  ok(/submitted/i.test((await (await req).json()).message || ''), 'another person files a yearbook request');
+  const reqJson = await (await req).json();
+  ok(/submitted/i.test(reqJson.message || ''), 'another person files a yearbook request', reqJson.message);
+  if (reqJson.already_exists) {
+    throw new Error(`${ALUMNUS2} already has a request for their batch (${reqJson.status}); delete it on the copy and run again.`);
+  }
 
   const t0 = Date.now();
   ok(await waitForBar(admin), 'pending: bar appears on its own', `${Math.round((Date.now() - t0) / 1000)} s after the change`);
@@ -124,6 +135,20 @@ try {
   ok(marker.endsWith('/dashboard') && scopes.join() === 'dashboard', 'turbo: checks only the page shown', `asked for: ${scopes.join(', ') || 'nothing'}`);
   ok(versionCalls.length >= 1 && versionCalls.length <= 2, 'turbo: about one check per 30 s, no doubled timers', `${versionCalls.length} checks in 46 s`);
 
+  // ── 3b. Signing in and downloading are not "updates" ────────────────────
+  // The dashboard reads accounts and yearbooks; a sign-in (last sign-in time)
+  // or a download (download count) must not offer Refresh to every admin.
+  const reader = await signIn(act, ALUMNUS);
+  const dl = await reader.evaluate(async id => {
+    const r = await fetch(`/alumnus/yearbook/${id}/download`, { credentials: 'same-origin' });
+    return { status: r.status, type: r.headers.get('content-type') };
+  }, YB_ID);
+  ok(dl.status === 200 && /pdf/i.test(dl.type || ''), 'an alumnus signs in and downloads their yearbook', JSON.stringify(dl));
+  versionCalls.length = 0;
+  await pause(40000);
+  ok(versionCalls.length >= 1 && !(await admin.$('#liveRefreshBar')), 'dashboard: no bar after a sign-in and a download',
+    `${versionCalls.length} check(s), bar ${(await admin.$('#liveRefreshBar')) ? 'shown' : 'not shown'}`);
+
   // ── 4. Alumnus on a phone, My Yearbooks ─────────────────────────────────
   const phone = await signIn(watch, ALUMNUS, { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await phone.goto(BASE + '/alumnus/yearbooks', { waitUntil: 'networkidle2' });
@@ -132,6 +157,10 @@ try {
   const toggle = `.ybw-lib-row[data-id="${YB_ID}"] form[action$="/yearbook/${YB_ID}/status"] button`;
   await adminAct.goto(BASE + '/yearbook', { waitUntil: 'networkidle2' });
   await Promise.all([adminAct.waitForNavigation({ waitUntil: 'networkidle2' }), adminAct.click(toggle)]);
+  restore = async () => {
+    await adminAct.goto(BASE + '/yearbook', { waitUntil: 'networkidle2' });
+    await Promise.all([adminAct.waitForNavigation({ waitUntil: 'networkidle2' }), adminAct.click(toggle)]);
+  };
 
   const phoneBar = await waitForBar(phone, 100000);
   ok(phoneBar, 'alumnus: bar appears when their yearbook is unpublished (60 s checks)');
@@ -144,10 +173,11 @@ try {
     await phone.screenshot({ path: 'storage/logs/live-refresh-phone.png' });
   }
 
-  // Put the yearbook back.
-  await adminAct.goto(BASE + '/yearbook', { waitUntil: 'networkidle2' });
-  await Promise.all([adminAct.waitForNavigation({ waitUntil: 'networkidle2' }), adminAct.click(toggle)]);
+} catch (e) {
+  ok(false, 'check stopped', e.message);
 } finally {
+  // Put the yearbook back.
+  if (restore) await restore().catch(e => ok(false, 'clean-up: publish the yearbook again', e.message));
   await watch.close();
   await act.close();
 }

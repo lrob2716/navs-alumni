@@ -94,8 +94,8 @@
       s.classList.toggle('active', s.id === 'tab-' + name);
     });
     if (name === 'sections') sectionsLoad();
-    // The two-step tab has its own buttons; the settings Save bar does not apply there.
-    document.querySelector('.set-footer')?.toggleAttribute('hidden', name === 'twofactor');
+    // The two-step and batch-year tabs have their own buttons; the settings Save bar does not apply there.
+    document.querySelector('.set-footer')?.toggleAttribute('hidden', name === 'twofactor' || name === 'years');
   };
 
   // Show/hide password fields on the Security tab

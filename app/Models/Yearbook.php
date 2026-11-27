@@ -81,6 +81,17 @@ class Yearbook extends Model
             ->where(fn($q) => $q->whereNull('strand')->orWhere('strand', $alumni->strand));
     }
 
+    /**
+     * Count a download. A download is not an edit, so updated_at is left alone:
+     * it is the "updated" date in the library, the moment an edition was
+     * unpublished (who to tell when it comes back), and part of the
+     * "new updates" check (App\Support\PageVersion).
+     */
+    public function countDownload(): void
+    {
+        static::withoutTimestamps(fn() => $this->increment('downloads'));
+    }
+
     public function isVisibleTo($alumni): bool
     {
         return $alumni
