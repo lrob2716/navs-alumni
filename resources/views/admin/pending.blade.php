@@ -1,11 +1,18 @@
 @extends('layouts.admin')
 @section('title', 'Pending Requests')
 @section('page-title', 'Pending Requests')
+@section('live_scope', 'pending')
 @section('page-sub', 'New portal accounts to approve, and alumni asking for their batch yearbook.')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/admin/pending.css') }}?v={{ filemtime(public_path('css/admin/pending.css')) }}">
 @endpush
 @section('content')
+@php
+  // An email may only wrap at the "@" (never "testing1@gmail.c / om"). Each part is escaped.
+  $splitEmail = fn($email) => str_contains((string) $email, '@')
+      ? e(strstr($email, '@', true)) . '<wbr>' . e(strstr($email, '@'))
+      : e($email);
+@endphp
 
 {{-- ── New accounts: registrations the school did not have on record ── --}}
 <div class="panel pr-accounts" style="--delay:.04s" id="newAccounts">
@@ -22,36 +29,38 @@
     <div class="pr-accounts-empty"><i class="fa fa-circle-check"></i> No accounts waiting. Graduates whose email the school already has are let in automatically.</div>
   @else
   <div class="table-wrap">
-    <table class="data-table">
+    <table class="data-table pr-stack">
       <thead>
-        <tr><th>Name</th><th>Email</th><th>Says they are</th><th>Registered</th><th>Status</th><th>Actions</th></tr>
+        <tr><th>Name</th><th>Says they are</th><th>Registered</th><th>Status</th><th>Actions</th></tr>
       </thead>
       <tbody>
         @foreach($accounts as $acc)
         <tr>
-          <td>
+          <td class="pr-cell-wide">
             <div class="pr-name-cell">
               <div class="pr-avatar">{{ strtoupper(substr($acc['name'], 0, 1)) }}</div>
-              <span>{{ $acc['name'] }}</span>
+              <div class="pr-name-text">
+                <span>{{ $acc['name'] }}</span>
+                <span class="pr-hint pr-email">{!! $splitEmail($acc['email']) !!}</span>
+              </div>
             </div>
           </td>
-          <td><span class="pr-email">{{ $acc['email'] }}</span></td>
-          <td>
+          <td class="pr-cell-wide" data-label="Says they are">
             <strong>{{ $acc['strand'] }} · Batch {{ $acc['year'] }}</strong>
             <div class="pr-hint">{{ $acc['batchmates'] }} other{{ $acc['batchmates'] == 1 ? '' : 's' }} on record for that batch</div>
             @if($acc['minor'])
               <div class="pr-hint" style="color:#b45309;font-weight:600"><i class="fa fa-child"></i> Under 18 · parent/guardian consent: {{ $acc['guardian'] ?: '—' }}</div>
             @endif
           </td>
-          <td><span class="pr-date">{{ $acc['date'] }}</span></td>
-          <td>
+          <td data-label="Registered"><span class="pr-date">{{ $acc['date'] }}</span></td>
+          <td data-label="Status">
             @if($acc['status'] === 'pending')
               <span class="badge badge-pending">Waiting</span>
             @else
               <span class="badge badge-rejected">Rejected</span>
             @endif
           </td>
-          <td>
+          <td class="pr-cell-wide">
             <div class="pr-actions">
               <form method="POST" action="{{ route('accounts.approve', $acc['id']) }}" style="display:inline"
                     onsubmit="return confirm('Approve ' + @js($acc['name']) + '? They can sign in and open the Batch {{ $acc['year'] }} yearbook.')">
@@ -125,14 +134,12 @@
   </div>
 
   <div class="table-wrap">
-    <table class="data-table" id="pendingTable">
+    <table class="data-table pr-stack" id="pendingTable">
       <thead>
         <tr>
           <th>#</th>
           <th>Name</th>
-          <th>Email</th>
-          <th>Strand</th>
-          <th>Batch Year</th>
+          <th>Batch</th>
           <th>Submitted</th>
           <th>Yearbook</th>
           <th>Status</th>
@@ -142,25 +149,28 @@
       <tbody id="pendingBody">
         @forelse($requests as $r)
         <tr data-status="{{ $r['status'] }}">
-          <td><span class="pr-id-badge">#{{ $r['id'] }}</span></td>
-          <td>
+          <td class="pr-cell-id"><span class="pr-id-badge">#{{ $r['id'] }}</span></td>
+          <td class="pr-cell-wide">
             <div class="pr-name-cell">
               <div class="pr-avatar">{{ strtoupper(substr($r['name'], 0, 1)) }}</div>
-              <span>{{ $r['name'] }}</span>
+              {{-- Email under the name, strand beside the year: nine columns did not
+                   fit beside the sidebar and pushed Approve / Reject out of view. --}}
+              <div class="pr-name-text">
+                <span>{{ $r['name'] }}</span>
+                <span class="pr-hint pr-email">{!! $splitEmail($r['email']) !!}</span>
+              </div>
             </div>
           </td>
-          <td><span class="pr-email"><i class="fa fa-envelope" style="font-size:11px;color:var(--muted);margin-right:5px"></i>{{ $r['email'] }}</span></td>
-          <td><span class="alm-strand alm-strand-{{ strtolower($r['strand']) }}">{{ $r['strand'] }}</span></td>
-          <td><strong>{{ $r['batch_year'] }}</strong></td>
-          <td><span class="pr-date"><i class="fa fa-calendar-days" style="font-size:11px;color:var(--muted);margin-right:5px"></i>{{ $r['date'] }}</span></td>
-          <td>
+          <td data-label="Batch" class="pr-cell-batch"><strong>{{ $r['batch_year'] }}</strong> <span class="alm-strand alm-strand-{{ strtolower($r['strand']) }}">{{ $r['strand'] }}</span></td>
+          <td data-label="Submitted"><span class="pr-date"><i class="fa fa-calendar-days" style="font-size:11px;color:var(--muted);margin-right:5px"></i>{{ $r['date'] }}</span></td>
+          <td data-label="Yearbook">
             @if($r['yearbook_ready'])
               <span class="badge badge-success" title="Approving sends them the download link"><i class="fa fa-check"></i> Published</span>
             @else
               <span class="badge badge-pending" title="Approving only tells them it is coming; publish it in Yearbooks">Not yet</span>
             @endif
           </td>
-          <td>
+          <td data-label="Status">
             @if($r['status'] === 'approved')
               <span class="badge badge-success">Approved</span>
             @elseif($r['status'] === 'rejected')
@@ -169,7 +179,7 @@
               <span class="badge badge-pending">Pending</span>
             @endif
           </td>
-          <td>
+          <td class="pr-cell-wide pr-cell-actions">
             <div class="pr-actions">
               @if($r['status'] === 'pending')
                 <form method="POST" action="{{ route('pending.approve', $r['id']) }}" style="display:inline"
@@ -194,7 +204,7 @@
         </tr>
         @empty
         <tr id="emptyRow">
-          <td colspan="9">
+          <td colspan="7">
             <div class="al-empty" style="padding:40px 0">
               <div class="al-empty-icon"><i class="fa fa-inbox"></i></div>
               <h3>No requests found</h3>
@@ -205,7 +215,7 @@
         @endforelse
         @if(count($requests))
         <tr id="emptyState" hidden>
-          <td colspan="9">
+          <td colspan="7">
             <div class="al-empty" style="padding:32px 0">
               <div class="al-empty-icon"><i class="fa fa-filter"></i></div>
               <h3>No matching requests</h3>

@@ -2,6 +2,7 @@
 
 @section('title', 'Dashboard')
 @section('page-title', 'Dashboard')
+@section('live_scope', 'dashboard')
 
 @section('content')
 

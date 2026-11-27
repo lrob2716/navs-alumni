@@ -5,7 +5,8 @@
     "scripts": {
         "test:e2e": "node tests/e2e/run.mjs",
         "test:e2e:firefox": "node tests/e2e/firefox.mjs",
-        "test:e2e:flows": "node tests/e2e/flows-check.mjs"
+        "test:e2e:flows": "node tests/e2e/flows-check.mjs",
+        "test:e2e:live": "node tests/e2e/live-refresh-check.mjs"
     },
     "devDependencies": {
         "axe-core": "^4.10.2",

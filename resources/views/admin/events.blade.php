@@ -2,6 +2,7 @@
 
 @section('title', 'Event Archive')
 @section('page-title', 'Event Archive')
+@section('live_scope', 'events')
 
 @section('content')
 @php $canPublish = auth()->user()->canPublish(); @endphp

@@ -30,7 +30,7 @@
 
 .ann-cat-update {
   background: rgba(217, 119, 6, .10);
-  color: #d97706;
+  color: #92400e;   /* as .badge-pending elsewhere; #d97706 was ~3:1, below the 4.5:1 small text needs */
   border: 1px solid rgba(217, 119, 6, .22);
 }
 
@@ -56,7 +56,7 @@
   font-size: 11px;
   font-weight: 700;
   background: rgba(217, 119, 6, .10);
-  color: #d97706;
+  color: #92400e;   /* as .badge-pending elsewhere; #d97706 was ~3:1, below the 4.5:1 small text needs */
   border: 1px solid rgba(217, 119, 6, .22);
 }
 

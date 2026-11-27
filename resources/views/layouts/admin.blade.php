@@ -15,6 +15,7 @@
 
   <link rel="stylesheet" href="{{ asset('css/admin/dashboard.css') }}?v={{ filemtime(public_path('css/admin/dashboard.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/admin/modal-fix.css') }}?v={{ filemtime(public_path('css/admin/modal-fix.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/live-refresh.css') }}?v={{ filemtime(public_path('css/live-refresh.css')) }}">
   @stack('styles')
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
   <script src="{{ asset('js/turbo.js') }}?v={{ filemtime(public_path('js/turbo.js')) }}" defer></script>
@@ -295,6 +296,7 @@
     @endif
 
     @yield('content')
+    @include('partials.page-version')
   </main>
 
 </div>
@@ -420,6 +422,7 @@
 @endif
 
 <script src="{{ asset('js/admin/dashboard.js') }}?v={{ filemtime(public_path('js/admin/dashboard.js')) }}"></script>
+<script src="{{ asset('js/live-refresh.js') }}?v={{ filemtime(public_path('js/live-refresh.js')) }}"></script>
 
 @stack('modals')
 @stack('scripts')

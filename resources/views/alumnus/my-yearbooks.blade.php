@@ -1,6 +1,7 @@
 @extends('layouts.alumnus')
 
 @section('page-title', 'My Yearbooks')
+@section('live_scope', 'alumnus-yearbooks')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('css/alumnus/my-yearbooks.css') }}?v={{ filemtime(public_path('css/alumnus/my-yearbooks.css')) }}">

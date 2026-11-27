@@ -1,6 +1,7 @@
 @extends('layouts.alumnus')
 
 @section('page-title', 'Dashboard')
+@section('live_scope', 'alumnus-dashboard')
 
 @php
   $annStyle = [

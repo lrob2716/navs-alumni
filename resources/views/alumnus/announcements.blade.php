@@ -1,6 +1,7 @@
 @extends('layouts.alumnus')
 
 @section('page-title', 'Announcements')
+@section('live_scope', 'alumnus-announcements')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('css/alumnus/announcements.css') }}?v={{ filemtime(public_path('css/alumnus/announcements.css')) }}">

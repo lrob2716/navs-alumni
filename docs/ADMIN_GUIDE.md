@@ -9,6 +9,8 @@ For school staff who run the portal. **Administrators** can do everything; **Yea
 2. **Messages**: answer alumni. Your reply pauses the AI auto-reply for 15 minutes.
 3. Glance at the **Activity Log** for anything unexpected.
 
+**What updates by itself:** open chats (every few seconds), and the sidebar badges and bell (every 30 seconds). Lists such as Pending Requests, Alumni, Announcements, Event Archive and the Dashboard show a **"This page has new updates — Refresh"** bar when someone else changes them; the page never reloads on its own, so nothing you are typing is lost. Alumni get the same bar on their Dashboard, My Yearbooks and Announcements.
+
 ## 2. Building a yearbook (editors and admins)
 1. **Yearbooks** → pick the batch (and strand, for a strand edition) → **Open editor**.
 2. Work page by page from the left list. Dots show **Ready** (green), **Needs work** (orange), **Optional** (grey).

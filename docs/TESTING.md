@@ -37,7 +37,8 @@ E2E_ADMIN=... E2E_EDITOR=... E2E_ALUMNUS=... E2E_PASSWORD=... npm run test:e2e
 
 | Suite | Result |
 |---|---|
-| PHPUnit | **88 tests, 444 assertions, all passed** (5 unit, 83 feature incl. 14 attack tests, 22 action tests and 8 production tests: HTTPS redirect behind a proxy, forged host, secure cookies, code-integrity detection, system alerts, deploy check) |
+| PHPUnit | **93 tests, 484 assertions, all passed** (5 unit, 88 feature incl. 14 attack tests, 22 action tests, 5 "new updates" bar tests and 8 production tests: HTTPS redirect behind a proxy, forged host, secure cookies, code-integrity detection, system alerts, deploy check) |
+| Browser: "This page has new updates" bar (`npm run test:e2e:live`, needs `E2E_YEARBOOK_ID`; database rows only, no files) | **14 / 14** checks (November 27, 2026): the bar appears on Pending Requests after another person's request (23 s), passes the accessibility check, Refresh shows the new row; Dismiss keeps it away; after Turbo page changes only the shown page is checked, once per 30 s; on a phone (My Yearbooks, 60 s checks) it fits without sideways scrolling |
 | Browser: changed flows (`npm run test:e2e:flows`, needs `E2E_YEARBOOK_ID`; database rows only, no files) | editor sees live announcements locked; unpublish → alumnus requests → approve (a stale second tab cannot approve twice) → publish again → the alumnus is told (November 27, 2026) |
 | Browser: Firefox 160 | **54 / 54** pages passed (November 19, 2026) |
 | Browser: pages checked | **54** (5 guest, 12 admin, 5 editor, 5 alumnus pages × desktop and phone) |

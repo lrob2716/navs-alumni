@@ -2,6 +2,7 @@
 
 @section('title', 'Announcements')
 @section('page-title', 'Announcements')
+@section('live_scope', 'announcements')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('css/admin/announcements.css') }}?v={{ filemtime(public_path('css/admin/announcements.css')) }}">

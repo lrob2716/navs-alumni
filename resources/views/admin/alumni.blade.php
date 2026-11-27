@@ -2,6 +2,7 @@
 
 @section('title', 'Alumni Records')
 @section('page-title', 'Alumni Records')
+@section('live_scope', 'alumni')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/admin/alumni.css') }}?v={{ filemtime(public_path('css/admin/alumni.css')) }}">

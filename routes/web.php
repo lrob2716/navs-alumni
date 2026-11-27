@@ -40,6 +40,8 @@ Route::get('/chat-attachment/{id}', [ChatController::class, 'attachment'])->midd
 Route::middleware(['auth', 'role:admin,editor', 'throttle:actions'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    // Has this page's data changed since it was opened? (public/js/live-refresh.js)
+    Route::get('/admin/page-version/{scope}', [\App\Http\Controllers\PageVersionController::class, 'show'])->name('admin.page.version')->where('scope', '[a-z-]+');
 
     Route::post  ('/admin/ai-chat',          [ChatController::class, 'adminAiChat'])         ->name('admin.ai.chat')->middleware('throttle:ai');
     Route::get   ('/admin/ai-history',       [ChatController::class, 'adminAiHistory'])      ->name('admin.ai.history');
@@ -158,6 +160,7 @@ Route::middleware(['auth', 'role:admin,editor', 'throttle:actions'])->group(func
 
 Route::middleware(['auth', 'role:alumnus', 'throttle:actions'])->prefix('alumnus')->name('alumnus.')->group(function () {
     Route::get('/dashboard',     [AlumnusDashboardController::class, 'dashboard'])    ->name('dashboard');
+    Route::get('/page-version/{scope}', [\App\Http\Controllers\PageVersionController::class, 'show'])->name('page.version')->where('scope', '[a-z-]+');
     Route::get('/announcements', [AlumnusDashboardController::class, 'announcements'])->name('announcements');
     Route::get('/yearbooks',     [AlumnusDashboardController::class, 'yearbooks'])    ->name('yearbooks');
     Route::get('/profile',       [AlumnusDashboardController::class, 'profile'])      ->name('profile');

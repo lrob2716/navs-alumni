@@ -79,6 +79,15 @@ async function check(page, role, vpName, path) {
 
   let axe = [];
   if (vpName === 'desktop') {
+    // Panels and rows fade in; measured mid-fade their colours look washed out
+    // and the contrast check fails at random. Wait for the entrance animations
+    // (not looping ones such as spinners), at most 3 s.
+    await page.evaluate(() => Promise.race([
+      Promise.all(document.getAnimations()
+        .filter(a => a.effect?.getTiming().iterations !== Infinity)
+        .map(a => a.finished.catch(() => {}))),
+      new Promise(r => setTimeout(r, 3000)),
+    ]));
     await page.evaluate(AXE);
     axe = await page.evaluate(async () => {
       const r = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] });

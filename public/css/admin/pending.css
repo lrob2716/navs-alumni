@@ -499,3 +499,44 @@
   background: linear-gradient(135deg, var(--primary), #c41e1e); color: #fff;
   font-size: 13px; font-weight: 700;
 }
+
+/* ── Both tables: name with the email under it, buttons always reachable ── */
+.pr-name-text { display: flex; flex-direction: column; min-width: 0; }
+.pr-name-text .pr-email { font-weight: 400; overflow-wrap: break-word; }   /* wraps at the "@" (<wbr>) */
+.pr-cell-batch { white-space: nowrap; }
+.pr-cell-batch .alm-strand { margin-left: 4px; }
+/* On a narrow desktop Reject goes under Approve instead of off the edge. */
+.pr-stack .pr-actions { flex-wrap: wrap; }
+
+/* Phones: each row becomes a card, so Approve / Reject are on screen without
+   scrolling the table sideways. Inline display:none from the filter still wins. */
+@media (max-width: 700px) {
+  .pr-stack thead { display: none; }
+  .pr-stack, .pr-stack tbody { display: block; width: 100%; }
+  .pr-stack tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 14px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border, rgba(0, 0, 0, .06));
+  }
+  .pr-stack tbody tr:last-child { border-bottom: none; }
+  .pr-stack td { display: block; padding: 0; border: 0; min-width: 0; }
+  .pr-stack td.pr-cell-wide, .pr-stack td[colspan] { grid-column: 1 / -1; }
+  .pr-stack td.pr-cell-id { display: none; }
+  .pr-stack td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted, #6b7280);
+  }
+  .pr-stack .pr-actions { gap: 8px; }
+  .pr-stack .pr-actions form { flex: 1 1 0; }
+  .pr-stack .pr-actions .pr-btn { width: 100%; min-height: 40px; justify-content: center; }
+  /* A decided request has no buttons: no empty line in the card. */
+  .pr-stack .pr-cell-actions:not(:has(form)) { display: none; }
+}

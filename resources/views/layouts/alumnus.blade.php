@@ -11,6 +11,7 @@
   <title>@yield('page-title', 'Dashboard') · Digital Archive &amp; NAVS Alumni Communication System</title>
   <link rel="stylesheet" href="{{ asset('css/alumnus/layout.css') }}?v={{ filemtime(public_path('css/alumnus/layout.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/alumnus/chat.css') }}?v={{ filemtime(public_path('css/alumnus/chat.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/live-refresh.css') }}?v={{ filemtime(public_path('css/live-refresh.css')) }}">
   @stack('styles')
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
 </head>
@@ -29,6 +30,7 @@
   @include('alumnus.partials.topbar')
 
   @yield('content')
+  @include('partials.page-version')
 
 </div>
 
@@ -139,6 +141,7 @@
 </script>
 <script src="{{ asset('js/alumnus/layout.js') }}?v={{ filemtime(public_path('js/alumnus/layout.js')) }}"></script>
 <script src="{{ asset('js/alumnus/chat.js') }}?v={{ filemtime(public_path('js/alumnus/chat.js')) }}"></script>
+<script src="{{ asset('js/live-refresh.js') }}?v={{ filemtime(public_path('js/live-refresh.js')) }}"></script>
 @stack('scripts')
 </body>
 </html>
