@@ -11,6 +11,9 @@
  *      green ("Saved"); the message appears at the top centre.
  *   6. Page dots update by themselves: lyrics typed -> School Hymn turns green,
  *      lyrics cleared -> orange, with the reason beside Save.
+ *   7. Text style: pressing + or - shows no message, no box and does not mark
+ *      the page unsaved; the text boxes change size / font at once (like Word);
+ *      the change is saved by itself.
  *   0. (first) Opening the editor keeps the stored Secretary's message (it was
  *      saved over with the empty box), and switching batch does not copy one
  *      batch's message into another. Uses E2E_OTHER_BATCH (default 2020) too.
@@ -44,7 +47,7 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
 const tmp = mkdtempSync(join(tmpdir(), 'yb-autosave-'));
-let page, original = null, originalLyrics = null, uploaded = false;
+let page, original = null, originalLyrics = null, originalStyle = null, uploaded = false;
 
 const savedKey = key => page.evaluate(async (b, k) =>
   (await (await fetch(`/yearbook/content?batch_year=${b}`, { headers: { Accept: 'application/json' } })).json()).text[k], BATCH, key);
@@ -177,6 +180,39 @@ try {
   ok((await dot()) === 'missing' && /Needs work/.test(await chip()) && /lyrics/i.test(await chip()),
     'lyrics cleared: orange by itself, with the reason beside Save', `${await dot()} | ${await chip()}`);
 
+  // ── 7. Text style: live, quiet, saved ────────────────────────────────────
+  const styleOf = () => page.evaluate(async b =>
+    (await (await fetch(`/yearbook/content?batch_year=${b}`, { headers: { Accept: 'application/json' } })).json()).style, BATCH);
+  originalStyle = await styleOf();
+  await page.evaluate(() => setRightTab('style'));
+  await pause(400);
+  const sizeOf = sel => page.$eval(sel, el => parseFloat(getComputedStyle(el).fontSize));
+  const before = await sizeOf(lyrics);
+  const scaleBefore = parseInt(originalStyle.font_scale || 100, 10);
+  const plus = '#ybTextSettings .yed-size-btn[onclick*="font_scale"][aria-label="Bigger"]';
+  await page.click(plus);
+  await pause(250);
+  const after = await sizeOf(lyrics);
+  ok(after > before, 'pressing + makes the body text bigger at once', `${before}px -> ${after}px`);
+  ok(!(await page.$('#ybToast')) && !(await page.$('.yed-style-actions')) && !/Unsaved/i.test(await label()),
+    'no message, no box, the page is not marked unsaved', await label());
+  await pause(1500);
+  ok(parseInt((await styleOf()).font_scale, 10) === scaleBefore + 1, 'the new size is saved by itself', `${scaleBefore} -> ${(await styleOf()).font_scale}`);
+  ok(!(await page.$('#ybToast')), 'still no message after it saved');
+
+  const content = await page.evaluate(async b =>
+    (await fetch(`/yearbook/content?batch_year=${b}`, { headers: { Accept: 'application/json' } })).json(), BATCH);
+  const other = Object.keys(content.fonts?.script || {}).find(k => k !== content.style.font_script && content.font_samples?.script?.[k]?.family);
+  if (other) {
+    await page.evaluate(k => chooseFont('script', k), other);
+    await pause(300);
+    const fam  = await page.$eval(field, el => getComputedStyle(el).fontFamily);
+    const want = content.font_samples.script[other].family;
+    ok(fam.includes(want), 'choosing a heading font changes the heading box at once', `${other}: ${fam}`);
+    await pause(1500);
+    ok((await styleOf()).font_script === other, 'and it is saved by itself');
+  }
+
   // ── 3. Typing while a save runs ──────────────────────────────────────────
   await typeAt('Hymn autosave two');
   await pause(2050);                       // the save starts about now
@@ -201,6 +237,12 @@ try {
       await page.select('#sharedBatchYear', BATCH); await pause(800);
       await page.click('#step1Next'); await page.waitForSelector('#ybApp:not([hidden])');
       await openPage('hymn');
+      if (originalStyle) {
+        await page.evaluate(async (b, style) => {
+          await fetch('/yearbook/content', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: JSON.stringify({ batch_year: b, style }) });
+        }, BATCH, originalStyle);
+      }
       if (original !== null) {
         await page.$eval(field, (el, v) => { el.value = v; }, original);
         if (originalLyrics !== null) await page.$eval(lyrics, (el, v) => { el.value = v; }, originalLyrics);

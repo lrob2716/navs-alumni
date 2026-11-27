@@ -524,21 +524,6 @@ html.dark .yed-specimen { box-shadow: inset 0 0 0 4px #fffdf8; }
 .yed-swatch-custom i { background: var(--surface); border-radius: 50%; width: 16px; height: 16px; display: grid; place-items: center; font-size: 9px; }
 .yed-swatch-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
 
-/* Apply / Undo: pinned to the bottom of the panel while there are changes */
-.yed-style-actions {
-  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin: 2px 0 0; min-width: 0;
-  border-radius: 12px; background: var(--surface2); border: 1px solid var(--border);
-}
-.yed-style-actions > div { display: flex; gap: 8px; }
-.yed-style-actions .btn { flex: 1; min-width: 0; }
-.yed-style-actions .btn-outline { flex: 0 0 auto; }
-.yed-style-status { font-size: 11.5px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-.yed-style-actions:not(.is-dirty) .yed-style-status i { color: #16a34a; }
-.yed-style-actions.is-dirty { position: sticky; bottom: 8px; z-index: 2; border-color: #f59e0b; background: #fffbeb; box-shadow: 0 8px 24px rgba(16, 24, 40, .12); }
-.yed-style-actions.is-dirty .yed-style-status { color: #b45309; }
-html.dark .yed-style-actions.is-dirty { background: #2a2210; }
-html.dark .yed-style-actions.is-dirty .yed-style-status { color: #fcd34d; }
-
 /* ═════ Calmer layout ═════════════════════════════════════════════════════ */
 
 /* Plain, soft canvas (no dotted pattern) */
@@ -645,3 +630,24 @@ html.dark .yed-page-status.is-missing { color: #fcd34d; }
   .yed-canvas-actions { width: 100%; justify-content: space-between; }
   .yed-page-status { order: 3; max-width: 100%; }
 }
+
+/* ─── Text boxes in the yearbook's own fonts (follow the Style panel live) ─ */
+#ybSheet [data-yb-role],
+#ybInspectGrad [data-yb-role] { transition: font-size .12s ease; }
+#ybSheet [data-yb-role="script"],
+#ybInspectGrad [data-yb-role="script"] {
+  font-family: var(--yb-font-script, inherit);
+  font-size: calc(22px * var(--yb-size-script, 1));
+  color: var(--yb-accent, inherit);
+}
+#ybSheet [data-yb-role="serif"],
+#ybInspectGrad [data-yb-role="serif"] {
+  font-family: var(--yb-font-serif, inherit);
+  font-size: calc(14.5px * var(--yb-size-serif, 1));
+}
+#ybSheet [data-yb-role="sans"],
+#ybInspectGrad [data-yb-role="sans"] {
+  font-family: var(--yb-font-sans, inherit);
+  font-size: calc(14px * var(--yb-size-sans, 1));
+}
+@media (prefers-reduced-motion: reduce) { #ybSheet [data-yb-role], #ybInspectGrad [data-yb-role] { transition: none; } }

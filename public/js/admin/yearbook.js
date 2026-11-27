@@ -2604,7 +2604,8 @@ window.saveText = function (button) {
 // ─── Text Style (right panel) ─────────────────────────────────────────────────
 // Word-style: the fonts, sizes and colour sit beside the page you are editing.
 // Click into any text box and the card of the font it prints in lights up.
-// Changes are a draft (with a live sample) until "Apply to Yearbook".
+// A change shows at once in the page's text boxes and saves itself quietly
+// half a second later: no Apply button, no message.
 
 // Browser copies of the yearbook fonts, so every sample is drawn in its font.
 function injectFontFaces(samples) {
@@ -2718,23 +2719,50 @@ async function loadFontsPanel(keepDraft = false) {
     <div class="yed-swatches">
       ${STYLE_SWATCHES.map(([hex, name]) => `<button type="button" class="yed-swatch${hex.toLowerCase() === String(d.accent_color).toLowerCase() ? ' active' : ''}" style="--sw:${hex}" title="${name}" aria-label="${name}" onclick="pickAccent('${hex}')"></button>`).join('')}
       <label class="yed-swatch-custom" title="Pick any colour"><input type="color" value="${esc(d.accent_color)}" aria-label="Custom accent colour" onchange="pickAccent(this.value)"><i class="fa fa-eye-dropper"></i></label>
-    </div>
-
-    <div class="yed-style-actions${styleDirty() ? ' is-dirty' : ''}">
-      <span class="yed-style-status">${styleDirty() ? '<i class="fa fa-circle-dot"></i> Saving in a moment…' : '<i class="fa fa-circle-check"></i> Saved to the yearbook'}</span>
-      <div>
-        <button type="button" class="btn btn-outline btn-sm" onclick="undoStyle()" ${styleDirty() ? '' : 'disabled'}><i class="fa fa-rotate-left"></i> Undo</button>
-        <button type="button" class="btn btn-primary btn-sm" id="ybApplyStyle" hidden onclick="saveFonts(this)" ${styleDirty() ? '' : 'disabled'}><i class="fa fa-check"></i> Apply</button>
-      </div>
     </div>`;
 
   highlightContextRole(state.contextRole);
+  applyStyleToSheet();
 }
 
+// A style change: show it in the text boxes now, save it quietly in a moment.
 function styleChanged() {
-  if (styleDirty()) noteEdit();
+  applyStyleToSheet();
   loadFontsPanel(true);
+  if (styleDirty()) scheduleStyleSave();
 }
+
+let styleTimer = null;
+function scheduleStyleSave() {
+  clearTimeout(styleTimer);
+  styleTimer = setTimeout(() => { if (styleDirty()) saveFonts(); }, 600);
+}
+
+// Like Word: every text box on the page shows the font, size and colour its
+// text prints in, and follows the style panel while you change it.
+const ROLE_SCALE = { script: 'heading_scale', serif: 'name_scale', sans: 'font_scale' };
+function applyStyleToSheet() {
+  const d    = state.styleDraft;
+  const root = document.querySelector('.yed-body');
+  if (!d || !root) return;
+  Object.entries(ROLE_SCALE).forEach(([role, scale]) => {
+    root.style.setProperty(`--yb-font-${role}`, fontStack(role, d[`font_${role}`]));
+    root.style.setProperty(`--yb-size-${role}`, String((parseInt(d[scale], 10) || 100) / 100));
+  });
+  root.style.setProperty('--yb-accent', d.accent_color || '#9b1c1c');
+  tagTextRoles();
+}
+
+function tagTextRoles() {
+  document.querySelectorAll('#ybSheet textarea, #ybSheet input[type="text"], #ybSheet input:not([type]), #ybInspectGrad textarea, #ybInspectGrad input[type="text"]')
+    .forEach(el => { const role = fieldRole(el); if (role && el.dataset.ybRole !== role) el.dataset.ybRole = role; });
+}
+
+// Panels draw their text boxes later; give new ones their font too.
+let tagTimer = null;
+const tagObserver = new MutationObserver(() => { clearTimeout(tagTimer); tagTimer = setTimeout(tagTextRoles, 50); });
+['ybSheet', 'ybInspectGrad'].forEach(id => { const el = $(id); if (el) tagObserver.observe(el, { childList: true, subtree: true }); });
+abort.signal.addEventListener('abort', () => tagObserver.disconnect());
 
 window.toggleFontList = function (role) {
   state.openFontList = state.openFontList === role ? null : role;
@@ -2764,6 +2792,7 @@ window.setScale = function (key, value) {
   const spec = { heading_scale: ['.yed-spec-title', 26], name_scale: ['.yed-spec-name', 15], font_scale: ['.yed-spec-body', 11.5] }[key];
   const el = document.querySelector(`#ybTextSettings ${spec[0]}`);
   if (el) el.style.fontSize = `${(spec[1] * state.styleDraft[key] / 100).toFixed(1)}px`;
+  applyStyleToSheet();
   clearTimeout(state.scaleTimer);
   state.scaleTimer = setTimeout(styleChanged, 350);
 };
@@ -2779,24 +2808,17 @@ window.pickAccent = function (hex) {
   styleChanged();
 };
 
-window.undoStyle = function () {
-  state.styleDraft = null;
-  state.openFontList = null;
-  loadFontsPanel();
-  if (!state.sheetDirty) setSaveState('saved');   // the style was the only unsaved change
-};
-
-window.saveFonts = function (button) {
-  if (!requireYear() || !state.styleDraft) return;
+window.saveFonts = async function () {
+  if (!getYear() || !state.styleDraft || !state.content) return;
+  clearTimeout(styleTimer);
   const style = Object.fromEntries(STYLE_KEYS.map(k => [k, k.endsWith('scale') ? parseInt(state.styleDraft[k], 10) : state.styleDraft[k]]));
-
-  return busy(button || $('ybApplyStyle'), 'Applying…', async () => {
+  try {
     await api(R.content, { method: 'POST', body: { batch_year: getYear(), style } });
-    Object.assign(state.content.style, style);
-    toast('Text style applied to the yearbook.', 'success');
-    loadFontsPanel(true);
+    Object.assign(state.content.style, style);   // a newer change made meanwhile is saved by its own timer
     if (state.mode === 'preview') renderPagePreview();
-  });
+  } catch (e) {
+    toast(e.message, 'error');
+  }
 };
 
 // ─── Which font does the focused text print in? ───────────────────────────────
