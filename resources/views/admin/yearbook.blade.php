@@ -195,9 +195,6 @@
         <button type="button" class="btn btn-outline" id="buildPreviewBtn" onclick="buildPreview()" title="Build the whole book as a PDF to check or print">
           <i class="fa fa-book-open"></i> <span>Preview Book</span>
         </button>
-        <button type="button" class="btn btn-outline" onclick="saveCurrent()" title="Save this page (Ctrl+S)">
-          <i class="fa fa-floppy-disk"></i> <span>Save</span>
-        </button>
         @if($canPublish)
         <button type="button" class="btn btn-primary" onclick="publishFlow()" title="Preview the finished book, then publish it to the batch">
           <i class="fa fa-upload"></i> <span>Publish</span>
@@ -245,9 +242,16 @@
             <div class="yed-page-title" id="ybPageTitle">Page</div>
             <div class="yed-page-sub" id="ybPageSub"></div>
           </div>
-          <div class="yed-mode" role="tablist" aria-label="View">
-            <button type="button" class="active" id="ybModeEdit" role="tab" aria-selected="true" onclick="setMode('edit')"><i class="fa fa-pen"></i> Edit</button>
-            <button type="button" id="ybModePreview" role="tab" aria-selected="false" onclick="setMode('preview')"><i class="fa fa-eye"></i> See This Page</button>
+          <div class="yed-canvas-actions">
+            <span class="yed-page-status" id="ybPageStatus" role="status" hidden></span>
+            <div class="yed-mode" role="tablist" aria-label="View">
+              <button type="button" class="active" id="ybModeEdit" role="tab" aria-selected="true" onclick="setMode('edit')"><i class="fa fa-pen"></i> Edit</button>
+              <button type="button" id="ybModePreview" role="tab" aria-selected="false" onclick="setMode('preview')"><i class="fa fa-eye"></i> See This Page</button>
+            </div>
+            {{-- The only Save button; every change also saves by itself. --}}
+            <button type="button" class="btn btn-primary yed-save-btn" id="ybSaveBtn" onclick="saveCurrent()" title="Save this page (Ctrl+S). Changes also save by themselves.">
+              <i class="fa fa-floppy-disk"></i> <span>Save</span>
+            </button>
           </div>
         </div>
 

@@ -7,6 +7,13 @@
  *   2. Wording typed without pressing Save is saved by itself (quietly).
  *   3. Typing again while that save runs: the later text is saved too.
  *   4. Typing and leaving at once through the sidebar: saved before leaving.
+ *   5. Only one Save button on every page, at the top of the page; it turns
+ *      green ("Saved"); the message appears at the top centre.
+ *   6. Page dots update by themselves: lyrics typed -> School Hymn turns green,
+ *      lyrics cleared -> orange, with the reason beside Save.
+ *   0. (first) Opening the editor keeps the stored Secretary's message (it was
+ *      saved over with the empty box), and switching batch does not copy one
+ *      batch's message into another. Uses E2E_OTHER_BATCH (default 2020) too.
  *   Afterwards the wording is put back and the picture removed again.
  *
  * Uses a batch WITHOUT its own hymn background (E2E_BATCH, default 2022):
@@ -26,6 +33,7 @@ const PASS   = process.env.E2E_PASSWORD || 'Passw0rd!';
 const ADMIN  = process.env.E2E_ADMIN || 'uitest-admin@example.test';
 const BATCH  = process.env.E2E_BATCH || '2022';
 const KEY    = 'hymn_title_script';
+const OTHER  = process.env.E2E_OTHER_BATCH || '2020';
 
 const own = () => readdirSync('public/images/yearbook').filter(f => f.startsWith(`hymn-bg-${BATCH}.`));
 if (own().length) { console.error(`Batch ${BATCH} already has its own hymn background (${own()}); pick another E2E_BATCH.`); process.exit(2); }
@@ -36,10 +44,17 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
 const tmp = mkdtempSync(join(tmpdir(), 'yb-autosave-'));
-let page, original = null, uploaded = false;
+let page, original = null, originalLyrics = null, uploaded = false;
 
-const saved = () => page.evaluate(async (b, k) =>
-  (await (await fetch(`/yearbook/content?batch_year=${b}`, { headers: { Accept: 'application/json' } })).json()).text[k], BATCH, KEY);
+const savedKey = key => page.evaluate(async (b, k) =>
+  (await (await fetch(`/yearbook/content?batch_year=${b}`, { headers: { Accept: 'application/json' } })).json()).text[k], BATCH, key);
+const saved = () => savedKey(KEY);
+const lyrics = '#ybPanel-design .yed-design-input[data-key="hymn_text"]';
+const dot  = () => page.$eval('#ybDot-hymn', d => (d.className.match(/is-(\w+)/) || [])[1] || '');
+const chip = () => page.$eval('#ybPageStatus', c => c.hidden ? '' : c.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
+const visibleSaves = () => page.$$eval('#ybApp button, #ybApp a', els => els
+  .filter(e => e.offsetParent !== null && /\bsave/i.test(e.textContent) && !e.closest('.yb-editor, [data-ed]'))
+  .map(e => e.id || e.textContent.replace(/\s+/g, ' ').trim()));
 const label = () => page.$eval('#ybSaveState', e => e.textContent.trim()).catch(() => '');
 const field = `#ybPanel-design .yed-design-input[data-key="${KEY}"]`;
 const slot  = '#ybPanel-design .yb-slot[data-type="page"]';
@@ -60,12 +75,54 @@ try {
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle2' }), page.click('#loginBtn')]);
 
   await page.goto(BASE + '/yearbook', { waitUntil: 'networkidle2' });
+
+  // ── 0. Opening the editor and switching batch keep the messages ──────────
+  const messagesOf = b => page.evaluate(async y =>
+    (await (await fetch(`/yearbook/content?batch_year=${y}`, { headers: { Accept: 'application/json' } })).json()).messages, b);
+  await page.evaluate(async b => {
+    await fetch('/yearbook/content', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json',
+      'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+      body: JSON.stringify({ batch_year: b, messages: { secretary_message: 'Keep this message.', secretary_name: 'Keep Name', secretary_title: 'Keep Title' } }) });
+  }, BATCH);
+  const otherBefore = JSON.stringify(await messagesOf(OTHER));
+  await page.select('#sharedBatchYear', BATCH);
+  await pause(800);
+  await page.click('#step1Next');
+  await page.waitForSelector('#ybApp:not([hidden])');
+  await pause(2500);
+  const kept = await messagesOf(BATCH);
+  ok(kept.secretary_message === 'Keep this message.' && kept.secretary_name === 'Keep Name',
+    "opening the editor keeps the Secretary's message", JSON.stringify(kept));
+  await openPage('secretary_message');
+  await pause(800);
+  ok(await page.$eval('#contentTextarea', t => t.value) === 'Keep this message.', 'and shows it on its page');
+  await page.evaluate(() => leaveEditor());
+  await page.select('#sharedBatchYear', OTHER);
+  await pause(800);
+  await page.click('#step1Next');
+  await page.waitForSelector('#ybApp:not([hidden])');
+  await pause(2500);
+  ok(JSON.stringify(await messagesOf(OTHER)) === otherBefore, `switching to Batch ${OTHER} does not copy Batch ${BATCH}'s message into it`);
+  await page.evaluate(() => leaveEditor());
   await page.select('#sharedBatchYear', BATCH);
   await pause(800);
   await page.click('#step1Next');
   await page.waitForSelector('#ybApp:not([hidden])');
   await openPage('hymn');
   original = await saved();
+  originalLyrics = await savedKey('hymn_text');
+
+  // ── 5. One Save button, at the top of the page ───────────────────────────
+  const counts = [];
+  for (const id of ['cover', 'secretary_message', 'honors', 'advisers', 'staff', 'verses', 'events', 'hymn']) {
+    await openPage(id);
+    await pause(500);
+    const saves = await visibleSaves();
+    counts.push(`${id}:${saves.length === 1 && saves[0] === 'ybSaveBtn' ? 1 : saves.join('+') || 0}`);
+  }
+  ok(counts.every(c => c.endsWith(':1')), 'only one Save button on every page', counts.join(' '));
+  ok(await page.$eval('#ybSaveBtn', b => !!b.closest('.yed-canvas-bar') && !b.closest('.yed-top')),
+    'it sits at the top of the page, not in the header');
 
   // ── 1. Page picture survives moving to another page ──────────────────────
   const png = await page.evaluate(() => {
@@ -95,6 +152,30 @@ try {
   ok(/All changes saved/.test(await label()), 'saved by itself, no Save button pressed', await label());
   ok((await saved()) === 'Hymn autosave one', 'the server has the new wording', await saved());
   ok(!(await page.$('#ybToast')), 'no pop-up for an automatic save');
+  ok(await page.$eval('#ybSaveBtn', b => b.classList.contains('is-saved') && /Saved/.test(b.textContent)),
+    'the Save button turns green: "Saved"');
+
+  // Pressing Save: one message, at the top centre.
+  await page.click('#ybSaveBtn');
+  await page.waitForSelector('#ybToast', { timeout: 10000 });
+  const t = await page.$eval('#ybToast', el => {
+    const r = el.getBoundingClientRect();
+    return { text: el.textContent.trim(), top: Math.round(r.top), off: Math.round(Math.abs(r.left + r.width / 2 - innerWidth / 2)) };
+  });
+  ok(/All changes on this page are saved/.test(t.text) && t.top < 60 && t.off < 4, 'Save shows one message at the top centre', JSON.stringify(t));
+
+  // ── 6. Page dots update by themselves ────────────────────────────────────
+  await page.focus(lyrics);
+  await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
+  await page.keyboard.type('Test verse for the autosave check');
+  await pause(5000);
+  ok((await dot()) === 'ok' && /Ready/.test(await chip()), 'lyrics typed: School Hymn turns green by itself', `${await dot()} | ${await chip()}`);
+  await page.focus(lyrics);
+  await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
+  await page.keyboard.press('Backspace');
+  await pause(5000);
+  ok((await dot()) === 'missing' && /Needs work/.test(await chip()) && /lyrics/i.test(await chip()),
+    'lyrics cleared: orange by itself, with the reason beside Save', `${await dot()} | ${await chip()}`);
 
   // ── 3. Typing while a save runs ──────────────────────────────────────────
   await typeAt('Hymn autosave two');
@@ -122,6 +203,7 @@ try {
       await openPage('hymn');
       if (original !== null) {
         await page.$eval(field, (el, v) => { el.value = v; }, original);
+        if (originalLyrics !== null) await page.$eval(lyrics, (el, v) => { el.value = v; }, originalLyrics);
         await page.evaluate(() => saveCurrent({ quiet: true }));
       }
       if (uploaded) {

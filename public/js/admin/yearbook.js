@@ -54,7 +54,7 @@ const val          = id => $(id)?.value ?? '';
 
 function toast(message, type = 'info') {
   if (type === 'error') state.errorCount = (state.errorCount || 0) + 1;
-  else if (state.autoSaving) return;   // automatic saves show only in the "All changes saved" label
+  else if (state.autoSaving || state.batchSaving) return;   // one message per Save; automatic saves only change the label
   else if (type === 'success' && state.dirty && !$('ybApp')?.hidden) setSaveState('saved');
   $('ybToast')?.remove();
   const icons = { error: 'circle-exclamation', success: 'circle-check', info: 'circle-info' };
@@ -74,6 +74,16 @@ window.showYbToast = toast;
 
 // Building PDFs (whole book, print copy, page preview, events album) can take minutes.
 const SLOW_ROUTES = () => [R.generate, R.print, R.previewPage, R.eventsAlbum].filter(Boolean);
+// Requests that change nothing in the yearbook (previews, the AI writer).
+const NO_STATUS_REFRESH = () => [R.print, R.previewPage, R.ai].filter(Boolean);
+
+// After a save, upload or removal the page dots, "ready" count and checklist
+// update by themselves (once, shortly after a burst of changes).
+let statusTimer = null;
+function refreshStatusSoon() {
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => { if (!$('ybApp')?.hidden) loadBuildStep(); }, 700);
+}
 
 async function request(url, { method = 'GET', body = null, form = null, timeout = null } = {}) {
   const headers = { 'Accept': 'application/json', 'X-CSRF-TOKEN': meta('csrf-token'), 'X-Requested-With': 'XMLHttpRequest' };
@@ -93,6 +103,8 @@ async function request(url, { method = 'GET', body = null, form = null, timeout 
     }
     throw new Error('Could not reach the server. Check your connection and try again.');
   }
+
+  if (res.ok && method !== 'GET' && !NO_STATUS_REFRESH().some(r => url.startsWith(r))) refreshStatusSoon();
 
   if (!res.ok) {
     const data  = await res.json().catch(() => ({}));
@@ -1064,6 +1076,7 @@ window.openPage = async function (id) {
     $('messagePanel').style.display = 'none';
   }
 
+  renderPageStatus();
   await renderDesign(page);
   $('ybCanvas').scrollTop = 0;
   // Stacked layout (tablet/phone): bring the page itself into view.
@@ -1228,6 +1241,18 @@ function setSaveState(kind) {
   }[kind];
   el.className = `yed-save-state ${look[0]}`;
   el.innerHTML = `<i class="fa ${look[1]}"></i> ${look[2]}`;
+
+  // The one Save button (top of the page): Save -> Saving... -> Saved.
+  const btn = $('ybSaveBtn');
+  if (btn) {
+    btn.disabled = kind === 'saving';
+    btn.classList.toggle('is-saved', kind === 'saved');
+    btn.innerHTML = {
+      dirty:  '<i class="fa fa-floppy-disk"></i> <span>Save</span>',
+      saving: '<i class="fa fa-spinner fa-spin"></i> <span>Saving…</span>',
+      saved:  '<i class="fa fa-circle-check"></i> <span>Saved</span>',
+    }[kind];
+  }
 }
 
 function markDirty() { if (!state.dirty) setSaveState('dirty'); }
@@ -1300,16 +1325,24 @@ window.saveCurrent = async function ({ quiet = false } = {}) {
 };
 
 async function saveCurrentNow(quiet, seq) {
-  const errorsBefore = state.errorCount;
-  if (styleDirty()) await saveFonts();
-  const buttons = Array.from(document.querySelectorAll('#ybSheet [data-save], #ybSheet .ybw-cb-save-bar .ybw-btn-primary'))
-    .filter((b, i, all) => b.offsetParent !== null && !b.disabled && all.indexOf(b) === i);
+  const errorsBefore = state.errorCount || 0;
+  state.batchSaving = true;
+  try { await saveParts(); }
+  finally { state.batchSaving = false; }
+  const failed = (state.errorCount || 0) > errorsBefore;
+  if (!quiet && !failed) toast('All changes on this page are saved.', 'success');
+  finishSave(errorsBefore, seq);
+}
 
-  if (!buttons.length) {
-    if (!quiet) toast(state.page === 'graduates' ? 'Graduate details save automatically as you type.' : 'Pictures on this page save as soon as you add them.', 'info');
-    finishSave(errorsBefore, seq);
-    return;
-  }
+// The parts of a page each keep their own (hidden) save action; the one Save
+// button at the top runs those of the parts on screen.
+async function saveParts() {
+  if (styleDirty()) await saveFonts();
+  const onScreen = b => (b.closest('.ybw-cb-save-bar') || b).parentElement?.offsetParent != null;
+  const buttons = Array.from(document.querySelectorAll('#ybSheet [data-save], #ybSheet .ybw-cb-save-bar .ybw-btn-primary'))
+    .filter((b, i, all) => onScreen(b) && !b.disabled && all.indexOf(b) === i);
+
+  if (!buttons.length) return;
 
   setSaveState('saving');
   for (const button of buttons) {
@@ -1320,7 +1353,6 @@ async function saveCurrentNow(quiet, seq) {
       a === 'this' ? button : /^-?\d+(\.\d+)?$/.test(a) ? Number(a) : a.replace(/^['"]|['"]$/g, ''));
     await window[call[1]](...args);
   }
-  finishSave(errorsBefore, seq);
 }
 
 function finishSave(errorsBefore, seq) {
@@ -1527,6 +1559,7 @@ window.goToStep = function (step) {
 
 async function loadContent() {
   state.content = null;
+  state.messageLoaded = null;
   if (!getYear()) return;
   try {
     state.content = await api(withQuery(R.content, { batch_year: getYear() }));
@@ -1805,6 +1838,7 @@ function markSavedTabs() {
 
 async function showMessageEditor(type) {
   const tab     = MESSAGE_TABS[type];
+  state.messageLoaded = null;   // the boxes still hold another message until filled below
   const content = await ensureContent();
   if (!content || state.selectedType !== type) return;
 
@@ -1824,12 +1858,17 @@ async function showMessageEditor(type) {
       label: `${tab.label.replace(' Message', '')} photo`, icon: 'fa-user-tie', cls: 'yb-person-slot',
     });
   }
+  state.messageLoaded = `${getYear()}|${type}`;
 }
 
 function messageDraft() {
   const type = state.selectedType;
   const tab  = MESSAGE_TABS[type];
   if (!tab || !state.content) return null;
+  // Only a message whose boxes were filled for this batch and page. Otherwise the
+  // empty (or another page's) boxes were saved over it: opening the editor wiped
+  // the Secretary's message, and one batch's message could land in another.
+  if (state.messageLoaded !== `${getYear()}|${type}`) return null;
 
   const draft = { [type]: $('contentTextarea').value.trim() };
   if (tab.who) {
@@ -2625,7 +2664,7 @@ async function loadFontsPanel(keepDraft = false) {
   const openList = state.openFontList || null;
 
   el.innerHTML = `
-    <p class="yed-pane-intro">How text looks across the whole yearbook. Try a look, then press <strong>Apply</strong>.</p>
+    <p class="yed-pane-intro">How text looks across the whole yearbook. Pick a look; it saves by itself.</p>
 
     <div class="yed-specimen" style="--acc:${esc(d.accent_color)}" aria-hidden="true">
       <div class="yed-spec-title" style="font-family:${esc(fontStack('script', d.font_script))};font-size:${(26 * d.heading_scale / 100).toFixed(1)}px">Handumanan ${esc(getYear())}</div>
@@ -2682,10 +2721,10 @@ async function loadFontsPanel(keepDraft = false) {
     </div>
 
     <div class="yed-style-actions${styleDirty() ? ' is-dirty' : ''}">
-      <span class="yed-style-status">${styleDirty() ? '<i class="fa fa-circle-dot"></i> Not applied yet' : '<i class="fa fa-circle-check"></i> Applied to the yearbook'}</span>
+      <span class="yed-style-status">${styleDirty() ? '<i class="fa fa-circle-dot"></i> Saving in a moment…' : '<i class="fa fa-circle-check"></i> Saved to the yearbook'}</span>
       <div>
         <button type="button" class="btn btn-outline btn-sm" onclick="undoStyle()" ${styleDirty() ? '' : 'disabled'}><i class="fa fa-rotate-left"></i> Undo</button>
-        <button type="button" class="btn btn-primary btn-sm" id="ybApplyStyle" onclick="saveFonts(this)" ${styleDirty() ? '' : 'disabled'} title="Use this style for the whole yearbook"><i class="fa fa-check"></i> Apply</button>
+        <button type="button" class="btn btn-primary btn-sm" id="ybApplyStyle" hidden onclick="saveFonts(this)" ${styleDirty() ? '' : 'disabled'}><i class="fa fa-check"></i> Apply</button>
       </div>
     </div>`;
 
@@ -2857,16 +2896,19 @@ const CHECK_PAGE_BY_LABEL = { 'Front cover': 'cover', 'Vision & Mission backgrou
 const checkPage = item => CHECK_PAGE_BY_LABEL[item.label] || (item.tab === 'step2' ? 'graduates' : item.tab);
 
 /** The "Ready to Publish" checklist on the right, and the status dot of every page. */
+let checkSeq = 0;
 async function loadBuildStep() {
   updatePrintHint();
   const el = $('ybChecklist');
   if (!el || !getYear()) return;
   if (!el.querySelector('.yed-check')) el.innerHTML = '<div class="yed-muted"><i class="fa fa-spinner fa-spin"></i> Checking the yearbook…</div>';
+  const seq = ++checkSeq;
 
   try {
     const query = { batch_year: getYear() };
     if (getStrand()) query.strand = getStrand();
     const items = (await api(withQuery(R.checklist, query))).items || [];
+    if (seq !== checkSeq) return;   // a newer check is on its way
 
     const done = items.filter(i => i.status === 'ok').length;
     $('bsReady').textContent    = `${done}/${items.length}`;
@@ -2880,11 +2922,20 @@ async function loadBuildStep() {
       if (!(page in pageStatus) || rank[i.status] > rank[pageStatus[page]]) pageStatus[page] = i.status;
     });
     const label = { ok: 'Ready', missing: 'Needs work', optional: 'Optional (left out if empty)' };
-    document.querySelectorAll('.yed-page-item .yed-dot').forEach(dot => {
-      const status = pageStatus[dot.id.replace('ybDot-', '')];
-      dot.className = 'yed-dot' + (status ? ` is-${status}` : '');
-      dot.title     = label[status] || '';
+    // What is still missing on each page, for the tooltips and the chip by Save.
+    state.pageStatus = {};
+    items.forEach(i => {
+      const page  = checkPage(i);
+      const entry = state.pageStatus[page] ||= { status: pageStatus[page], todo: [] };
+      if (i.status !== 'ok') entry.todo.push(`${i.label}: ${i.detail}`);
     });
+    document.querySelectorAll('.yed-page-item .yed-dot').forEach(dot => {
+      const page   = dot.id.replace('ybDot-', '');
+      const status = pageStatus[page];
+      dot.className = 'yed-dot' + (status ? ` is-${status}` : '');
+      dot.title     = [label[status], ...(state.pageStatus[page]?.todo || [])].filter(Boolean).join('\n');
+    });
+    renderPageStatus();
     // Each folded group shows the most urgent status of its pages.
     document.querySelectorAll('.yed-group').forEach(group => {
       const statuses = [...group.querySelectorAll('.yed-page-item .yed-dot')].map(d => (d.className.match(/is-(\w+)/) || [])[1]).filter(Boolean);
@@ -2926,6 +2977,23 @@ async function loadBuildStep() {
   } catch (e) {
     el.innerHTML = `<div class="yed-muted">${esc(e.message)}</div>`;
   }
+}
+
+function renderPageStatus() {
+  const chip = $('ybPageStatus');
+  if (!chip) return;
+  const info = state.pageStatus?.[state.page];
+  chip.hidden = !info?.status;
+  if (!info?.status) return;
+  const text = {
+    ok:       '<i class="fa fa-circle-check"></i> Ready',
+    missing:  '<i class="fa fa-circle-exclamation"></i> Needs work',
+    optional: '<i class="fa fa-circle-minus"></i> Optional',
+  }[info.status];
+  const todo = info.todo.map(t => t.split(': ').slice(1).join(': '));
+  chip.className = `yed-page-status is-${info.status}`;
+  chip.innerHTML = text + (todo.length ? ` <span>· ${esc(todo.join(' · '))}</span>` : '');
+  chip.title     = info.todo.join('\n') || 'Everything this page needs is in place.';
 }
 
 // Jump from a checklist item to the page that fixes it.

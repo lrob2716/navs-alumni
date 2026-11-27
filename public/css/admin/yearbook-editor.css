@@ -616,3 +616,32 @@ html.dark .yed-rtabs button.active { color: #f87171; }
 .yed-preview .yed-preview-pages:not([hidden]) {
   width: min(100%, 860px); height: 100%; min-height: 520px; border-radius: 4px;
 }
+
+/* ─── One Save button (top of the page) and the page status chip ───────── */
+/* Each part of a page keeps its own save action for Save and autosave, but
+   only the one button at the top is shown. */
+#ybSheet .ybw-cb-save-bar,
+#ybSheet [data-save] { display: none !important; }
+
+.yed-canvas-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+.yed-save-btn { min-width: 104px; justify-content: center; }
+.yed-save-btn.is-saved,
+.yed-save-btn.is-saved:hover { background: #15803d !important; border-color: #15803d !important; color: #fff !important; }
+.yed-save-btn:disabled { opacity: .85; cursor: progress; }
+
+.yed-page-status {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 340px;
+  padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.yed-page-status span { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.yed-page-status.is-ok       { background: rgba(22, 163, 74, .1);  color: #166534; }
+.yed-page-status.is-missing  { background: rgba(217, 119, 6, .12); color: #92400e; }
+.yed-page-status.is-optional { background: var(--surface3);        color: var(--muted); }
+html.dark .yed-page-status.is-ok      { color: #86efac; }
+html.dark .yed-page-status.is-missing { color: #fcd34d; }
+
+@container yed (max-width: 640px) {
+  .yed-canvas-actions { width: 100%; justify-content: space-between; }
+  .yed-page-status { order: 3; max-width: 100%; }
+}
