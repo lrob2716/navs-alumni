@@ -650,7 +650,8 @@ html.dark .yed-page-status.is-missing { color: #fcd34d; }
   font-family: var(--yb-font-sans, inherit);
   font-size: calc(14px * var(--yb-size-sans, 1));
 }
-/* Dark mode: a dark accent (navy, black) on a dark box is unreadable, so lighten it */
+/* Dark mode: show the accent lightened, so navy or black stays readable on a dark
+   box (!important beats the site-wide dark rule that makes every input --text) */
 html.dark #ybSheet [data-yb-role="script"],
-html.dark #ybInspectGrad [data-yb-role="script"] { color: color-mix(in srgb, var(--yb-accent, #9b1c1c) 45%, #fff); }
+html.dark #ybInspectGrad [data-yb-role="script"] { color: color-mix(in srgb, var(--yb-accent, #9b1c1c) 45%, #fff) !important; }
 @media (prefers-reduced-motion: reduce) { #ybSheet [data-yb-role], #ybInspectGrad [data-yb-role] { transition: none; } }
