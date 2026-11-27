@@ -1560,6 +1560,7 @@ window.goToStep = function (step) {
 async function loadContent() {
   state.content = null;
   state.messageLoaded = null;
+  state.styleDraft = null;   // another batch: its own style, never the last one's draft
   if (!getYear()) return;
   try {
     state.content = await api(withQuery(R.content, { batch_year: getYear() }));
@@ -2808,18 +2809,29 @@ window.pickAccent = function (hex) {
   styleChanged();
 };
 
-window.saveFonts = async function () {
-  if (!getYear() || !state.styleDraft || !state.content) return;
+// Style saves run one after another, so an older save can never land after
+// (and overwrite) a newer one.
+let styleSaveChain = Promise.resolve();
+window.saveFonts = function () {
   clearTimeout(styleTimer);
+  const run = styleSaveChain.then(saveFontsNow);
+  styleSaveChain = run.catch(() => {});
+  return run;
+};
+
+async function saveFontsNow() {
+  if (!getYear() || !styleDirty()) return;   // nothing new since the last save
+  const content = state.content;
   const style = Object.fromEntries(STYLE_KEYS.map(k => [k, k.endsWith('scale') ? parseInt(state.styleDraft[k], 10) : state.styleDraft[k]]));
   try {
     await api(R.content, { method: 'POST', body: { batch_year: getYear(), style } });
-    Object.assign(state.content.style, style);   // a newer change made meanwhile is saved by its own timer
+    Object.assign(content.style, style);   // a newer change made meanwhile is saved by its own timer
     if (state.mode === 'preview') renderPagePreview();
   } catch (e) {
     toast(e.message, 'error');
+    setSaveState('dirty');                 // the Save button tries again
   }
-};
+}
 
 // ─── Which font does the focused text print in? ───────────────────────────────
 
