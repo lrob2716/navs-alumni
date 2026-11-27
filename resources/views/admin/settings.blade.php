@@ -32,6 +32,10 @@
         <i class="fa fa-calendar-days"></i> Batch years
       </button>
       @endif
+      <button type="button" class="set-tab {{ $startTab === 'sections' ? 'active' : '' }}" data-tab="sections"
+              onclick="settingsSwitchTab('sections')">
+        <i class="fa fa-layer-group"></i> Sections
+      </button>
       <button type="button" class="set-tab {{ $startTab === 'assistant' ? 'active' : '' }}" data-tab="assistant"
               onclick="settingsSwitchTab('assistant')">
         <i class="fa fa-robot"></i> AI Assistant
@@ -44,10 +48,6 @@
               onclick="settingsSwitchTab('twofactor')">
         <i class="fa fa-mobile-screen"></i> Two-step sign-in
         @unless(auth()->user()->hasTwoFactor())<span class="set-tab-dot" title="Not turned on yet"></span>@endunless
-      </button>
-      <button type="button" class="set-tab" data-tab="sections"
-              onclick="settingsSwitchTab('sections')">
-        <i class="fa fa-layer-group"></i> Sections
       </button>
     </div>
 

@@ -17,7 +17,7 @@ For school staff who run the portal. **Administrators** can do everything; **Yea
 3. **Photos:** click a picture to replace, crop, rotate or apply a filter; drag pictures between slots to swap them; click to view full size.
 4. **Text style** (right panel): pick a quick look, change fonts and sizes, press **Apply**.
 5. **See This Page** shows the page exactly as it will print. **Preview Book** builds the whole PDF without publishing.
-6. Changes save automatically when you move to another page (or press **Save**).
+6. Changes save by themselves about 2 seconds after you stop typing, and straight away when you open another page, switch browser tab or leave the editor; the label under the title shows *Saving…* then *All changes saved*. Pictures save as soon as you add them. **Save** still works if you want to be sure.
 7. **Publish** (top right) builds the final PDF and makes it available to that batch (or strand). Editors without permission see **Draft only**: ask an administrator to publish.
 
 Printing: in the preview press **Print**. For a double-sided copy keep *Print on both sides* on and choose *Flip on long edge*. Test with a few pages first.

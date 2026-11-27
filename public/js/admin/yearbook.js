@@ -54,6 +54,7 @@ const val          = id => $(id)?.value ?? '';
 
 function toast(message, type = 'info') {
   if (type === 'error') state.errorCount = (state.errorCount || 0) + 1;
+  else if (state.autoSaving) return;   // automatic saves show only in the "All changes saved" label
   else if (type === 'success' && state.dirty && !$('ybApp')?.hidden) setSaveState('saved');
   $('ybToast')?.remove();
   const icons = { error: 'circle-exclamation', success: 'circle-check', info: 'circle-info' };
@@ -208,6 +209,10 @@ const slotHooks = {
       tag.textContent = custom ? 'This batch only' : (url ? 'Shared default' : 'Not set');
       tag.className   = 'yb-page-tag' + (custom ? ' custom' : '');
     }
+    // The page design is drawn again from the loaded content when you come back
+    // to the page; without this the new picture "vanished" until a reload.
+    const entry = state.content?.page_images.find(p => p.slot === slotParams(slot).slot);
+    if (entry) { entry.url = url; entry.custom = !!custom; }
   },
 };
 
@@ -1227,30 +1232,86 @@ function setSaveState(kind) {
 
 function markDirty() { if (!state.dirty) setSaveState('dirty'); }
 
+// ─── Autosave ─────────────────────────────────────────────────────────────────
+// Every edit saves by itself 2 s after the last keystroke or style change, and
+// straight away when you switch browser tab or leave the editor. Edits made
+// while a save is running stay "unsaved" and are saved next.
+
+const AUTOSAVE_MS = 2000;
+state.editSeq = 0;
+let autosaveTimer = null;
+
+function noteEdit() {
+  state.editSeq++;
+  markDirty();
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(autosave, AUTOSAVE_MS);
+}
+
+const hasUnsaved = () => state.dirty || styleDirty();
+const editorOpen = () => !!$('ybApp') && !$('ybApp').hidden && !!getYear();
+
+async function autosave() {
+  clearTimeout(autosaveTimer);
+  autosaveTimer = null;
+  if (!editorOpen() || !hasUnsaved()) return;
+  if (state.saving) { autosaveTimer = setTimeout(autosave, AUTOSAVE_MS); return; }
+  state.autoSaving = true;
+  try { await saveCurrent({ quiet: true }); }
+  finally { state.autoSaving = false; }
+}
+
+// Switching to another browser tab or window.
+listen(document, 'visibilitychange', () => { if (document.visibilityState === 'hidden') autosave(); });
+
+// Leaving through the sidebar (Turbo): save first, then go.
+listen(document, 'turbo:before-visit', async e => {
+  if (!editorOpen() || !hasUnsaved()) return;
+  e.preventDefault();
+  await autosave();
+  window.Turbo ? Turbo.visit(e.detail.url) : (window.location.href = e.detail.url);
+});
+
+// Closing or reloading the tab: a save cannot finish in time, so the browser asks first.
+listen(window, 'beforeunload', e => {
+  if (!editorOpen() || !hasUnsaved()) return;
+  autosave();
+  e.preventDefault();
+  e.returnValue = '';
+});
+
 // Typing anywhere on the page (except graduate details, which save themselves) marks it unsaved.
 listen(document, 'input', e => {
   if ($('ybApp')?.hidden) return;
   if (!e.target.closest('#ybSheet, #ybPanel-design')) return;
   if (e.target.closest('#ybPanel-graduates, .ybw-grad-details')) return;
   state.sheetDirty = true;
-  markDirty();
+  noteEdit();
 });
 
 /** Save everything on the current page: presses each visible Save button in turn. */
 window.saveCurrent = async function ({ quiet = false } = {}) {
   if (!getYear()) return;
+  if (state.saving) return state.saving;   // already saving: wait for that save
+  const seq = state.editSeq;
+  state.saving = saveCurrentNow(quiet, seq);
+  try { return await state.saving; }
+  finally { state.saving = null; }
+};
+
+async function saveCurrentNow(quiet, seq) {
+  const errorsBefore = state.errorCount;
   if (styleDirty()) await saveFonts();
   const buttons = Array.from(document.querySelectorAll('#ybSheet [data-save], #ybSheet .ybw-cb-save-bar .ybw-btn-primary'))
     .filter((b, i, all) => b.offsetParent !== null && !b.disabled && all.indexOf(b) === i);
 
   if (!buttons.length) {
     if (!quiet) toast(state.page === 'graduates' ? 'Graduate details save automatically as you type.' : 'Pictures on this page save as soon as you add them.', 'info');
-    setSaveState('saved');
+    finishSave(errorsBefore, seq);
     return;
   }
 
   setSaveState('saving');
-  const errorsBefore = state.errorCount;
   for (const button of buttons) {
     // Handlers look like saveHonors(this) or saveEvent(12, this): call them and wait.
     const call = (button.getAttribute('onclick') || '').match(/^\s*(\w+)\(([^)]*)\)\s*;?\s*$/);
@@ -1259,8 +1320,14 @@ window.saveCurrent = async function ({ quiet = false } = {}) {
       a === 'this' ? button : /^-?\d+(\.\d+)?$/.test(a) ? Number(a) : a.replace(/^['"]|['"]$/g, ''));
     await window[call[1]](...args);
   }
-  setSaveState(state.errorCount > errorsBefore ? 'dirty' : 'saved');
-};
+  finishSave(errorsBefore, seq);
+}
+
+function finishSave(errorsBefore, seq) {
+  if ((state.errorCount || 0) > (errorsBefore || 0)) setSaveState('dirty');   // shown as an error; saved again on the next edit
+  else if (state.editSeq !== seq) { setSaveState('dirty'); autosaveTimer = setTimeout(autosave, AUTOSAVE_MS); }   // typed meanwhile
+  else setSaveState('saved');
+}
 
 // ─── Photo Settings (the selected picture) ───────────────────────────────────
 
@@ -1434,7 +1501,9 @@ window.enterEditor = async function () {
 
 window.leaveEditor = async function () {
   await saveMessageIfChanged();
-  if (state.dirty && !confirm('This page has unsaved changes. Leave the editor anyway?')) return;
+  if (hasUnsaved()) await saveCurrent({ quiet: true });
+  // Only when saving failed (the error is shown): ask before dropping the edits.
+  if (state.dirty && !confirm('Some changes on this page could not be saved. Leave the editor anyway?')) return;
   clearSelection();
   setMode('edit');
   $('ybApp').hidden   = true;
@@ -2624,7 +2693,7 @@ async function loadFontsPanel(keepDraft = false) {
 }
 
 function styleChanged() {
-  if (styleDirty()) markDirty();
+  if (styleDirty()) noteEdit();
   loadFontsPanel(true);
 }
 

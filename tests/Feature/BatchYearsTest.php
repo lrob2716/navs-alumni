@@ -93,7 +93,9 @@ class BatchYearsTest extends TestCase
         $this->actingAs($this->editor)->get(route('settings.index', ['tab' => 'years']))->assertOk()
             ->assertDontSee('id="tab-years"', false);
         $this->actingAs($this->admin)->get(route('settings.index', ['tab' => 'years']))->assertOk()
-            ->assertSee('id="tab-years"', false)->assertSee(route('settings.years.add'), false);
+            ->assertSee('id="tab-years"', false)->assertSee(route('settings.years.add'), false)
+            // Sections sits right beside Batch years.
+            ->assertSeeInOrder(['data-tab="general"', 'data-tab="years"', 'data-tab="sections"', 'data-tab="assistant"'], false);
     }
 
     public function test_alumni_type_their_own_year_and_the_admin_sees_it_in_settings(): void
