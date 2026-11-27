@@ -59,6 +59,13 @@ class AnnouncementController extends Controller
     {
         $announcement = Announcement::findOrFail($id);
 
+        // A published announcement is what alumni read right now, so changing
+        // it is the same as publishing new text.
+        if ($announcement->status === 'published' && !auth()->user()->canPublish()) {
+            return redirect()->route('announcements.index')
+                ->with('error', 'This announcement is live, so only an administrator (or an editor allowed to publish) can change it.');
+        }
+
         $data = $request->validate([
             'title'    => 'required|string|max:255',
             'category' => 'required|in:Event,Activity,Workshop,Newsletter,Notice,Update',

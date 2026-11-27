@@ -595,9 +595,14 @@ class YearbookGeneratorController extends Controller
         // instead of piling up duplicates in the library.
         $yearbook = Yearbook::where('batch_year', $batchYear)->where('title', $title)->latest('id')->first();
         $isUpdate = (bool) $yearbook;
+        // An edition that was unpublished comes back: alumni approved meanwhile are told.
+        $hiddenSince = $isUpdate && !$yearbook->isPublished() ? $yearbook->updated_at : null;
 
         if ($isUpdate) {
-            $yearbook->deleteFile();
+            // Never the file just written (two builds within the same second).
+            if ($yearbook->file_path !== 'yearbooks/' . $fileName) {
+                $yearbook->deleteFile();
+            }
             $yearbook->update([
                 'strand'    => $strand,
                 'status'    => Yearbook::PUBLISHED,
@@ -619,7 +624,7 @@ class YearbookGeneratorController extends Controller
             ]);
         }
 
-        $notified = YearbookNotifier::announceAfterResponse($batchYear, $yearbook, $isUpdate);
+        $notified = YearbookNotifier::announceAfterResponse($batchYear, $yearbook, $isUpdate, $hiddenSince);
         \App\Models\AuditLog::record(
             $isUpdate ? 'yearbook.republished' : 'yearbook.published',
             ($isUpdate ? 'Republished ' : 'Published ') . $yearbook->title . ' from the Yearbook Editor',

@@ -244,11 +244,15 @@ class AlumniController extends Controller
         $data = $request->validate([
             'first_name'     => 'required|string|max:100',
             'last_name'      => 'required|string|max:100',
-            'email'          => 'required|email|unique:alumni,email',
+            'email'          => ['required', 'email', 'unique:alumni,email',
+                                 // A staff sign-in already uses it, so the graduate could never register.
+                                 Rule::unique('users', 'email')->where(fn($q) => $q->whereIn('role', User::STAFF_ROLES))],
             'strand'         => ['required', Rule::exists('strands', 'code')],
             'year_graduated' => 'required|digits:4|integer|min:1990|max:2099',
             'achievements'   => 'nullable|string',
             'photo'          => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=8000,max_height=8000',
+        ], [
+            'email.unique' => 'This email is already used by an alumni record or a staff account.',
         ]);
 
         $data['name'] = trim($data['first_name'] . ' ' . $data['last_name']);

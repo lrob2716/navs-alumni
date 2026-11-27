@@ -84,6 +84,15 @@ class StrandController extends Controller
                 foreach (['alumni', 'alumnus_profiles', 'sections', 'yearbook_sections', 'yearbooks'] as $table) {
                     DB::table($table)->where('strand', $strand->code)->update(['strand' => $data['code']]);
                 }
+                // Strand editions are titled "Yearbook 2024 – STEM"; publishing again
+                // finds the edition to replace by that title.
+                foreach (DB::table('yearbooks')->where('strand', $data['code'])->get(['id', 'title']) as $yb) {
+                    $suffix = ' – ' . $strand->code;
+                    if (str_ends_with($yb->title, $suffix)) {
+                        DB::table('yearbooks')->where('id', $yb->id)
+                            ->update(['title' => substr($yb->title, 0, -strlen($suffix)) . ' – ' . $data['code']]);
+                    }
+                }
             }
             $strand->update($data);
         });

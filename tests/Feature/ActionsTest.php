@@ -210,6 +210,106 @@ class ActionsTest extends TestCase
             ->assertDontSee(route('alumni.import'));
     }
 
+    public function test_deciding_a_request_or_account_twice_changes_nothing(): void
+    {
+        [, $alumni] = $this->alumnus();
+        $r = YearbookRequest::create(['alumni_id' => $alumni->id, 'batch_year' => 2019, 'status' => 'pending']);
+
+        $this->patch(route('pending.approve', $r->id))->assertSessionHas('success');
+        // Second click (or a second tab): no change, no second message.
+        $this->patch(route('pending.approve', $r->id))->assertSessionHas('error');
+        $this->patch(route('pending.reject', $r->id))->assertSessionHas('error');
+        $this->assertSame('approved', $r->fresh()->status);
+        $this->assertSame(1, Conversation::where('alumni_id', $alumni->id)->first()->messages()->count());
+
+        // A deactivated account is not switched back on from the Pending page.
+        $off = User::create(['name' => 'Off', 'email' => 'off@example.test', 'password' => bcrypt('x'), 'role' => 'alumnus', 'status' => 'inactive']);
+        $this->patch(route('accounts.approve', $off->id))->assertSessionHas('error');
+        $this->patch(route('accounts.reject', $off->id))->assertSessionHas('error');
+        $this->assertSame('inactive', $off->fresh()->status);
+
+        // A rejected registration can still be approved later.
+        $no = User::create(['name' => 'Later', 'email' => 'later@example.test', 'password' => bcrypt('x'), 'role' => 'alumnus', 'status' => 'rejected']);
+        $this->patch(route('accounts.approve', $no->id))->assertSessionHas('success');
+        $this->assertSame('active', $no->fresh()->status);
+    }
+
+    public function test_editor_without_publishing_cannot_change_a_live_announcement(): void
+    {
+        $editor = User::create(['name' => 'Ed', 'email' => 'ed@example.test', 'password' => bcrypt('x'), 'role' => 'editor', 'status' => 'active', 'can_publish' => false]);
+        $live   = Announcement::create(['title' => 'Live news', 'category' => 'Notice', 'content' => 'Original', 'status' => 'published']);
+        $draft  = Announcement::create(['title' => 'Draft news', 'category' => 'Notice', 'content' => 'x', 'status' => 'draft']);
+
+        $this->actingAs($editor);
+        $this->put(route('announcements.update', $live->id), ['title' => 'Changed', 'category' => 'Notice', 'content' => 'Changed', 'status' => 'published'])
+            ->assertSessionHas('error');
+        $this->assertSame('Original', $live->fresh()->content);
+
+        // Drafts stay editable.
+        $this->put(route('announcements.update', $draft->id), ['title' => 'Draft v2', 'category' => 'Notice', 'content' => 'y', 'status' => 'draft'])
+            ->assertSessionHas('success');
+        $this->assertSame('Draft v2', $draft->fresh()->title);
+
+        // The page offers only what they may do: no Edit on the live one, no Delete at all.
+        $this->app->usePublicPath(base_path('public'));   // the page reads its stylesheet's date (read only)
+        $page = $this->get(route('announcements.index'))->assertOk();
+        $page->assertSee('ann-locked', false)->assertDontSee('ann-btn-delete', false);
+    }
+
+    public function test_republishing_a_hidden_yearbook_tells_those_who_asked_meanwhile(): void
+    {
+        [, $approved] = $this->alumnus('approved@example.test');
+        [, $pending]  = $this->alumnus('pending@example.test');
+        [, $quiet]    = $this->alumnus('quiet@example.test');
+
+        $yb = Yearbook::create(['title' => 'Yearbook 2019', 'batch_year' => 2019, 'status' => Yearbook::UNPUBLISHED,
+            'file_path' => 'yearbooks/y.pdf', 'file_name' => 'y.pdf', 'file_size' => 10]);
+        Yearbook::where('id', $yb->id)->update(['updated_at' => now()->subHour()]);   // hidden an hour ago
+
+        // Approved while hidden ("you'll get a message when it's published"), and one still waiting.
+        YearbookRequest::create(['alumni_id' => $approved->id, 'batch_year' => 2019, 'status' => 'approved']);
+        $waiting = YearbookRequest::create(['alumni_id' => $pending->id, 'batch_year' => 2019, 'status' => 'pending']);
+
+        $this->patch(route('yearbook.status', $yb->id))->assertSessionHas('success');
+
+        $this->assertTrue($yb->fresh()->isPublished());
+        $this->assertSame('approved', $waiting->fresh()->status);
+        $this->assertStringContainsString('is now available', Conversation::where('alumni_id', $approved->id)->first()->messages()->value('body'));
+        $this->assertStringContainsString('has just been published', Conversation::where('alumni_id', $pending->id)->first()->messages()->value('body'));
+        // The rest of the batch already had it once; they are not messaged again.
+        $this->assertNull(Conversation::where('alumni_id', $quiet->id)->first());
+    }
+
+    public function test_alumni_record_cannot_take_a_staff_email(): void
+    {
+        $this->post(route('alumni.store'), ['first_name' => 'A', 'last_name' => 'B', 'email' => 'admin@example.test',
+            'strand' => 'STEM', 'year_graduated' => 2021])->assertSessionHasErrors('email');
+        $this->post(route('alumni.store'), ['first_name' => 'A', 'last_name' => 'B', 'email' => 'new2021@example.test',
+            'strand' => 'STEM', 'year_graduated' => 2021])->assertSessionHasNoErrors();
+        $this->assertSame(1, Alumni::where('year_graduated', 2021)->count());
+    }
+
+    public function test_ai_assistant_offline_reply_reads_correctly(): void
+    {
+        [, $alumni] = $this->alumnus();
+        YearbookRequest::create(['alumni_id' => $alumni->id, 'batch_year' => 2019, 'status' => 'pending']);
+
+        $this->postJson(route('admin.ai.chat'), ['message' => 'Any pending yearbooks?'])
+            ->assertJsonPath('reply', 'There is 1 pending yearbook request awaiting review.');
+    }
+
+    public function test_renaming_a_strand_renames_its_yearbook_edition(): void
+    {
+        $s = Strand::where('code', 'STEM')->first();
+        $yb = Yearbook::create(['title' => 'Yearbook 2019 – STEM', 'batch_year' => 2019, 'strand' => 'STEM', 'status' => Yearbook::PUBLISHED,
+            'file_path' => 'yearbooks/s.pdf', 'file_name' => 's.pdf', 'file_size' => 10]);
+
+        $this->put(route('strands.update', $s->id), ['code' => 'STEMX', 'name' => 'STEM'])->assertSessionHasNoErrors();
+
+        $this->assertSame('STEMX', $yb->fresh()->strand);
+        $this->assertSame('Yearbook 2019 – STEMX', $yb->fresh()->title);
+    }
+
     public function test_logout_ends_the_session(): void
     {
         $this->post(route('logout'))->assertRedirect();

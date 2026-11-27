@@ -168,7 +168,7 @@
                 <i class="fa {{ $isPub ? 'fa-eye-slash' : 'fa-eye' }}"></i> {{ $isPub ? 'Unpublish' : 'Publish' }}
               </button>
             </form>
-            <form method="POST" action="{{ route('yearbook.destroy', $yb['id']) }}""
+            <form method="POST" action="{{ route('yearbook.destroy', $yb['id']) }}"
                   onsubmit="return confirm('Delete this yearbook for good? The PDF is removed. To only hide it from alumni, use Unpublish instead.')" style="display:inline">
               @csrf @method('DELETE')
               <button type="submit" class="ybw-btn ybw-btn-sm ybw-btn-danger" aria-label="Delete {{ $yb['title'] }}">

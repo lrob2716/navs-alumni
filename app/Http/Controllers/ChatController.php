@@ -92,7 +92,7 @@ class ChatController extends Controller
                 'conversation_id' => $conversation->id,
                 'sender_id'       => Auth::id(),
                 'sender_role'     => 'admin',
-                'body'            => $request->input('body', ''),
+                'body'            => (string) $request->input('body', ''),   // the column is NOT NULL
                 'attachment_path' => $path,
                 'attachment_name' => $file->getClientOriginalName(),
                 'is_read'         => false,
@@ -490,6 +490,7 @@ class ChatController extends Controller
     {
         $alumni = Auth::user()->alumni;
         if (!$alumni) return response()->json(['error' => 'Your alumni record could not be found. Please contact the school office.'], 403);
+        $request->validate(['note' => 'nullable|string|max:1000']);
 
         // Always the alumnus's own batch: they can only open their own yearbook.
         $batchYear = $alumni->year_graduated ?? date('Y');
@@ -792,13 +793,12 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         $rejectedCount = $hasYBRequests ? \App\Models\YearbookRequest::where('status', 'rejected')->count() : 0;
 
         if ($mentionsYB && $mentionsReq && ($wantsCount || $mentionsAlum)) {
-            return "A total of {$totalYBReqs} alumni have submitted a yearbook request — "
+            return "There " . ($totalYBReqs === 1 ? 'is 1 yearbook request' : "are {$totalYBReqs} yearbook requests") . " in total — "
                 . "{$pendingCount} pending, {$approvedCount} approved, {$rejectedCount} rejected.";
         }
 
         if ($mentionsPend && $mentionsYB) {
-            $word = $pendingCount === 1 ? 'request is' : 'requests are';
-            return "There {$word} {$pendingCount} pending yearbook {$word} awaiting review.";
+            return $this->pendingSentence($pendingCount);
         }
 
         if ($mentionsApp && $mentionsYB) {
@@ -831,7 +831,7 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         }
 
         if ($mentionsPend) {
-            return "There are {$pendingCount} pending yearbook requests awaiting review.";
+            return $this->pendingSentence($pendingCount);
         }
 
         if ($mentionsYB) {
@@ -856,6 +856,13 @@ The NAVS Alumni Portal is a Laravel-based web app with two roles:
         $totalAlumni = \App\Models\Alumni::count();
         return "I am your NAVS AI assistant. I can help with alumni statistics, yearbook requests, announcements, and messages. "
             . "Right now there are {$totalAlumni} alumni and {$pendingCount} pending yearbook requests. What do you need?";
+    }
+
+    private function pendingSentence(int $count): string
+    {
+        return $count === 1
+            ? 'There is 1 pending yearbook request awaiting review.'
+            : "There are {$count} pending yearbook requests awaiting review.";
     }
 
     private function fallbackReply(string $message, $alumni, bool $requestCreated = false, $yearbookReady = null): string

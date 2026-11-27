@@ -61,9 +61,21 @@ class PendingController extends Controller
         ));
     }
 
+    /**
+     * A request that was already decided (a double-click, or a second tab) is
+     * left alone, so the alumnus never gets the same message twice.
+     */
+    private function alreadyDecided(YearbookRequest $r)
+    {
+        return $r->status !== 'pending'
+            ? back()->with('error', 'This request was already ' . $r->status . ', so nothing was changed.')
+            : null;
+    }
+
     public function approve($id)
     {
         $r = YearbookRequest::findOrFail($id);
+        if ($done = $this->alreadyDecided($r)) return $done;
         $r->update(['status' => 'approved']);
 
         $yearbook = $r->alumni ? Yearbook::visibleTo($r->alumni)->latest('updated_at')->first() : null;
@@ -84,6 +96,7 @@ class PendingController extends Controller
     public function reject($id)
     {
         $r = YearbookRequest::findOrFail($id);
+        if ($done = $this->alreadyDecided($r)) return $done;
         $r->update(['status' => 'rejected']);
 
         YearbookNotifier::message(
@@ -101,6 +114,11 @@ class PendingController extends Controller
     public function approveAccount($id)
     {
         $user = User::where('role', 'alumnus')->findOrFail($id);
+        // Only registrations waiting (or turned down) are decided here; a
+        // deactivated account is turned back on from the Alumni page.
+        if (!in_array($user->status, ['pending', 'rejected'], true)) {
+            return back()->with('error', "{$user->name}'s account is already {$user->status}, so nothing was changed.");
+        }
         $user->update(['status' => 'active']);
 
         if ($user->alumni) {
@@ -117,6 +135,9 @@ class PendingController extends Controller
     public function rejectAccount($id)
     {
         $user = User::where('role', 'alumnus')->findOrFail($id);
+        if ($user->status !== 'pending') {
+            return back()->with('error', "{$user->name}'s account is already {$user->status}, so nothing was changed.");
+        }
         $user->update(['status' => 'rejected']);
         AuditLog::record('account.rejected', "Rejected the portal account of {$user->name} ({$user->email})", $user);
 

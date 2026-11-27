@@ -8,6 +8,7 @@
 @endpush
 
 @section('content')
+  @php $canPublish = auth()->user()->canPublish(); @endphp
 
   <div class="page-header">
     <div class="page-title-wrap">
@@ -99,10 +100,17 @@
             </td>
             <td>
               <div class="ann-actions">
+                @if($canPublish || $a['status'] !== 'published')
                 <button class="ann-btn ann-btn-edit"
                   onclick="openEditModal({{ $a['id'] }},@js($a['title']),@js($a['category']),@js($a['status']),@js($a['content'] ?? ''))">
                   <i class="fa fa-pen-to-square"></i> Edit
                 </button>
+                @else
+                <span class="ann-locked" title="Live announcements can be changed by an administrator or an editor allowed to publish.">
+                  <i class="fa fa-lock"></i> Live
+                </span>
+                @endif
+                @if($canPublish)
                 <form method="POST" action="{{ route('announcements.destroy', $a['id']) }}"
                       onsubmit="return confirm('Delete this announcement?')"
                       style="display:inline">
@@ -111,6 +119,7 @@
                     <i class="fa fa-trash"></i> Delete
                   </button>
                 </form>
+                @endif
               </div>
             </td>
           </tr>

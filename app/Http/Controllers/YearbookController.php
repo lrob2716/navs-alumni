@@ -81,7 +81,8 @@ class YearbookController extends Controller
 
     /**
      * Withdraw a published yearbook from alumni, or put it back. The file stays
-     * in the library either way; nobody is messaged when it comes back.
+     * in the library either way. When it comes back, the batch is not messaged
+     * again, but alumni who asked for it while it was hidden are.
      */
     public function toggleStatus($id)
     {
@@ -94,9 +95,11 @@ class YearbookController extends Controller
             AuditLog::record('yearbook.unpublished', "Unpublished {$yb->title}: hidden from alumni", $yb);
             $msg = "{$yb->title} is unpublished. Alumni can no longer see or download it; it stays here in the library.";
         } else {
+            $hiddenSince = $yb->updated_at;   // set when it was unpublished
             $yb->update(['status' => Yearbook::PUBLISHED, 'published_at' => now()]);
-            AuditLog::record('yearbook.republished', "Published {$yb->title} again", $yb);
-            $msg = "{$yb->title} is published again. Alumni of that batch can open it.";
+            $notified = YearbookNotifier::announceAfterResponse((int) $yb->batch_year, $yb, true, $hiddenSince);
+            AuditLog::record('yearbook.republished', "Published {$yb->title} again", $yb, $notified);
+            $msg = "{$yb->title} is published again. Alumni of that batch can open it." . YearbookNotifier::summary($notified);
         }
 
         return request()->expectsJson()
