@@ -2614,6 +2614,7 @@ function injectFontFaces(samples) {
   const rules = [];
   Object.values(samples).forEach(role => Object.values(role).forEach(f => {
     if (f.family && f.url) rules.push(`@font-face { font-family: '${f.family}'; src: url('${f.url}') format('truetype'); font-display: swap; }`);
+    if (f.family && f.italic_url) rules.push(`@font-face { font-family: '${f.family}'; src: url('${f.italic_url}') format('truetype'); font-style: italic; font-display: swap; }`);
   }));
   const style = document.createElement('style');
   style.id = 'ybFontFaces';
@@ -2756,8 +2757,16 @@ function applyStyleToSheet() {
 
 function tagTextRoles() {
   document.querySelectorAll('#ybSheet textarea, #ybSheet input[type="text"], #ybSheet input:not([type]), #ybInspectGrad textarea, #ybInspectGrad input[type="text"]')
-    .forEach(el => { const role = fieldRole(el); if (role && el.dataset.ybRole !== role) el.dataset.ybRole = role; });
+    .forEach(el => {
+      const role = fieldRole(el);
+      if (role && el.dataset.ybRole !== role) el.dataset.ybRole = role;
+      if (role === 'serif' && printsItalic(el)) el.dataset.ybItalic = '';
+    });
 }
+
+// Poems and verses print in italic (headings always do; see the stylesheet).
+const ITALIC_KEYS = new Set(['sections_verse', 'memories_lines']);
+const printsItalic = el => ITALIC_KEYS.has(el.dataset?.key) || el.id === 'staffPoemInput' || /^verses\w+TextInput$/.test(el.id);
 
 // Panels draw their text boxes later; give new ones their font too.
 let tagTimer = null;
@@ -2844,7 +2853,7 @@ function fieldRole(el) {
   const key = el.dataset?.key;
   if (key) return HEADING_KEYS.has(key) ? 'script' : NAME_KEYS.has(key) ? 'serif' : 'sans';
   if (el.id === 'contentTextarea') return state.page === 'cover_story' ? 'serif' : 'sans';
-  if (el.closest('.ybw-grad-details, #ybPanel-verses, #ybPanel-graduates')) return 'serif';
+  if (el.id === 'staffPoemInput' || el.closest('.ybw-grad-details, #ybPanel-verses, #ybPanel-graduates')) return 'serif';
   return 'sans';
 }
 

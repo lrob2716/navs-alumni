@@ -272,20 +272,37 @@ class YearbookText
 
     /**
      * What the builder needs to show a sample of each font in the browser: the
-     * regular file's public URL and a CSS fallback stack.
+     * regular (and italic) file's public URL and a CSS fallback stack.
+     *
+     * The DejaVu defaults are built into the PDF renderer, so they have no files
+     * of their own; most computers do not have them either, so the browser gets
+     * copies of them to show what will print.
      */
     public static function fontSamples(): array
     {
         $root    = str_replace('\\', '/', public_path());
+        $publicUrl = function (?string $file) use ($root): ?string {
+            $file = str_replace('\\', '/', (string) $file);
+            return $file !== '' && str_starts_with($file, $root) && is_file($file) ? asset(ltrim(substr($file, strlen($root)), '/')) : null;
+        };
+        $dejavu = [
+            'DejaVu Serif' => ['normal' => 'DejaVuSerif.ttf', 'italic' => 'DejaVuSerif-Italic.ttf'],
+            'DejaVu Sans'  => ['normal' => 'DejaVuSans.ttf'],
+        ];
+
         $samples = [];
         foreach (self::fonts() as $role => $fonts) {
             foreach ($fonts as $key => $font) {
-                $file = str_replace('\\', '/', $font['files']['normal'] ?? '');
-                $url  = $file !== '' && str_starts_with($file, $root) ? asset(ltrim(substr($file, strlen($root)), '/')) : null;
+                $files = $font['files'];
+                if (!$files && preg_match("/^'(DejaVu (?:Serif|Sans))'/", $font['stack'], $m)) {
+                    $files = array_map(fn($f) => public_path('fonts/yearbook/' . $f), $dejavu[$m[1]]);
+                }
+                $url = $publicUrl($files['normal'] ?? null);
                 $samples[$role][$key] = [
-                    'family' => $url ? "YBP {$role} {$key}" : null,
-                    'url'    => $url,
-                    'stack'  => $font['stack'],
+                    'family'     => $url ? "YBP {$role} {$key}" : null,
+                    'url'        => $url,
+                    'italic_url' => $url ? $publicUrl($files['italic'] ?? null) : null,
+                    'stack'      => $font['stack'],
                 ];
             }
         }

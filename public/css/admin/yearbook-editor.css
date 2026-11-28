@@ -634,6 +634,15 @@ html.dark .yed-page-status.is-missing { color: #fcd34d; }
 /* ─── Text boxes in the yearbook's own fonts (follow the Style panel live) ─ */
 #ybSheet [data-yb-role],
 #ybInspectGrad [data-yb-role] { transition: font-size .12s ease; }
+/* Headings print in italic: a font with a real italic (Classic) shows it, the
+   others print upright, so the browser must not fake a slant either. The Style
+   panel's heading samples follow the same rule. */
+#ybSheet [data-yb-role="script"],
+#ybInspectGrad [data-yb-role="script"],
+#ybTextSettings .yed-spec-title,
+#ybTextSettings .yed-role[data-role="script"] .yed-role-font-name,
+#ybFontList-script .yed-font-option span,
+#ybSheet [data-yb-italic] { font-style: italic; font-synthesis: none; }
 #ybSheet [data-yb-role="script"],
 #ybInspectGrad [data-yb-role="script"] {
   font-family: var(--yb-font-script, inherit);

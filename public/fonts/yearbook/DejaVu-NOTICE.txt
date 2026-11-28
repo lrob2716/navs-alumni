@@ -1,0 +1,8 @@
+DejaVuSerif.ttf, DejaVuSerif-Italic.ttf and DejaVuSans.ttf are the DejaVu fonts
+shipped with dompdf (vendor/dompdf/dompdf/lib/fonts). The PDF renderer has them
+built in; these copies only let the yearbook editor show the default fonts in
+the browser, since most computers do not have DejaVu installed.
+
+Licence: Bitstream Vera Fonts licence (free to use and redistribute), with the
+DejaVu changes in the public domain. Full text:
+https://dejavu-fonts.github.io/License.html
