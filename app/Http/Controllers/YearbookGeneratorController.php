@@ -15,6 +15,7 @@ use App\Models\YearbookVerse;
 use App\Services\YearbookBuilder;
 use App\Services\YearbookNotifier;
 use App\Support\YearbookPhotos;
+use App\Support\YearbookRichText;
 use App\Support\YearbookText;
 
 class YearbookGeneratorController extends Controller
@@ -426,7 +427,7 @@ class YearbookGeneratorController extends Controller
             'style.name_scale'    => 'nullable|integer|min:90|max:112',
             'style.accent_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'messages'           => 'nullable|array',
-            'messages.*'         => 'nullable|string|max:6000',
+            'messages.*'         => 'nullable|string|max:30000',   // formatted messages carry their markup
             'print_mode'         => 'nullable|in:' . implode(',', YearbookText::PRINT_MODES),
         ]);
 
@@ -441,6 +442,14 @@ class YearbookGeneratorController extends Controller
         }
         if ($request->has('messages')) {
             $changes['messages'] = $strings($request->input('messages', []), YearbookText::MESSAGE_KEYS);
+            foreach ($changes['messages'] as $key => $value) {
+                $changes['messages'][$key] = in_array($key, YearbookRichText::KEYS, true)
+                    ? YearbookRichText::sanitize($value)
+                    : (YearbookRichText::isRich($value) ? YearbookRichText::plain($value) : $value);
+                if (mb_strlen(YearbookRichText::plain($changes['messages'][$key])) > 6000) {
+                    return response()->json(['message' => 'That text is too long (6,000 characters at most).'], 422);
+                }
+            }
         }
         if ($request->has('style')) {
             $changes['style'] = array_filter(

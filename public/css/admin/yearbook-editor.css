@@ -425,94 +425,114 @@ html.dark .yed-check-group.is-missing .yed-check-count { color: #fcd34d; }
 
 /* ─── Text Style panel (right) ─────────────────────────────────────────── */
 #ybTextSettings { gap: 14px; }
-.yed-subtitle { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--text2); margin-top: 2px; }
-.yed-subtitle span { font-size: 11px; font-weight: 500; color: var(--muted); }
 
-/* Live sample: a tiny yearbook page drawn with the draft style */
-.yed-specimen {
-  position: relative; padding: 18px 16px 16px; border-radius: 12px; overflow: hidden;
-  background: linear-gradient(180deg, #fffdf8, #fbf6ec); border: 1px solid #efe6d2;
-  box-shadow: inset 0 0 0 4px #fff, 0 2px 10px rgba(16, 24, 40, .06);
-  text-align: center; color: #2a2a2a;
+/* Text Settings: one kind of text at a time, like Canva's text panel */
+.yts { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.yts-title { font-size: 15px; font-weight: 700; color: var(--text); }
+.yts-seg {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface2);
 }
-.yed-specimen::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--acc); }
-.yed-spec-title { color: var(--acc); line-height: 1.15; margin-bottom: 6px; overflow-wrap: anywhere; transition: font-size .15s; }
-.yed-spec-name  { font-weight: 700; color: #1b1b1b; line-height: 1.2; transition: font-size .15s; }
-.yed-spec-body  { margin-top: 8px; line-height: 1.5; color: #4a4a4a; transition: font-size .15s; }
-.yed-spec-name::after { content: ''; display: block; width: 36px; height: 2px; margin: 8px auto 0; border-radius: 2px; background: var(--acc); opacity: .7; }
-html.dark .yed-specimen { box-shadow: inset 0 0 0 4px #fffdf8; }
+.yts-seg button {
+  padding: 7px 4px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+  font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text2);
+}
+.yts-seg button:hover { color: var(--text); }
+.yts-seg button.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+.yts-hint { margin: -2px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.yts-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--text2); }
+.yts-label span { font-size: 11px; font-weight: 500; color: var(--muted); }
 
-/* Quick looks */
-.yed-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.yed-preset {
-  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
-  padding: 8px 2px 7px; border: 1.5px solid var(--border); border-radius: 10px;
-  background: var(--surface); cursor: pointer; font: inherit; color: var(--text);
-  transition: border-color .15s, transform .15s, box-shadow .15s;
-}
-.yed-preset:hover { border-color: var(--acc); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
-.yed-preset.active { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent); }
-.yed-preset-aa { font-size: 21px; line-height: 1.1; color: var(--acc); }
-.yed-preset-name { font-size: 11px; font-weight: 600; color: var(--text2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* One card per kind of text */
-.yed-role {
-  padding: 11px 12px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
-  transition: border-color .2s, box-shadow .2s, background .2s;
-}
-.yed-role-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.yed-role-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
-.yed-role-hint { font-size: 11px; color: var(--muted); margin: 1px 0 8px; }
-.yed-role-ctx {
-  display: none; align-items: center; gap: 4px;
-  padding: 2px 8px; border-radius: 20px; background: var(--primary); color: #fff; font-size: 10.5px; font-weight: 600;
-}
-.yed-role.is-context { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 3px var(--primary-soft); }
-.yed-role.is-context .yed-role-ctx { display: inline-flex; animation: yedPop .25s ease; }
-@keyframes yedPop { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
-
-.yed-role-font {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px;
-  width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px;
-  background: var(--surface2); cursor: pointer; font: inherit; text-align: left; color: var(--text);
-  transition: border-color .15s, background .15s;
-}
-.yed-role-font:hover, .yed-role-font.open { border-color: var(--primary); background: var(--surface); }
-.yed-role-font-name { font-size: 18px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.yed-role[data-role="script"] .yed-role-font-name { font-size: 22px; }
-.yed-role-font-note { grid-column: 1; font-size: 10.5px; color: var(--muted); }
-.yed-role-font > i { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 11px; color: var(--muted); transition: transform .2s; }
-.yed-role-font.open > i { transform: rotate(180deg); color: var(--primary); }
-
-.yed-font-list {
-  margin-top: 6px; max-height: 250px; overflow-y: auto; padding: 4px;
+.yts-row { display: flex; gap: 8px; min-width: 0; }
+.yts-font { position: relative; flex: 1; min-width: 0; }
+.yts-font-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 42px; padding: 0 12px;
   border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
-  box-shadow: var(--shadow-md); animation: yedDrop .15s ease;
+  font: inherit; color: var(--text); text-align: left; cursor: pointer; transition: border-color .15s;
 }
-.yed-font-list[hidden] { display: none; }
-@keyframes yedDrop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-.yed-font-option {
-  display: flex; flex-direction: column; gap: 0; width: 100%; padding: 7px 9px;
-  border: none; border-radius: 7px; background: none; cursor: pointer; text-align: left; font: inherit; color: var(--text);
+.yts-font-btn span { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yts[data-role="script"] .yts-font-btn span { font-size: 19px; }
+.yts-font-btn i { font-size: 11px; color: var(--muted); transition: transform .2s; }
+.yts-font-btn:hover, .yts-font.open .yts-font-btn { border-color: var(--primary); }
+.yts-font.open .yts-font-btn i { transform: rotate(180deg); color: var(--primary); }
+.yts-size {
+  flex: 0 0 84px; height: 42px; padding: 0 8px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--text);
 }
-.yed-font-option span { font-size: 17px; line-height: 1.3; }
-.yed-role[data-role="script"] .yed-font-option span { font-size: 21px; }
-.yed-font-option small { font-size: 10.5px; color: var(--muted); }
-.yed-font-option:hover { background: var(--surface2); }
-.yed-font-option.active { background: var(--primary-soft); color: var(--primary); }
-.yed-font-option.active small { color: var(--primary); }
+.yts-size:hover, .yts-size:focus { border-color: var(--primary); outline: none; }
 
-/* Size stepper */
-.yed-size { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
-.yed-size input[type="range"] { flex: 1; min-width: 0; accent-color: var(--primary); }
-.yed-size-btn {
-  width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text2);
-  display: grid; place-items: center; font-size: 10px; cursor: pointer;
+.yts-font-pop {
+  position: absolute; z-index: 30; left: 0; right: -92px; top: calc(100% + 6px); padding: 6px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+  box-shadow: var(--shadow-lg); animation: yedDrop .15s ease;
 }
-.yed-size-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
-.yed-size-btn:disabled { opacity: .4; cursor: not-allowed; }
-.yed-size-val { min-width: 38px; text-align: right; font-size: 12px; font-weight: 700; color: var(--text); }
+.yts-font-pop[hidden] { display: none; }
+@keyframes yedDrop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.yts-search {
+  display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--muted); font-size: 12px;
+}
+.yts-search:focus-within { border-color: var(--primary); background: var(--surface); }
+.yts-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--text); }
+.yts-font-list { position: relative; max-height: 280px; overflow-y: auto; margin-top: 6px; }
+.yts-font-opt {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; padding: 7px 9px;
+  border: 0; border-radius: 7px; background: none; font: inherit; color: var(--text); text-align: left; cursor: pointer;
+}
+.yts-font-opt[hidden] { display: none; }
+.yts-font-opt span { min-width: 0; font-size: 16px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yts[data-role="script"] .yts-font-opt span { font-size: 19px; }
+.yts-font-opt small { flex-shrink: 0; font-size: 10.5px; color: var(--muted); }
+.yts-font-opt:hover, .yts-font-opt:focus-visible { background: var(--surface2); outline: none; }
+.yts-font-opt.active { background: var(--primary-soft); color: var(--primary); }
+.yts-font-opt.active small { color: var(--primary); }
+.yts-empty { padding: 14px 8px; text-align: center; font-size: 12px; color: var(--muted); }
+
+.yts-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.yts-colors .yed-swatch, .yts-colors .yed-swatch-custom { width: 30px; height: 30px; }
+.yts-looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.yts-look {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 7px 2px 6px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--surface); cursor: pointer;
+  font: inherit; color: var(--text2); transition: border-color .15s, box-shadow .15s;
+}
+.yts-look > span:last-child { max-width: 100%; font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yts-look-aa { font-size: 18px; line-height: 1.15; color: var(--acc); }
+.yts-look:hover { border-color: var(--acc); }
+.yts-look.active { border-color: var(--acc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 22%, transparent); }
+/* Dark mode: dark reds and black (Formal) would vanish on the dark panel */
+html.dark .yts-seg button.active { background: var(--surface3); color: #fca5a5; }
+html.dark .yts-font-opt.active,
+html.dark .yts-font-opt.active small { color: #fca5a5; }
+html.dark .yts-look { --acc-on-dark: color-mix(in srgb, var(--acc) 50%, #fff); }
+html.dark .yts-look-aa { color: var(--acc-on-dark); }
+html.dark .yts-look:hover,
+html.dark .yts-look.active { border-color: var(--acc-on-dark); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc-on-dark) 25%, transparent); }
+
+/* Formatting highlighted words in a message */
+.yts-mode {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px;
+  background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 600;
+}
+.yts-mode button { margin-left: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 11.5px; text-decoration: underline; cursor: pointer; }
+.yts-rich { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.yts-rich:disabled { opacity: .45; }
+.yts-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); }
+.yts-tool { flex: 1 1 0; min-width: 24px; height: 32px; border: 0; border-radius: 7px; background: none; color: var(--text2); font-size: 13px; cursor: pointer; }
+.yts-tool:hover:not(:disabled) { background: var(--surface); color: var(--text); }
+.yts-tool.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+.yts-tool-sep { align-self: stretch; width: 1px; margin: 4px 3px; background: var(--border); }
+.yts-group { padding: 8px 9px 3px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.yts-group[hidden] { display: none; }
+html.dark .yts-mode { color: #fca5a5; }
+html.dark .yts-tool.active { color: #fca5a5; }
+
+/* The message editor (formatted text) */
+.ybr-editor { min-height: 220px; max-height: 480px; overflow-y: auto; cursor: text; white-space: pre-wrap; overflow-wrap: anywhere; position: relative; }
+.ybr-editor:focus { outline: none; }
+.ybr-editor.is-empty::before { content: attr(data-placeholder); position: absolute; left: 16px; top: 16px; color: var(--muted); pointer-events: none; }
+::highlight(yb-rich) { background-color: rgba(59, 130, 246, .28); }
 
 /* Custom colour picker as a round button */
 .yed-swatch-custom {
@@ -639,10 +659,13 @@ html.dark .yed-page-status.is-missing { color: #fcd34d; }
    panel's heading samples follow the same rule. */
 #ybSheet [data-yb-role="script"],
 #ybInspectGrad [data-yb-role="script"],
-#ybTextSettings .yed-spec-title,
-#ybTextSettings .yed-role[data-role="script"] .yed-role-font-name,
-#ybFontList-script .yed-font-option span,
+.yts[data-role="script"] .yts-font-btn span,
+.yts[data-role="script"] .yts-font-opt span,
+.yts-look-aa,
 #ybSheet [data-yb-italic] { font-style: italic; font-synthesis: none; }
+/* Body fonts all print a real italic (DejaVu Sans' oblique is built into the PDF renderer) */
+#ybSheet [data-yb-italic][data-yb-role="sans"] { font-synthesis: style; }
+#contentEditor.is-justified { text-align: justify; }
 #ybSheet [data-yb-role="script"],
 #ybInspectGrad [data-yb-role="script"] {
   font-family: var(--yb-font-script, inherit);

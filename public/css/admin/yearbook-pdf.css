@@ -1335,3 +1335,4 @@ body > .page:last-child { page-break-after: avoid; }
   text-align: justify;
   line-height: 1.55;
 }
+.cover-story-rich p { margin: 0; }   /* formatted: one paragraph per line, like the plain text */

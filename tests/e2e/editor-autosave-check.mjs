@@ -11,9 +11,10 @@
  *      green ("Saved"); the message appears at the top centre.
  *   6. Page dots update by themselves: lyrics typed -> School Hymn turns green,
  *      lyrics cleared -> orange, with the reason beside Save.
- *   7. Text style: pressing + or - shows no message, no box and does not mark
- *      the page unsaved; the text boxes change size / font at once (like Word);
- *      the change is saved by itself.
+ *   7. Text Settings: it follows the text box you click into; choosing a size
+ *      shows no message and does not mark the page unsaved; the font dropdown
+ *      has a search (type, Enter picks); the text boxes change at once (like
+ *      Word); every change is saved by itself.
  *   8. Refresh and hard refresh: the editor opens again on the same page (the
  *      address bar names it), text typed just before is put back and saved,
  *      no "leave site?" question; after leaving the editor, refresh shows the start.
@@ -102,7 +103,7 @@ try {
     "opening the editor keeps the Secretary's message", JSON.stringify(kept));
   await openPage('secretary_message');
   await pause(800);
-  ok(await page.$eval('#contentTextarea', t => t.value) === 'Keep this message.', 'and shows it on its page');
+  ok(await page.$eval('#contentEditor', t => t.innerText.trim()) === 'Keep this message.', 'and shows it on its page');
   await page.evaluate(() => leaveEditor());
   await page.select('#sharedBatchYear', OTHER);
   await pause(800);
@@ -190,29 +191,51 @@ try {
   originalStyle = await styleOf();
   await page.evaluate(() => setRightTab('style'));
   await pause(400);
+  // Text Settings follows the text box you click into.
+  await page.focus(lyrics);
+  await pause(400);
+  ok(await page.$eval('#ybTextSettings .yts', p => p.dataset.role) === 'sans', 'clicking into the lyrics switches Text Settings to Body');
+  await page.focus(field);
+  await pause(400);
+  ok(await page.$eval('#ybTextSettings .yts', p => p.dataset.role) === 'script', 'clicking into the title switches it to Headings');
+
+  await page.evaluate(() => setTextRole('sans'));
+  await pause(400);
   const sizeOf = sel => page.$eval(sel, el => parseFloat(getComputedStyle(el).fontSize));
   const before = await sizeOf(lyrics);
   const scaleBefore = parseInt(originalStyle.font_scale || 100, 10);
-  const plus = '#ybTextSettings .yed-size-btn[onclick*="font_scale"][aria-label="Bigger"]';
-  await page.click(plus);
+  const sizes = await page.$$eval('#ybTextSettings .yts-size option', os => os.map(o => Number(o.value)));
+  const next = sizes.find(v => v > scaleBefore) ?? sizes.filter(v => v < scaleBefore).pop();
+  await page.select('#ybTextSettings .yts-size', String(next));
   await pause(250);
   const after = await sizeOf(lyrics);
-  ok(after > before, 'pressing + makes the body text bigger at once', `${before}px -> ${after}px`);
-  ok(!(await page.$('#ybToast')) && !(await page.$('.yed-style-actions')) && !/Unsaved/i.test(await label()),
-    'no message, no box, the page is not marked unsaved', await label());
+  ok(next > scaleBefore ? after > before : after < before, 'choosing a size changes the body text at once', `${scaleBefore}% -> ${next}%: ${before}px -> ${after}px`);
+  ok(!(await page.$('#ybToast')) && !/Unsaved/i.test(await label()), 'no message, the page is not marked unsaved', await label());
   await pause(1500);
-  ok(parseInt((await styleOf()).font_scale, 10) === scaleBefore + 1, 'the new size is saved by itself', `${scaleBefore} -> ${(await styleOf()).font_scale}`);
+  ok(parseInt((await styleOf()).font_scale, 10) === next, 'the new size is saved by itself', `${scaleBefore} -> ${(await styleOf()).font_scale}`);
   ok(!(await page.$('#ybToast')), 'still no message after it saved');
 
+  // The font dropdown has a search: type, Enter picks the first match.
   const content = await page.evaluate(async b =>
     (await fetch(`/yearbook/content?batch_year=${b}`, { headers: { Accept: 'application/json' } })).json(), BATCH);
   const other = Object.keys(content.fonts?.script || {}).find(k => k !== content.style.font_script && content.font_samples?.script?.[k]?.family);
   if (other) {
-    await page.evaluate(k => chooseFont('script', k), other);
+    const word = content.fonts.script[other].replace(/\s*\(.*$/, '');
+    await page.evaluate(() => setTextRole('script'));
+    await pause(300);
+    await page.click('#ybTextSettings .yts-font-btn');
+    await page.waitForSelector('#ybTextSettings .yts-font-pop:not([hidden]) .yts-search input');
+    ok(await page.evaluate(() => document.activeElement?.matches('.yts-search input')), 'the font list opens with the search box ready');
+    await page.keyboard.type(word);
+    await pause(200);
+    const shown = await page.$$eval('#ybTextSettings .yts-font-opt:not([hidden]) span', s => s.map(x => x.textContent.trim()));
+    ok(shown.length >= 1 && shown.every(n => n.toLowerCase().includes(word.toLowerCase())), `searching "${word}" shows only matching fonts`, shown.join(', '));
+    await page.keyboard.press('Enter');
     await pause(300);
     const fam  = await page.$eval(field, el => getComputedStyle(el).fontFamily);
     const want = content.font_samples.script[other].family;
-    ok(fam.includes(want), 'choosing a heading font changes the heading box at once', `${other}: ${fam}`);
+    ok(fam.includes(want), 'Enter picks it and the heading box changes at once', `${other}: ${fam}`);
+    ok(!(await page.$('#ybTextSettings .yts-font-pop:not([hidden])')), 'and the list closes');
     await pause(1500);
     ok((await styleOf()).font_script === other, 'and it is saved by itself');
   }
@@ -241,11 +264,14 @@ try {
   ok(params().batch === BATCH && params().tab === 'hymn', 'the address bar names the batch and page', page.url());
 
   await page.reload({ waitUntil: 'domcontentloaded' });
+  ok(await page.$eval('#ybStart', s => s.hidden) && !(await page.$eval('#ybApp', a => a.hidden)),
+    'refresh: the batch picker is never shown, the editor is drawn straight away');
   ok((await editorUp()) === 'hymn', 'refresh: the editor opens again on the same page, not the start screen', page.url());
 
   dialogs.length = 0;
   await typeAt('Hymn reload four');
   await hardReload();                      // well before autosave's 2 seconds
+  ok(await page.$eval('#ybStart', s => s.hidden), 'hard refresh: the batch picker is never shown either');
   ok(dialogs.length === 0, 'no "leave site?" question on refresh', dialogs.join());
   ok((await editorUp()) === 'hymn', 'hard refresh: same page again');
   ok(await page.$eval(field, el => el.value) === 'Hymn reload four', 'the text typed just before the refresh is back in its box');
@@ -255,7 +281,7 @@ try {
 
   await openPage('secretary_message');
   await pause(1200);
-  await page.focus('#contentTextarea');
+  await page.focus('#contentEditor');
   await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
   await page.keyboard.type('Message typed right before a refresh.');
   await page.reload({ waitUntil: 'domcontentloaded' });

@@ -7,7 +7,8 @@
         "test:e2e:firefox": "node tests/e2e/firefox.mjs",
         "test:e2e:flows": "node tests/e2e/flows-check.mjs",
         "test:e2e:live": "node tests/e2e/live-refresh-check.mjs",
-        "test:e2e:autosave": "node tests/e2e/editor-autosave-check.mjs"
+        "test:e2e:autosave": "node tests/e2e/editor-autosave-check.mjs",
+        "test:e2e:richtext": "node tests/e2e/rich-text-check.mjs"
     },
     "devDependencies": {
         "axe-core": "^4.10.2",

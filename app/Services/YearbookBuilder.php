@@ -16,6 +16,7 @@ use App\Models\YearbookStaff;
 use App\Models\YearbookStaffPage;
 use App\Models\YearbookVerse;
 use App\Support\YearbookPhotos;
+use App\Support\YearbookRichText;
 use App\Support\YearbookText;
 
 /**
@@ -221,7 +222,7 @@ class YearbookBuilder
     {
         $filled = fn(array $values) => array_filter(
             array_intersect_key($values, array_flip(YearbookText::MESSAGE_KEYS)),
-            fn($v) => is_string($v) && trim($v) !== ''
+            fn($v) => is_string($v) && trim(YearbookRichText::plain($v)) !== ''
         );
 
         $stored   = $filled(YearbookText::stored($batchYear)['messages']);
@@ -257,7 +258,7 @@ class YearbookBuilder
     {
         $stored = array_filter(
             array_intersect_key(YearbookText::stored($batchYear)['messages'], array_flip(YearbookText::MESSAGE_KEYS)),
-            fn($v) => is_string($v) && trim($v) !== ''
+            fn($v) => is_string($v) && trim(YearbookRichText::plain($v)) !== ''
         );
 
         $draft = array_merge(array_fill_keys(YearbookText::MESSAGE_KEYS, ''), [
@@ -441,7 +442,7 @@ class YearbookBuilder
             'paperSize'    => $paperSize,
             'duplex'       => $printMode === 'duplex',
             't'            => YearbookText::resolved($batchYear),
-            'styleCss'     => YearbookText::styleCss($style),
+            'styleCss'     => YearbookText::styleCss($style, YearbookRichText::fontKeys($messages)),
             'fontScale'    => $style,   // all text sizes (see YearbookText::scaleCss)
             'logoImage'    => YearbookPhotos::pathData(public_path('images/navslogo.png')),
             'pageImages'   => $pageImages,
@@ -643,7 +644,7 @@ class YearbookBuilder
         $add('Graduate sections', $total > 0 && $noSection === 0,
             $noSection ? "{$noSection} graduate(s) have no section — required before building." : 'Every graduate is assigned to a section.', 'step2');
 
-        $has = fn(string $key) => trim((string) ($messages[$key] ?? '')) !== '';
+        $has = fn(string $key) => trim(YearbookRichText::plain((string) ($messages[$key] ?? ''))) !== '';
         foreach (['secretary' => "Secretary's message", 'principal' => "Principal's message", 'mayor' => "Mayor's message", 'adviser' => "Class adviser's message"] as $who => $label) {
             $gaps = [];
             if (!$has("{$who}_message")) $gaps[] = 'message text';

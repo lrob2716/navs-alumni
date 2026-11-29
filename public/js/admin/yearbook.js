@@ -1052,6 +1052,7 @@ window.openPage = async function (id) {
   const page = findPage(id);
   if (!page) return;
   await saveMessageIfChanged();
+  if (state.richMode && state.page !== id) { state.richMode = false; state.openFontList = null; }
   // Leaving a page with unsaved edits saves them rather than dropping them.
   if (state.dirty && state.page !== id) await saveCurrent({ quiet: true });
   clearSelection();
@@ -1575,10 +1576,11 @@ window.addContent = function (kind) {
   if (kind === 'text')        { openPage('page_text'); return; }
   if (kind === 'backgrounds') { openPage('page_images'); return; }
   if (kind === 'fonts') {
-    // Fonts live in the Text Style panel on the right: bring it into view and open the headings list.
+    // Fonts live in the Text Settings panel on the right: bring it into view with the font list open.
     const box = $('ybTextSettings');
     setRightTab('style');
-    state.openFontList = 'script';
+    state.contextRole  = state.contextRole || 'script';
+    state.openFontList = state.contextRole;
     loadFontsPanel(true).then(() => {
       box.scrollIntoView({ behavior: 'smooth', block: 'start' });
       box.classList.remove('yed-flash'); void box.offsetWidth; box.classList.add('yed-flash');
@@ -1940,7 +1942,7 @@ async function showMessageEditor(type) {
   const messages = content.messages;
   $('contentSectionTitle').textContent = tab.label;
   $('contentSectionSub').textContent   = tab.sub;
-  $('contentTextarea').value           = messages[type] || '';
+  richLoad(messages[type] || '');
   $('contentSaved').style.display      = (messages[type] || '').trim() ? 'flex' : 'none';
   $('genBtn').style.display            = type === 'faculty_list' ? 'none' : '';
 
@@ -2000,7 +2002,7 @@ window.saveSection = function () {
 };
 
 window.copySection = function () {
-  const text = $('contentTextarea').value;
+  const text = richEditor()?.innerText ?? $('contentTextarea').value;
   if (!text.trim()) return;
   navigator.clipboard.writeText(text).then(() => {
     $('copyBtnText').textContent = 'Copied!';
@@ -2027,11 +2029,363 @@ window.generateSection = function () {
       throw new Error('The AI writer is not available right now. You can type the text yourself and click Save.');
     }
     if (state.selectedType !== type) return;
-    $('contentTextarea').value = text;
+    richLoad(text);
     $('contentSaved').style.display = 'none';
     toast('Draft written — review it, then click Save.', 'info');
   });
 };
+
+// ─── Formatted message text ───────────────────────────────────────────────────
+// The four messages and the cover story are edited like in Word: highlight words,
+// then pick a font, size, colour, bold / italic / underline or an alignment in
+// Text Settings, and only those words change. The editor (#contentEditor) keeps
+// #contentTextarea up to date with what is saved: plain text until something is
+// formatted, then the small HTML described in app/Support/YearbookRichText.php.
+
+const RICH_KEYS   = ['secretary_message', 'principal_message', 'mayor_message', 'adviser_message', 'cover_story'];
+const RICH_SIZES  = [70, 80, 90, 100, 110, 125, 150, 175, 200];
+const RICH_COLORS = [['#1f2937', 'Black'], ['#9b1c1c', 'Maroon'], ['#1e3a8a', 'Navy'], ['#166534', 'Green'], ['#a16207', 'Gold'], ['#6b21a8', 'Purple'], ['#c2410c', 'Orange'], ['#0e7490', 'Teal']];
+const richEditor    = () => $('contentEditor');
+const richCanFormat = () => RICH_KEYS.includes(state.selectedType);
+state.richMode = false;
+let richRange   = null;
+let richSyncing = false;
+
+const richFontOf = el => ((el.getAttribute?.('face') || el.style?.fontFamily || '').match(/ybf-([a-z0-9-]+)/) || [])[1] || null;
+const richHex = value => {
+  const v = String(value || '').trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(v)) return v;
+  const m = v.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  return m ? '#' + m.slice(1, 4).map(n => (+n).toString(16).padStart(2, '0')).join('') : null;
+};
+
+/** Show stored text (plain or formatted) in the editor. */
+function richLoad(value) {
+  const ed = richEditor();
+  if (!ed) return;
+  value = String(value ?? '');
+  if (value.trimStart().startsWith('<div data-yb-rich')) {
+    const doc  = new DOMParser().parseFromString(value, 'text/html');
+    const from = doc.body.querySelector('[data-yb-rich]') || doc.body;
+    ed.replaceChildren(...[...from.childNodes].map(richCleanNode).filter(Boolean));
+  } else {
+    ed.innerHTML = value.split(/\r?\n/).map(line => `<div>${line ? esc(line) : '<br>'}</div>`).join('');
+  }
+  ed.querySelectorAll('div').forEach(d => { if (!d.firstChild) d.innerHTML = '<br>'; });
+  richSync(false);
+}
+
+/** Stored markup → editor markup (allowed elements only; formatting as inline styles). */
+function richCleanNode(node) {
+  if (node.nodeType === 3) return document.createTextNode(node.nodeValue);
+  if (node.nodeType !== 1) return null;
+  const tag  = node.tagName.toLowerCase();
+  const kids = () => [...node.childNodes].map(richCleanNode).filter(Boolean);
+  if (['script', 'style', 'template', 'iframe', 'object', 'svg'].includes(tag)) return null;
+  if (tag === 'br') return document.createElement('br');
+  if (['b', 'strong', 'i', 'em', 'u'].includes(tag)) {
+    const el = document.createElement({ strong: 'b', em: 'i' }[tag] || tag);
+    el.append(...kids());
+    return el;
+  }
+  if (tag === 'div' || tag === 'p') {
+    const el = document.createElement('div');
+    const align = node.getAttribute('data-align');
+    if (['left', 'center', 'right', 'justify'].includes(align)) el.style.textAlign = align;
+    el.append(...kids());
+    return el;
+  }
+  if (tag === 'span') {
+    const el = document.createElement('span');
+    const font = node.getAttribute('data-font'), color = richHex(node.getAttribute('data-color')), size = parseInt(node.getAttribute('data-size'), 10);
+    if (font && /^[a-z0-9-]+$/.test(font)) el.style.fontFamily = `'ybf-${font}'`;
+    if (color) el.style.color = color;
+    if (size >= 70 && size <= 200) el.style.fontSize = `${size}%`;
+    el.append(...kids());
+    if (el.getAttribute('style')) return el;
+    const plain = document.createDocumentFragment();
+    plain.append(...el.childNodes);
+    return plain;
+  }
+  const f = document.createDocumentFragment();
+  f.append(...kids());
+  return f;
+}
+
+/** What to save: plain text, or the formatted HTML when anything is formatted. */
+function richSerialize() {
+  const ed = richEditor();
+  if (!ed) return '';
+  const blocks = [];
+  let cur = null;
+  const start = align => { cur = { align, html: '', text: '' }; blocks.push(cur); };
+  const alignOf = el => { const a = el.style?.textAlign || el.getAttribute?.('align') || ''; return ['left', 'center', 'right', 'justify'].includes(a) ? a : ''; };
+
+  const inline = node => {
+    if (node.nodeType === 3) return { html: esc(node.nodeValue), text: node.nodeValue };
+    if (node.nodeType !== 1) return { html: '', text: '' };
+    const tag = node.tagName.toLowerCase();
+    if (tag === 'br') return { html: '<br>', text: '\n' };
+    let html = '', text = '';
+    node.childNodes.forEach(c => { const r = inline(c); html += r.html; text += r.text; });
+    const st = node.style || {};
+    if (['b', 'strong'].includes(tag) || /^(bold|[6-9]00)$/.test(st.fontWeight || '')) html = `<b>${html}</b>`;
+    if (['i', 'em'].includes(tag) || st.fontStyle === 'italic') html = `<i>${html}</i>`;
+    if (tag === 'u' || /underline/.test(st.textDecoration || st.textDecorationLine || '')) html = `<u>${html}</u>`;
+    if (tag === 'font' || tag === 'span') {
+      let attrs = '';
+      const font  = richFontOf(node);
+      const color = richHex(node.getAttribute('color') || st.color);
+      const size  = parseInt((String(st.fontSize || '').match(/^(\d+)%$/) || [])[1], 10);
+      if (font) attrs += ` data-font="${font}"`;
+      if (color) attrs += ` data-color="${color}"`;
+      if (size >= 70 && size <= 200) attrs += ` data-size="${size}"`;
+      if (attrs) html = `<span${attrs}>${html}</span>`;
+    }
+    return { html, text };
+  };
+
+  const collect = (parent, align) => {
+    parent.childNodes.forEach(n => {
+      if (n.nodeType === 1 && /^(DIV|P)$/.test(n.tagName)) {
+        const a = alignOf(n) || align;
+        start(a);
+        collect(n, a);
+        cur = null;
+      } else {
+        if (!cur) start(align);
+        const r = inline(n);
+        cur.html += r.html;
+        cur.text += r.text;
+      }
+    });
+  };
+  collect(ed, '');
+
+  blocks.forEach(b => { b.html = b.html.replace(/(<br>)+$/, ''); b.text = b.text.replace(/\n+$/, ''); });
+  while (blocks.length && !blocks[0].text.trim()) blocks.shift();
+  while (blocks.length && !blocks[blocks.length - 1].text.trim()) blocks.pop();
+
+  const formatted = blocks.some(b => b.align || /<(?!br>)/.test(b.html));
+  if (!formatted || !richCanFormat()) return blocks.map(b => b.text).join('\n');
+  return '<div data-yb-rich>' + blocks.map(b => `<div${b.align ? ` data-align="${b.align}"` : ''}>${b.html}</div>`).join('') + '</div>';
+}
+
+/** Keep the saved value (and the "empty" placeholder) up to date. */
+function richSync(fromUser = true) {
+  const ed = richEditor(), ta = $('contentTextarea');
+  if (!ed || !ta) return;
+  ta.value = richSerialize();
+  ed.classList.toggle('is-empty', !ed.textContent.trim());
+  if (fromUser) {
+    richSyncing = true;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));   // unsaved → autosave, and kept over a refresh
+    richSyncing = false;
+  }
+}
+
+// Typing in the editor; a value put back after a refresh comes in through the textarea.
+listen(document, 'input', e => {
+  if (e.target.id === 'contentEditor') richSync(true);
+  else if (e.target.id === 'contentTextarea' && !richSyncing) richLoad(e.target.value);
+});
+
+// Pasted text comes in as plain text (no web page or Word formatting).
+listen(document, 'paste', e => {
+  if (!e.target.closest?.('#contentEditor')) return;
+  e.preventDefault();
+  document.execCommand('insertText', false, e.clipboardData?.getData('text/plain') || '');
+});
+listen(document, 'drop', e => { if (e.target.closest?.('#contentEditor')) e.preventDefault(); });
+
+// Remember the highlighted words, so picking a font in the panel (which takes
+// the focus) still formats them; keep them visibly highlighted meanwhile.
+listen(document, 'selectionchange', () => {
+  const ed = richEditor(), sel = document.getSelection();
+  if (!ed || !sel?.rangeCount) return;
+  const r = sel.getRangeAt(0);
+  if (!ed.contains(r.commonAncestorContainer)) return;
+  richRange = r.cloneRange();
+  if (state.richMode) richUpdateTools();
+});
+const richShowRange = on => {
+  if (!window.CSS?.highlights || typeof Highlight === 'undefined') return;
+  if (on && richRange && !richRange.collapsed) CSS.highlights.set('yb-rich', new Highlight(richRange));
+  else CSS.highlights.delete('yb-rich');
+};
+listen(document, 'focusout', e => { if (e.target.id === 'contentEditor') richShowRange(true); });
+
+// The panel formats the message while you work in it; any other text box
+// switches it back to the whole-yearbook fonts.
+listen(document, 'focusin', e => {
+  if (e.target.id === 'contentEditor') {
+    richShowRange(false);
+    if (!state.richMode) { state.richMode = true; state.openFontList = null; loadFontsPanel(true); }
+  } else if (state.richMode && e.target.closest?.('#ybSheet') && e.target.matches('input:not([type="file"]), textarea, select, [contenteditable="true"]')) {
+    state.richMode = false;
+    state.openFontList = null;
+    richShowRange(false);
+    loadFontsPanel(true);
+  }
+});
+
+window.leaveRichMode = function () {
+  state.richMode = false;
+  state.openFontList = null;
+  richShowRange(false);
+  loadFontsPanel(true);
+};
+
+function richRestore() {
+  const ed = richEditor();
+  if (!ed) return false;
+  ed.focus({ preventScroll: true });
+  if (richRange && ed.contains(richRange.commonAncestorContainer)) {
+    const sel = document.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(richRange);
+  }
+  return true;
+}
+
+function richCommand(cmd, value = null) {
+  if (!richCanFormat() || !richRestore()) return false;
+  document.execCommand('styleWithCSS', false, false);
+  document.execCommand(cmd, false, value);
+  return true;
+}
+
+function richDone() {
+  richSync(true);
+  const sel = document.getSelection();
+  if (sel?.rangeCount && richEditor()?.contains(sel.getRangeAt(0).commonAncestorContainer)) richRange = sel.getRangeAt(0).cloneRange();
+  richUpdateTools();
+}
+
+window.richFont = function (key) {
+  state.openFontList = null;
+  loadFontsPanel(true);
+  if (richCommand('fontName', `ybf-${key}`)) richDone();
+};
+
+window.richSize = function (value) {
+  const ed = richEditor();
+  if (!ed) return;
+  // Only the words just sized carry size 7 afterwards; earlier ones are moved off it first.
+  ed.querySelectorAll('font[size="7"]').forEach(f => f.setAttribute('size', '3'));
+  if (!richCommand('fontSize', '7')) return;
+  ed.querySelectorAll('font[size="7"]').forEach(f => {
+    f.style.fontSize = `${value}%`;
+    f.querySelectorAll('font, span').forEach(x => { if (x.style.fontSize) x.style.fontSize = ''; });
+  });
+  richDone();
+};
+
+window.richColor = function (hex) { if (richCommand('foreColor', hex)) richDone(); };
+window.richToggle = function (cmd) { if (richCommand(cmd)) richDone(); };
+window.richClear = function () {
+  if (!richCommand('removeFormat')) return;
+  richDone();
+};
+
+/** Bold / italic / underline / alignment buttons and the font and size shown for the words at the cursor. */
+function richUpdateTools() {
+  const box = document.querySelector('#ybTextSettings .yts[data-mode="rich"]');
+  if (!box) return;
+  box.querySelectorAll('[data-rich-state]').forEach(b => {
+    let on = false;
+    try { on = document.queryCommandState(b.dataset.richState); } catch (e) { /* ignore */ }
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  const node = richRange?.startContainer;
+  const el   = node?.nodeType === 3 ? node.parentElement : node;
+  let key = null, size = null;
+  for (let x = el; x && x.id !== 'contentEditor'; x = x.parentElement) {
+    key  ??= richFontOf(x);
+    size ??= parseInt((String(x.style?.fontSize || '').match(/^(\d+)%$/) || [])[1], 10) || null;
+  }
+  const btn = box.querySelector('.yts-font-btn span');
+  if (btn) {
+    const f = RICH_FONTS().find(x => x.key === key);
+    btn.textContent = f ? f.name : 'Normal';
+    btn.style.fontFamily = f ? `'ybf-${f.key}'` : '';
+  }
+  const sel = box.querySelector('.yts-size');
+  if (sel) sel.value = String(size || 100);
+}
+
+/** Every font once, for highlighted words. */
+const RICH_FONTS = () => {
+  const out = [], seen = new Set();
+  for (const role of ['script', 'serif', 'sans']) {
+    for (const key of Object.keys(state.content?.fonts?.[role] || {})) {
+      if (key === 'classic' || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ key, role, name: fontName(role, key), note: fontNote(role, key) });
+    }
+  }
+  return out;
+};
+
+/** Text Settings while working in a message: it formats the highlighted words. */
+function richPanelHTML() {
+  const can  = richCanFormat();
+  const open = state.openFontList === 'rich';
+  const groups = { script: 'Script & display', serif: 'Serif', sans: 'Sans serif' };
+  const fonts = RICH_FONTS();
+  const tool = (cmd, icon, label, stateful = true) =>
+    `<button type="button" class="yts-tool" onmousedown="event.preventDefault()" onclick="richToggle('${cmd}')" title="${label}" aria-label="${label}"${stateful ? ` data-rich-state="${cmd}" aria-pressed="false"` : ''}><i class="fa ${icon}"></i></button>`;
+  return `
+    <div class="yts" data-mode="rich">
+      <div class="yts-title">Text Settings</div>
+      <div class="yts-mode"><i class="fa fa-i-cursor"></i><span>Highlighted words</span><button type="button" onclick="leaveRichMode()">Whole yearbook</button></div>
+      ${can
+        ? '<p class="yts-hint">Highlight words in the text, then pick a font, size or colour. Only those words change.</p>'
+        : '<p class="yts-hint">The faculty list is laid out in two columns by itself, so its words cannot be formatted. Its font follows <strong>Body</strong> in the whole-yearbook settings.</p>'}
+      <fieldset class="yts-rich" ${can ? '' : 'disabled'}>
+        <div class="yts-label">Font</div>
+        <div class="yts-row">
+          <div class="yts-font${open ? ' open' : ''}">
+            <button type="button" class="yts-font-btn" onclick="toggleFontList('rich')" aria-haspopup="listbox" aria-expanded="${open}" aria-label="Font of the highlighted words">
+              <span>Normal</span><i class="fa fa-chevron-down"></i>
+            </button>
+            <div class="yts-font-pop" ${open ? '' : 'hidden'}>
+              <label class="yts-search"><i class="fa fa-magnifying-glass"></i>
+                <input type="search" placeholder="Search ${fonts.length} fonts" aria-label="Search fonts" autocomplete="off" oninput="filterFonts(this.value)" onkeydown="fontListKeys(event)">
+              </label>
+              <div class="yts-font-list" role="listbox" aria-label="Fonts">
+                ${Object.entries(groups).map(([role, title]) => `
+                  <div class="yts-group" data-group="${role}">${title}</div>
+                  ${fonts.filter(f => f.role === role).map(f => `
+                    <button type="button" role="option" class="yts-font-opt" data-group="${role}" data-search="${esc(`${f.name} ${f.note}`.toLowerCase())}" onclick="richFont('${esc(f.key)}')" onkeydown="fontListKeys(event)">
+                      <span style="font-family:'ybf-${esc(f.key)}'">${esc(f.name)}</span><small>${esc(f.note)}</small>
+                    </button>`).join('')}`).join('')}
+                <div class="yts-empty" hidden>No font matches that.</div>
+              </div>
+            </div>
+          </div>
+          <select class="yts-size" aria-label="Size of the highlighted words" title="Size of the highlighted words" onchange="richSize(this.value)">
+            ${RICH_SIZES.map(v => `<option value="${v}"${v === 100 ? ' selected' : ''}>${v}%</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="yts-tools" role="toolbar" aria-label="Formatting">
+          ${tool('bold', 'fa-bold', 'Bold')}${tool('italic', 'fa-italic', 'Italic')}${tool('underline', 'fa-underline', 'Underline')}
+          <span class="yts-tool-sep"></span>
+          ${tool('justifyLeft', 'fa-align-left', 'Align left')}${tool('justifyCenter', 'fa-align-center', 'Centre')}${tool('justifyRight', 'fa-align-right', 'Align right')}${tool('justifyFull', 'fa-align-justify', 'Justify')}
+          <span class="yts-tool-sep"></span>
+          <button type="button" class="yts-tool" onmousedown="event.preventDefault()" onclick="richClear()" title="Clear formatting" aria-label="Clear formatting"><i class="fa fa-text-slash"></i></button>
+        </div>
+
+        <div class="yts-label">Colour <span>Of the highlighted words</span></div>
+        <div class="yts-colors">
+          ${RICH_COLORS.map(([hex, name]) => `<button type="button" class="yed-swatch" style="--sw:${hex}" title="${name}" aria-label="${name}" onmousedown="event.preventDefault()" onclick="richColor('${hex}')"></button>`).join('')}
+          <label class="yed-swatch-custom" title="Pick any colour"><input type="color" value="#9b1c1c" aria-label="Custom colour" onchange="richColor(this.value)"><i class="fa fa-eye-dropper"></i></label>
+        </div>
+      </fieldset>
+    </div>`;
+}
 
 // ─── Step 3 — commencement ────────────────────────────────────────────────────
 
@@ -2706,6 +3060,19 @@ window.saveText = function (button) {
 function injectFontFaces(samples) {
   if ($('ybFontFaces')) return;
   const rules = [];
+  // ybf-<key>: one name per font, whatever its role, for highlighted words.
+  const aliased = new Set();
+  Object.values(samples).forEach(role => Object.entries(role).forEach(([key, f]) => {
+    if (aliased.has(key)) return;
+    aliased.add(key);
+    if (f.url) {
+      rules.push(`@font-face { font-family: 'ybf-${key}'; src: url('${f.url}') format('truetype'); font-display: swap; }`);
+      if (f.italic_url) rules.push(`@font-face { font-family: 'ybf-${key}'; src: url('${f.italic_url}') format('truetype'); font-style: italic; font-display: swap; }`);
+    } else {
+      const local = (f.stack.match(/'[^']+'|[^,\s][^,]*/g) || []).map(n => n.replace(/'/g, '').trim()).filter(n => !/^(serif|sans-serif)$/.test(n));
+      if (local.length) rules.push(`@font-face { font-family: 'ybf-${key}'; src: ${local.map(n => `local('${n}')`).join(', ')}; }`);
+    }
+  }));
   Object.values(samples).forEach(role => Object.values(role).forEach(f => {
     if (f.family && f.url) rules.push(`@font-face { font-family: '${f.family}'; src: url('${f.url}') format('truetype'); font-display: swap; }`);
     if (f.family && f.italic_url) rules.push(`@font-face { font-family: '${f.family}'; src: url('${f.italic_url}') format('truetype'); font-style: italic; font-display: swap; }`);
@@ -2717,9 +3084,9 @@ function injectFontFaces(samples) {
 }
 
 const FONT_ROLES = [
-  { role: 'script', title: 'Headings',           hint: 'Titles and section names', scale: 'heading_scale' },
-  { role: 'serif',  title: 'Names & quotations', hint: 'Graduate names, poems, verses', scale: 'name_scale' },
-  { role: 'sans',   title: 'Body text',          hint: 'Messages, lists, captions', scale: 'font_scale' },
+  { role: 'script', short: 'Headings', title: 'Headings',           hint: 'Titles and section names', scale: 'heading_scale' },
+  { role: 'serif',  short: 'Names',    title: 'Names & quotations', hint: 'Graduate names, poems, verses', scale: 'name_scale' },
+  { role: 'sans',   short: 'Body',     title: 'Body text',          hint: 'Messages, lists, captions', scale: 'font_scale' },
 ];
 
 const SCALE_LIMITS = { font_scale: [90, 110], heading_scale: [85, 115], name_scale: [90, 112] };
@@ -2757,67 +3124,80 @@ async function loadFontsPanel(keepDraft = false) {
   if (!keepDraft || !state.styleDraft) {
     state.styleDraft = Object.fromEntries(STYLE_KEYS.map(k => [k, content.style[k] ?? (k.endsWith('scale') ? 100 : '')]));
   }
-  const d = state.styleDraft;
-  const openList = state.openFontList || null;
+  if (state.richMode && richEditor()) {
+    el.innerHTML = richPanelHTML();
+    if (state.openFontList === 'rich') el.querySelector('.yts-search input')?.focus({ preventScroll: true });
+    richUpdateTools();
+    applyStyleToSheet();
+    return;
+  }
 
+  const d    = state.styleDraft;
+  const role = FONT_ROLES.find(r => r.role === state.contextRole) || FONT_ROLES[0];
+  const key  = d[`font_${role.role}`];
+  const size = Number(d[role.scale]) || 100;
+  const [min, max] = SCALE_LIMITS[role.scale];
+  const sizes = [...new Set([...Array.from({ length: Math.floor((max - min) / 5) + 1 }, (_, i) => min + i * 5), max, size])].sort((a, b) => a - b);
+  const open = state.openFontList === role.role;
+  const looksOn = p => ['font_script', 'font_serif', 'font_sans', 'accent_color'].every(k => String(d[k]).toLowerCase() === String(p[k]).toLowerCase());
+
+  // Like Canva's text settings: one kind of text at a time (it follows the text
+  // box you click into), a searchable font list, a size list and colours.
   el.innerHTML = `
-    <p class="yed-pane-intro">How text looks across the whole yearbook. Pick a look; it saves by itself.</p>
+    <div class="yts" data-role="${role.role}">
+      <div class="yts-title">Text Settings</div>
 
-    <div class="yed-specimen" style="--acc:${esc(d.accent_color)}" aria-hidden="true">
-      <div class="yed-spec-title" style="font-family:${esc(fontStack('script', d.font_script))};font-size:${(26 * d.heading_scale / 100).toFixed(1)}px">Handumanan ${esc(getYear())}</div>
-      <div class="yed-spec-name" style="font-family:${esc(fontStack('serif', d.font_serif))};font-size:${(15 * d.name_scale / 100).toFixed(1)}px">Juan Dela Cruz</div>
-      <div class="yed-spec-body" style="font-family:${esc(fontStack('sans', d.font_sans))};font-size:${(11.5 * d.font_scale / 100).toFixed(1)}px">Congratulations to the graduates of Batch ${esc(getYear())}. Carry the values you learned here wherever you go.</div>
-    </div>
+      <div class="yts-seg" role="radiogroup" aria-label="Which text">
+        ${FONT_ROLES.map(r => `<button type="button" role="radio" aria-checked="${r.role === role.role}" class="${r.role === role.role ? 'active' : ''}" onclick="setTextRole('${r.role}')">${esc(r.short)}</button>`).join('')}
+      </div>
+      <p class="yts-hint">${esc(role.hint)}, across the whole yearbook. Changes save by themselves.</p>
 
-    <div class="yed-subtitle">Quick looks <span>One click sets all fonts</span></div>
-    <div class="yed-presets">
-      ${STYLE_PRESETS.map((p, i) => {
-        const on = ['font_script', 'font_serif', 'font_sans', 'accent_color'].every(k => String(d[k]).toLowerCase() === String(p[k]).toLowerCase());
-        return `<button type="button" class="yed-preset${on ? ' active' : ''}" onclick="applyPreset(${i})" style="--acc:${p.accent_color}">
-          <span class="yed-preset-aa" style="font-family:${esc(fontStack('script', p.font_script))}">Aa</span>
-          <span class="yed-preset-name">${p.name}</span>
-        </button>`;
-      }).join('')}
-    </div>
-
-    ${FONT_ROLES.map(({ role, title, hint, scale }) => {
-      const [min, max] = SCALE_LIMITS[scale];
-      const value = d[scale];
-      return `
-      <div class="yed-role" data-role="${role}">
-        <div class="yed-role-hd">
-          <span class="yed-role-title">${esc(title)}</span>
-          <span class="yed-role-ctx"><i class="fa fa-i-cursor"></i> This text</span>
+      <div class="yts-label">Font</div>
+      <div class="yts-row">
+        <div class="yts-font${open ? ' open' : ''}">
+          <button type="button" class="yts-font-btn" onclick="toggleFontList('${role.role}')" aria-haspopup="listbox" aria-expanded="${open}" aria-label="${esc(role.title)} font: ${esc(fontName(role.role, key))}">
+            <span style="font-family:${esc(fontStack(role.role, key))}">${esc(fontName(role.role, key))}</span>
+            <i class="fa fa-chevron-down"></i>
+          </button>
+          <div class="yts-font-pop" ${open ? '' : 'hidden'}>
+            <label class="yts-search"><i class="fa fa-magnifying-glass"></i>
+              <input type="search" placeholder="Search fonts" aria-label="Search fonts" autocomplete="off" oninput="filterFonts(this.value)" onkeydown="fontListKeys(event)">
+            </label>
+            <div class="yts-font-list" role="listbox" aria-label="${esc(role.title)} fonts">
+              ${Object.keys(content.fonts[role.role]).map(k => `
+                <button type="button" role="option" class="yts-font-opt${k === key ? ' active' : ''}" aria-selected="${k === key}" data-search="${esc(`${fontName(role.role, k)} ${fontNote(role.role, k)}`.toLowerCase())}" onclick="chooseFont('${role.role}', '${esc(k)}')" onkeydown="fontListKeys(event)">
+                  <span style="font-family:${esc(fontStack(role.role, k))}">${esc(fontName(role.role, k))}</span>
+                  <small>${esc(fontNote(role.role, k))}</small>
+                </button>`).join('')}
+              <div class="yts-empty" hidden>No font matches that.</div>
+            </div>
+          </div>
         </div>
-        <div class="yed-role-hint">${esc(hint)}</div>
-        <button type="button" class="yed-role-font${openList === role ? ' open' : ''}" onclick="toggleFontList('${role}')" aria-expanded="${openList === role}" aria-controls="ybFontList-${role}">
-          <span class="yed-role-font-name" style="font-family:${esc(fontStack(role, d[`font_${role}`]))}">${esc(fontName(role, d[`font_${role}`]))}</span>
-          <span class="yed-role-font-note">${esc(fontNote(role, d[`font_${role}`]))}</span>
-          <i class="fa fa-chevron-down"></i>
-        </button>
-        <div class="yed-font-list" id="ybFontList-${role}" ${openList === role ? '' : 'hidden'} role="listbox" aria-label="${esc(title)} fonts">
-          ${Object.keys(content.fonts[role]).map(key => `
-            <button type="button" class="yed-font-option${key === d[`font_${role}`] ? ' active' : ''}" role="option" aria-selected="${key === d[`font_${role}`]}" onclick="chooseFont('${role}', '${esc(key)}')">
-              <span style="font-family:${esc(fontStack(role, key))}">${esc(fontName(role, key))}</span>
-              <small>${esc(fontNote(role, key))}</small>
-            </button>`).join('')}
-        </div>
-        <div class="yed-size" title="Text size (kept within safe limits so pages do not overflow)">
-          <button type="button" class="yed-size-btn" onclick="stepScale('${scale}', -1)" aria-label="Smaller" ${value <= min ? 'disabled' : ''}><i class="fa fa-minus"></i></button>
-          <input type="range" min="${min}" max="${max}" step="1" value="${value}" aria-label="${esc(title)} size" oninput="setScale('${scale}', this.value)">
-          <button type="button" class="yed-size-btn" onclick="stepScale('${scale}', 1)" aria-label="Bigger" ${value >= max ? 'disabled' : ''}><i class="fa fa-plus"></i></button>
-          <span class="yed-size-val">${value}%</span>
-        </div>
-      </div>`;
-    }).join('')}
+        <select class="yts-size" aria-label="${esc(role.title)} size" title="Text size (kept within safe limits so pages do not overflow)" onchange="setScale('${role.scale}', this.value)">
+          ${sizes.map(v => `<option value="${v}"${v === size ? ' selected' : ''}>${v}%</option>`).join('')}
+        </select>
+      </div>
 
-    <div class="yed-subtitle">Accent colour <span>Titles, bands and borders</span></div>
-    <div class="yed-swatches">
-      ${STYLE_SWATCHES.map(([hex, name]) => `<button type="button" class="yed-swatch${hex.toLowerCase() === String(d.accent_color).toLowerCase() ? ' active' : ''}" style="--sw:${hex}" title="${name}" aria-label="${name}" onclick="pickAccent('${hex}')"></button>`).join('')}
-      <label class="yed-swatch-custom" title="Pick any colour"><input type="color" value="${esc(d.accent_color)}" aria-label="Custom accent colour" onchange="pickAccent(this.value)"><i class="fa fa-eye-dropper"></i></label>
+      <div class="yts-label">Colour <span>Headings and lines</span></div>
+      <div class="yts-colors">
+        ${STYLE_SWATCHES.map(([hex, name]) => `<button type="button" class="yed-swatch${hex.toLowerCase() === String(d.accent_color).toLowerCase() ? ' active' : ''}" style="--sw:${hex}" title="${name}" aria-label="${name}" onclick="pickAccent('${hex}')"></button>`).join('')}
+        <label class="yed-swatch-custom" title="Pick any colour"><input type="color" value="${esc(d.accent_color)}" aria-label="Custom colour" onchange="pickAccent(this.value)"><i class="fa fa-eye-dropper"></i></label>
+      </div>
+
+      <div class="yts-label">Quick looks <span>Sets every font at once</span></div>
+      <div class="yts-looks">
+        ${STYLE_PRESETS.map((p, i) => `<button type="button" class="yts-look${looksOn(p) ? ' active' : ''}" onclick="applyPreset(${i})" style="--acc:${p.accent_color}" title="${p.name}">
+          <span class="yts-look-aa" style="font-family:${esc(fontStack('script', p.font_script))}">Aa</span><span>${p.name}</span>
+        </button>`).join('')}
+      </div>
     </div>`;
 
-  highlightContextRole(state.contextRole);
+  if (open) {
+    const list = el.querySelector('.yts-font-list');
+    const on   = list?.querySelector('.active');
+    if (on) list.scrollTop = on.offsetTop - list.clientHeight / 2;
+    el.querySelector('.yts-search input')?.focus({ preventScroll: true });
+  }
   applyStyleToSheet();
 }
 
@@ -2850,17 +3230,21 @@ function applyStyleToSheet() {
 }
 
 function tagTextRoles() {
-  document.querySelectorAll('#ybSheet textarea, #ybSheet input[type="text"], #ybSheet input:not([type]), #ybInspectGrad textarea, #ybInspectGrad input[type="text"]')
+  document.querySelectorAll('#ybSheet textarea, #ybSheet input[type="text"], #ybSheet input:not([type]), #ybSheet [contenteditable="true"], #ybInspectGrad textarea, #ybInspectGrad input[type="text"]')
     .forEach(el => {
       const role = fieldRole(el);
       if (role && el.dataset.ybRole !== role) el.dataset.ybRole = role;
-      if (role === 'serif' && printsItalic(el)) el.dataset.ybItalic = '';
+      if (printsItalic(el)) { if (!('ybItalic' in el.dataset)) el.dataset.ybItalic = ''; }
+      else if ('ybItalic' in el.dataset) delete el.dataset.ybItalic;
+      // The messages and the cover story print justified.
+      if (el.id === 'contentEditor') el.classList.toggle('is-justified', richCanFormat());
     });
 }
 
 // Poems and verses print in italic (headings always do; see the stylesheet).
 const ITALIC_KEYS = new Set(['sections_verse', 'memories_lines']);
-const printsItalic = el => ITALIC_KEYS.has(el.dataset?.key) || el.id === 'staffPoemInput' || /^verses\w+TextInput$/.test(el.id);
+const printsItalic = el => ITALIC_KEYS.has(el.dataset?.key) || el.id === 'staffPoemInput' || /^verses\w+TextInput$/.test(el.id)
+  || (el.id === 'contentEditor' && /_message$/.test(state.selectedType || ''));   // the four messages
 
 // Panels draw their text boxes later; give new ones their font too.
 let tagTimer = null;
@@ -2871,7 +3255,41 @@ abort.signal.addEventListener('abort', () => tagObserver.disconnect());
 window.toggleFontList = function (role) {
   state.openFontList = state.openFontList === role ? null : role;
   loadFontsPanel(true);
-  if (state.openFontList) $(`ybFontList-${role}`)?.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+};
+
+/** Headings / Names / Body: which kind of text the panel sets. */
+window.setTextRole = function (role) {
+  state.contextRole  = role;
+  state.openFontList = null;
+  loadFontsPanel(true);
+};
+
+// The font search: filters the list as you type (no redraw, so typing goes on).
+window.filterFonts = function (query) {
+  const list = document.querySelector('#ybTextSettings .yts-font-list');
+  if (!list) return;
+  const words = String(query).toLowerCase().trim().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  list.querySelectorAll('.yts-font-opt').forEach(o => {
+    const hit = words.every(w => o.dataset.search.includes(w));
+    o.hidden = !hit;
+    if (hit) shown++;
+  });
+  list.querySelector('.yts-empty').hidden = shown > 0;
+  list.querySelectorAll('.yts-group').forEach(g => {
+    g.hidden = !list.querySelector(`.yts-font-opt[data-group="${g.dataset.group}"]:not([hidden])`);
+  });
+};
+
+// Arrow keys move through the list, Enter in the search picks the first match.
+window.fontListKeys = function (e) {
+  const pop = e.target.closest('.yts-font-pop');
+  if (!pop) return;
+  const opts = [...pop.querySelectorAll('.yts-font-opt:not([hidden])')];
+  const i = opts.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); (opts[i + 1] || opts[0])?.focus(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); i <= 0 ? pop.querySelector('.yts-search input').focus() : opts[i - 1].focus(); }
+  else if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); opts[0]?.click(); }
 };
 
 window.chooseFont = function (role, key) {
@@ -2890,20 +3308,6 @@ window.applyPreset = function (i) {
 window.setScale = function (key, value) {
   const [min, max] = SCALE_LIMITS[key];
   state.styleDraft[key] = Math.max(min, Math.min(max, parseInt(value, 10) || 100));
-  // Update in place while dragging (redrawing would drop the slider grab).
-  const card = document.querySelector(`.yed-role [oninput*="'${key}'"]`)?.closest('.yed-role');
-  if (card) card.querySelector('.yed-size-val').textContent = `${state.styleDraft[key]}%`;
-  const spec = { heading_scale: ['.yed-spec-title', 26], name_scale: ['.yed-spec-name', 15], font_scale: ['.yed-spec-body', 11.5] }[key];
-  const el = document.querySelector(`#ybTextSettings ${spec[0]}`);
-  if (el) el.style.fontSize = `${(spec[1] * state.styleDraft[key] / 100).toFixed(1)}px`;
-  applyStyleToSheet();
-  clearTimeout(state.scaleTimer);
-  state.scaleTimer = setTimeout(styleChanged, 350);
-};
-
-window.stepScale = function (key, delta) {
-  setScale(key, (state.styleDraft[key] || 100) + delta);
-  clearTimeout(state.scaleTimer);
   styleChanged();
 };
 
@@ -2946,32 +3350,33 @@ function fieldRole(el) {
   if (!el?.closest?.('#ybSheet, #ybInspectGrad')) return null;
   const key = el.dataset?.key;
   if (key) return HEADING_KEYS.has(key) ? 'script' : NAME_KEYS.has(key) ? 'serif' : 'sans';
-  if (el.id === 'contentTextarea') return state.page === 'cover_story' ? 'serif' : 'sans';
+  if (el.id === 'contentTextarea' || el.id === 'contentEditor') return state.page === 'cover_story' ? 'serif' : 'sans';
   if (el.id === 'staffPoemInput' || el.closest('.ybw-grad-details, #ybPanel-verses, #ybPanel-graduates')) return 'serif';
   return 'sans';
 }
 
+// Clicking into a text box switches the panel to the kind of text it prints in.
 function highlightContextRole(role) {
+  if (state.contextRole === role) return;
   state.contextRole = role;
-  document.querySelectorAll('#ybTextSettings .yed-role').forEach(card => card.classList.toggle('is-context', card.dataset.role === role));
+  if (!state.openFontList) loadFontsPanel(true);
 }
 
 listen(document, 'focusin', e => {
   if (!e.target.matches?.('input[type="text"], input:not([type]), textarea')) return;
   const role = fieldRole(e.target);
-  if (!role) return;
-  highlightContextRole(role);
-  // Bring the matching card into view in the side panel (three-column layout only).
-  const card = document.querySelector(`#ybTextSettings .yed-role[data-role="${role}"]`);
-  if (card && getComputedStyle(document.querySelector('.yed-body')).display === 'grid') card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (role) highlightContextRole(role);
 });
 
 listen(document, 'keydown', e => {
-  if (e.key === 'Escape' && state.openFontList) { state.openFontList = null; loadFontsPanel(true); }
+  if (e.key === 'Escape' && state.openFontList) {
+    state.openFontList = null;
+    loadFontsPanel(true).then(() => document.querySelector('#ybTextSettings .yts-font-btn')?.focus());
+  }
 });
 
 listen(document, 'click', e => {
-  if (state.openFontList && !e.target.closest('.yed-role-font, .yed-font-list') && !e.target.closest('.yed-tool')) {
+  if (state.openFontList && !e.target.closest('.yts-font') && !e.target.closest('.yed-tool')) {
     state.openFontList = null;
     loadFontsPanel(true);
   }

@@ -228,6 +228,14 @@ class YearbookText
                 'cinzel'       => $cinzel,
                 'cinzel-deco'  => $font('Cinzel Decorative (ornate capitals)', 'Cinzel Decorative', 'serif', ['normal' => 'CinzelDecorative-Regular.ttf', 'bold' => 'CinzelDecorative-Bold.ttf']),
                 'abril'        => $font('Abril Fatface (bold display)', 'Abril Fatface', 'serif', ['normal' => 'AbrilFatface-Regular.ttf']),
+                'dancing'      => $font('Dancing Script (lively script)', 'Dancing Script', 'serif', ['normal' => 'DancingScript-Regular.ttf']),
+                'satisfy'      => $font('Satisfy (casual script)', 'Satisfy', 'serif', ['normal' => 'Satisfy-Regular.ttf']),
+                'pacifico'     => $font('Pacifico (rounded brush)', 'Pacifico', 'serif', ['normal' => 'Pacifico-Regular.ttf']),
+                'lobster'      => $font('Lobster (bold retro)', 'Lobster', 'serif', ['normal' => 'Lobster-Regular.ttf']),
+                'cookie'       => $font('Cookie (soft script)', 'Cookie', 'serif', ['normal' => 'Cookie-Regular.ttf']),
+                'yellowtail'   => $font('Yellowtail (vintage script)', 'Yellowtail', 'serif', ['normal' => 'Yellowtail-Regular.ttf']),
+                'italianno'    => $font('Italianno (fine italic script)', 'Italianno', 'serif', ['normal' => 'Italianno-Regular.ttf']),
+                'marck'        => $font('Marck Script (handwriting)', 'Marck Script', 'serif', ['normal' => 'MarckScript-Regular.ttf']),
             ],
             // Graduate names, poems, verses, cover story.
             'serif' => [
@@ -241,6 +249,12 @@ class YearbookText
                 'alice'        => $font('Alice (storybook serif)', 'Alice', 'serif', ['normal' => 'Alice-Regular.ttf']),
                 'cinzel'       => $cinzel,
                 'times'        => ['label' => 'Times', 'stack' => "'Times New Roman', Times, serif", 'files' => []],
+                'playfair'     => $font('Playfair Display (high contrast)', 'Playfair Display', 'serif', ['normal' => 'PlayfairDisplay-Regular.ttf', 'bold' => 'PlayfairDisplay-Bold.ttf', 'italic' => 'PlayfairDisplay-Italic.ttf', 'bold_italic' => 'PlayfairDisplay-BoldItalic.ttf']),
+                'lora'         => $font('Lora (calm book serif)', 'Lora', 'serif', ['normal' => 'Lora-Regular.ttf', 'bold' => 'Lora-Bold.ttf', 'italic' => 'Lora-Italic.ttf', 'bold_italic' => 'Lora-BoldItalic.ttf']),
+                'merriweather' => $font('Merriweather (sturdy, readable)', 'Merriweather', 'serif', ['normal' => 'Merriweather-Regular.ttf', 'bold' => 'Merriweather-Bold.ttf', 'italic' => 'Merriweather-Italic.ttf', 'bold_italic' => 'Merriweather-BoldItalic.ttf']),
+                'eb-garamond'  => $font('EB Garamond (classic Garamond)', 'EB Garamond', 'serif', ['normal' => 'EBGaramond-Regular.ttf', 'bold' => 'EBGaramond-Bold.ttf', 'italic' => 'EBGaramond-Italic.ttf', 'bold_italic' => 'EBGaramond-BoldItalic.ttf']),
+                'baskerville'  => $font('Libre Baskerville (traditional)', 'Libre Baskerville', 'serif', ['normal' => 'LibreBaskerville-Regular.ttf', 'bold' => 'LibreBaskerville-Bold.ttf', 'italic' => 'LibreBaskerville-Italic.ttf', 'bold_italic' => 'LibreBaskerville-BoldItalic.ttf']),
+                'cormorant'    => $font('Cormorant Garamond (elegant display)', 'Cormorant Garamond', 'serif', ['normal' => 'CormorantGaramond-Regular.ttf', 'bold' => 'CormorantGaramond-Bold.ttf', 'italic' => 'CormorantGaramond-Italic.ttf', 'bold_italic' => 'CormorantGaramond-BoldItalic.ttf']),
             ],
             // Messages, programme, lists and captions.
             'sans' => [
@@ -257,8 +271,32 @@ class YearbookText
                 'pt-sans'      => $font('PT Sans (compact, readable)', 'PT Sans', 'sans', ['normal' => 'PT_Sans-Web-Regular.ttf', 'bold' => 'PT_Sans-Web-Bold.ttf', 'italic' => 'PT_Sans-Web-Italic.ttf', 'bold_italic' => 'PT_Sans-Web-BoldItalic.ttf']),
                 'fira-sans'    => $font('Fira Sans (modern)', 'Fira Sans', 'sans', ['normal' => 'FiraSans-Regular.ttf', 'bold' => 'FiraSans-Bold.ttf', 'italic' => 'FiraSans-Italic.ttf', 'bold_italic' => 'FiraSans-BoldItalic.ttf']),
                 'helvetica'    => ['label' => 'Helvetica', 'stack' => 'Helvetica, Arial, sans-serif', 'files' => []],
+                'montserrat'   => $font('Montserrat (geometric)', 'Montserrat', 'sans', ['normal' => 'Montserrat-Regular.ttf', 'bold' => 'Montserrat-Bold.ttf', 'italic' => 'Montserrat-Italic.ttf', 'bold_italic' => 'Montserrat-BoldItalic.ttf']),
+                'open-sans'    => $font('Open Sans (neutral, clear)', 'Open Sans', 'sans', ['normal' => 'OpenSans-Regular.ttf', 'bold' => 'OpenSans-Bold.ttf', 'italic' => 'OpenSans-Italic.ttf', 'bold_italic' => 'OpenSans-BoldItalic.ttf']),
+                'roboto'       => $font('Roboto (clean)', 'Roboto', 'sans', ['normal' => 'Roboto-Regular.ttf', 'bold' => 'Roboto-Bold.ttf', 'italic' => 'Roboto-Italic.ttf', 'bold_italic' => 'Roboto-BoldItalic.ttf']),
+                'nunito'       => $font('Nunito (rounded)', 'Nunito', 'sans', ['normal' => 'Nunito-Regular.ttf', 'bold' => 'Nunito-Bold.ttf', 'italic' => 'Nunito-Italic.ttf', 'bold_italic' => 'Nunito-BoldItalic.ttf']),
+                'raleway'      => $font('Raleway (light, stylish)', 'Raleway', 'sans', ['normal' => 'Raleway-Regular.ttf', 'bold' => 'Raleway-Bold.ttf', 'italic' => 'Raleway-Italic.ttf', 'bold_italic' => 'Raleway-BoldItalic.ttf']),
+                'source-sans'  => $font('Source Sans 3 (plain, readable)', 'Source Sans', 'sans', ['normal' => 'SourceSans3-Regular.ttf', 'bold' => 'SourceSans3-Bold.ttf', 'italic' => 'SourceSans3-Italic.ttf', 'bold_italic' => 'SourceSans3-BoldItalic.ttf']),
+                'work-sans'    => $font('Work Sans (friendly)', 'Work Sans', 'sans', ['normal' => 'WorkSans-Regular.ttf', 'bold' => 'WorkSans-Bold.ttf', 'italic' => 'WorkSans-Italic.ttf', 'bold_italic' => 'WorkSans-BoldItalic.ttf']),
             ],
         ];
+    }
+
+    /**
+     * Every font once, by key, whatever its role: the choices for highlighted
+     * words in a formatted message. "classic" is left out (it is DejaVu Serif).
+     */
+    public static function allFonts(): array
+    {
+        $all = [];
+        foreach (self::fonts() as $fonts) {
+            foreach ($fonts as $key => $font) {
+                if ($key !== 'classic') {
+                    $all[$key] ??= $font;
+                }
+            }
+        }
+        return $all;
     }
 
     /** Font names for the builder's pickers, by role. */
@@ -313,17 +351,29 @@ class YearbookText
      * CSS placed ahead of the yearbook stylesheet: registers the chosen fonts and
      * sets the variables the stylesheet reads.
      */
-    public static function styleCss(array $style): string
+    public static function styleCss(array $style, array $extraFonts = []): string
     {
         $fonts = self::fonts();
         $css   = '';
         $done  = [];
         $vars  = [];
 
+        // The three role fonts, then any font picked for highlighted words in a
+        // formatted message (see YearbookRichText::fontKeys).
+        $register = [];
         foreach (['script', 'serif', 'sans'] as $role) {
             $font = $fonts[$role][$style["font_{$role}"]];
             $vars[] = "--yb-{$role}: {$font['stack']};";
+            $register[] = $font;
+        }
+        $all = self::allFonts();
+        foreach ($extraFonts as $key) {
+            if (isset($all[$key])) {
+                $register[] = $all[$key];
+            }
+        }
 
+        foreach ($register as $font) {
             if (empty($font['files']) || isset($done[$font['family']])) {
                 continue;
             }

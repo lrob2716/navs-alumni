@@ -38,12 +38,18 @@
 @endpush
 
 @section('content')
-@php $canPublish = auth()->user()->canPublish(); @endphp
+@php
+  $canPublish = auth()->user()->canPublish();
+  // The editor keeps the open batch in the address bar (?batch=2024&tab=hymn);
+  // a refresh then draws the editor straight away instead of the batch picker.
+  $resumeYear = preg_match('/^\d{4}$/', (string) request('batch')) ? (string) request('batch') : null;
+@endphp
 <script>window.__CAN_PUBLISH__ = {{ $canPublish ? 'true' : 'false' }};</script>
+@if($resumeYear)<script>document.body.classList.add('yed-open');</script>@endif
 <div class="yed" id="ybEditorApp">
 
   {{-- ═════════════ START: choose a batch, or manage published yearbooks ═════════════ --}}
-  <section class="yed-start" id="ybStart">
+  <section class="yed-start" id="ybStart" @if($resumeYear) hidden @endif>
     <div class="page-header">
       <div class="page-title-wrap">
         <h1 class="page-title">Yearbook Editor</h1>
@@ -181,14 +187,14 @@
   </section>
 
   {{-- ═════════════ EDITOR ═════════════ --}}
-  <section class="yed-app" id="ybApp" hidden>
+  <section class="yed-app" id="ybApp" @unless($resumeYear) hidden @endunless>
 
     <header class="yed-top">
       <button type="button" class="yed-back" onclick="leaveEditor()" title="Back to all yearbooks" aria-label="Back to all yearbooks">
         <i class="fa fa-arrow-left"></i>
       </button>
       <div class="yed-top-title">
-        <h1 id="ybTitle">Yearbook Editor</h1>
+        <h1 id="ybTitle">{{ $resumeYear ? "Yearbook {$resumeYear}" : 'Yearbook Editor' }}</h1>
         <span id="ybSaveState" class="yed-save-state"><i class="fa fa-circle-check"></i> Drafts save to this batch</span>
       </div>
       <div class="yed-top-actions">
@@ -309,8 +315,11 @@
                 </div>
               </div>
 
-              <textarea class="ybw-content-textarea" id="contentTextarea"
-                placeholder="Type the text here, or use “Write with AI” to draft it."></textarea>
+              {{-- Formatted text, like Word: highlight words, then style them in Text Settings --}}
+              <div class="ybw-content-textarea ybr-editor is-empty" id="contentEditor" contenteditable="true" spellcheck="true"
+                   role="textbox" aria-multiline="true" aria-label="Message text"
+                   data-placeholder="Type the text here, or use “Write with AI” to draft it."></div>
+              <textarea id="contentTextarea" hidden aria-hidden="true" tabindex="-1"></textarea>
               <div class="ybw-content-saved" id="contentSaved" style="display:none;">
                 <i class="fa fa-circle-check"></i> Saved for this batch
               </div>

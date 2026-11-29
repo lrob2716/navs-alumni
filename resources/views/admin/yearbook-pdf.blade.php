@@ -155,8 +155,9 @@
             <div class="message-title">{{ $messages["{$who}_title"] }}</div>
           </td>
           <td class="message-text">
-            @foreach($paragraphs($messages["{$who}_message"]) as $para)
-              <p>{{ $para }}</p>
+            {{-- Plain or formatted (highlighted words with their own font, size, colour) --}}
+            @foreach(\App\Support\YearbookRichText::paragraphs($messages["{$who}_message"]) as $para)
+              <p @if($para['align']) style="text-align: {{ $para['align'] }}" @endif>{!! $para['html'] !!}</p>
             @endforeach
           </td>
         </tr>
@@ -511,7 +512,7 @@
 @php
   $pageNo++;
   $coverStory = trim($messages['cover_story']);
-  if ($coverStory === '') {
+  if (trim(\App\Support\YearbookRichText::plain($coverStory)) === '') {
       $coverStory = 'Education is a journey where resilience and determination shape who we become. Along the way, students face countless challenges that test their strength, character, and resolve. Graduation stands as a testament to the enduring Filipino spirit that despite every obstacle, students rise, adapt, and overcome. After years of perseverance, the graduates now step beyond the portals of their Alma Mater, equipped with the competencies and values they have gained. The institution looks forward to the day they return, with pride and honour, to the place where their story began.';
   }
 @endphp
@@ -549,7 +550,11 @@
         <td class="cover-story-imgcell"><img src="{{ $pageImages['cover_story'] }}" class="cover-story-img" alt="Cover"/></td>
         @endif
         <td class="cover-story-textcell">
-          <div class="cover-story-text">{!! nl2br(e($coverStory)) !!}</div>
+          @if(\App\Support\YearbookRichText::isRich($coverStory))
+            <div class="cover-story-text cover-story-rich">{!! \App\Support\YearbookRichText::html($coverStory) !!}</div>
+          @else
+            <div class="cover-story-text">{!! nl2br(e($coverStory)) !!}</div>
+          @endif
         </td>
       </tr>
     </table>
