@@ -1057,6 +1057,7 @@ window.openPage = async function (id) {
   clearSelection();
 
   state.page = id;
+  syncUrl();
   document.querySelectorAll('.yed-page-item').forEach(b => b.classList.toggle('active', b.dataset.page === id));
   const group = groupOf(id);
   if (group) toggleGroup(group, true);
@@ -1297,19 +1298,109 @@ listen(document, 'turbo:before-visit', async e => {
   window.Turbo ? Turbo.visit(e.detail.url) : (window.location.href = e.detail.url);
 });
 
-// Closing or reloading the tab: a save cannot finish in time, so the browser asks first.
+// Reloading or closing the tab: a save cannot be counted on to finish, so the
+// unsaved typing is kept in this browser and put back (and saved) when the
+// editor opens again. Only when that is impossible does the browser ask first.
 listen(window, 'beforeunload', e => {
   if (!editorOpen() || !hasUnsaved()) return;
   autosave();
+  if (keepDraft()) return;
   e.preventDefault();
   e.returnValue = '';
 });
+listen(window, 'pagehide', () => { if (editorOpen() && hasUnsaved()) keepDraft(); });
+
+// ─── Surviving a reload ───────────────────────────────────────────────────────
+// The address bar always names the open batch and page (?batch=2024&tab=hymn),
+// so a refresh, even a hard one, opens the editor right where you were.
+
+function syncUrl() {
+  const url = new URL(window.location.href);
+  ['batch', 'strand', 'tab'].forEach(k => url.searchParams.delete(k));
+  if (editorOpen()) {
+    url.searchParams.set('batch', getYear());
+    if (getStrand()) url.searchParams.set('strand', getStrand());
+    if (state.page) url.searchParams.set('tab', state.page);
+  }
+  if (url.href !== window.location.href) history.replaceState(history.state, '', url.href);   // keeps Turbo's own history state
+}
+
+// Unsaved typing: the fields edited since the last save, by id or data-key.
+const DRAFT_KEY       = 'yb_unsaved_draft';
+const DRAFT_MAX_AGE   = 2 * 60 * 60 * 1000;   // older leftovers are dropped, never put back
+state.editedFields    = new Set();
+const fieldSelector   = el => el.id ? `#${CSS.escape(el.id)}` : el.dataset?.key ? `[data-key="${CSS.escape(el.dataset.key)}"]` : null;
+const isTick          = el => el.type === 'checkbox' || el.type === 'radio';
+
+/** Store the unsaved edits; true when every one of them can be put back. */
+function keepDraft() {
+  try {
+    let complete = true;
+    const fields = [];
+    state.editedFields.forEach(el => {
+      if (!el.isConnected) return;
+      const sel = fieldSelector(el);
+      if (!sel || document.querySelectorAll(`#ybSheet ${sel}`).length !== 1) { complete = false; return; }
+      fields.push({ sel, value: isTick(el) ? el.checked : el.value });
+    });
+    const style = styleDirty() ? { ...state.styleDraft } : null;
+    if (!fields.length && !style) return false;
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ year: getYear(), strand: getStrand(), page: state.page, at: Date.now(), fields, style }));
+    return complete;
+  } catch (e) {
+    return false;   // storage blocked: the browser asks before leaving instead
+  }
+}
+
+function readDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (!d) return null;
+    if (!(Date.now() - d.at < DRAFT_MAX_AGE)) { localStorage.removeItem(DRAFT_KEY); return null; }
+    return d.year === getYear() && (d.strand || '') === getStrand() && findPage(d.page) ? d : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Everything is saved: forget the edits (and this batch's stored draft). */
+function clearDraft() {
+  state.editedFields.clear();
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (d && d.year === getYear() && (d.strand || '') === getStrand()) localStorage.removeItem(DRAFT_KEY);
+  } catch (e) { /* ignore */ }
+}
+
+/** Put stored edits back into their fields; the normal autosave then saves them. */
+async function restoreDraft(draft) {
+  if (!draft) return;
+  if (draft.style && state.styleDraft) {
+    Object.assign(state.styleDraft, draft.style);
+    styleChanged();
+  }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  for (const { sel, value } of draft.fields || []) {
+    // Panels draw their fields after loading; one may also be redrawn once its data arrives.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let el = null;
+      for (let i = 0; i < 40 && !(el = document.querySelector(`#ybSheet ${sel}`)); i++) await wait(200);
+      if (!el || state.page !== draft.page) break;
+      if (isTick(el)) el.checked = !!value; else el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait(800);
+      const now = document.querySelector(`#ybSheet ${sel}`);
+      if (now && (isTick(now) ? now.checked === !!value : now.value === value)) break;
+    }
+  }
+}
 
 // Typing anywhere on the page (except graduate details, which save themselves) marks it unsaved.
 listen(document, 'input', e => {
   if ($('ybApp')?.hidden) return;
   if (!e.target.closest('#ybSheet, #ybPanel-design')) return;
   if (e.target.closest('#ybPanel-graduates, .ybw-grad-details')) return;
+  if (e.target.matches?.('input, textarea, select') && e.target.type !== 'file') state.editedFields.add(e.target);
   state.sheetDirty = true;
   noteEdit();
 });
@@ -1358,7 +1449,7 @@ async function saveParts() {
 function finishSave(errorsBefore, seq) {
   if ((state.errorCount || 0) > (errorsBefore || 0)) setSaveState('dirty');   // shown as an error; saved again on the next edit
   else if (state.editSeq !== seq) { setSaveState('dirty'); autosaveTimer = setTimeout(autosave, AUTOSAVE_MS); }   // typed meanwhile
-  else setSaveState('saved');
+  else { setSaveState('saved'); clearDraft(); }
 }
 
 // ─── Photo Settings (the selected picture) ───────────────────────────────────
@@ -1526,9 +1617,11 @@ window.enterEditor = async function () {
   setRightTab(['style', 'setup', 'check'].includes(tab) ? tab : 'style');
   setSaveState('saved');
   await ensureContent();
-  loadFontsPanel();
+  await loadFontsPanel();
   loadBuildStep();
-  await openPage(findPage(state.page) ? state.page : 'cover');
+  const draft = readDraft();   // edits not yet saved when the page was last reloaded or closed
+  await openPage(draft ? draft.page : findPage(state.page) ? state.page : 'cover');
+  await restoreDraft(draft);
 };
 
 window.leaveEditor = async function () {
@@ -1541,6 +1634,7 @@ window.leaveEditor = async function () {
   $('ybApp').hidden   = true;
   $('ybStart').hidden = false;
   document.body.classList.remove('yed-open');
+  syncUrl();
 };
 
 window.publishFlow = async function () {
@@ -3319,7 +3413,8 @@ ybUpdateBulk();
 updatePrintHint();
 
 // Deep link (e.g. from the Event Archive): /yearbook?batch=2024&tab=events
-// opens that batch straight on the requested page.
+// opens that batch straight on the requested page. The editor keeps this in
+// the address bar, so a refresh comes back here too.
 (async function openFromLink() {
   const params = new URLSearchParams(window.location.search);
   const year   = params.get('batch');
@@ -3331,6 +3426,9 @@ updatePrintHint();
     yearSelect.add(new Option(year, year));
   }
   yearSelect.value = year;
+  const strand = params.get('strand');
+  const strandSelect = $('sharedStrand');
+  if (strand && strandSelect && [...strandSelect.options].some(o => o.value === strand)) strandSelect.value = strand;
   await onBatchYearChange(year);
 
   const tab = params.get('tab');

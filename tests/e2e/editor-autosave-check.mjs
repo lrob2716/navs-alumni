@@ -14,6 +14,9 @@
  *   7. Text style: pressing + or - shows no message, no box and does not mark
  *      the page unsaved; the text boxes change size / font at once (like Word);
  *      the change is saved by itself.
+ *   8. Refresh and hard refresh: the editor opens again on the same page (the
+ *      address bar names it), text typed just before is put back and saved,
+ *      no "leave site?" question; after leaving the editor, refresh shows the start.
  *   0. (first) Opening the editor keeps the stored Secretary's message (it was
  *      saved over with the empty box), and switching batch does not copy one
  *      batch's message into another. Uses E2E_OTHER_BATCH (default 2020) too.
@@ -48,6 +51,7 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
 const tmp = mkdtempSync(join(tmpdir(), 'yb-autosave-'));
 let page, original = null, originalLyrics = null, originalStyle = null, uploaded = false;
+const dialogs = [];
 
 const savedKey = key => page.evaluate(async (b, k) =>
   (await (await fetch(`/yearbook/content?batch_year=${b}`, { headers: { Accept: 'application/json' } })).json()).text[k], BATCH, key);
@@ -71,7 +75,7 @@ const typeAt = async text => {   // replace the field's text, as a person would
 try {
   page = await (await browser.createBrowserContext()).newPage();
   await page.setViewport({ width: 1366, height: 900 });
-  page.on('dialog', d => d.accept());
+  page.on('dialog', d => { dialogs.push(d.type()); d.accept(); });
   page.on('pageerror', e => ok(false, 'script error', e.message));
   await page.goto(BASE + '/login', { waitUntil: 'networkidle2' });
   await page.type('#email', ADMIN); await page.type('#passwordInput', PASS);
@@ -220,6 +224,57 @@ try {
   await pause(5000);
   ok((await saved()) === 'Hymn autosave two plus more' && /All changes saved/.test(await label()),
     'text typed during a save is saved too', `${await saved()} | ${await label()}`);
+
+  // ── 8. Refresh / hard refresh: back on the same page, nothing lost ───────
+  const params = () => Object.fromEntries(new URL(page.url()).searchParams);
+  const editorUp = async () => {
+    await page.waitForSelector('#ybApp:not([hidden])', { timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector('.yed-page-item.active'), { timeout: 20000 });
+    await pause(2500);
+    return page.$eval('.yed-page-item.active', b => b.dataset.page);
+  };
+  const hardReload = async () => {
+    const cdp = await page.createCDPSession();
+    await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), cdp.send('Page.reload', { ignoreCache: true })]);
+  };
+  const draftLeft = () => page.evaluate(() => localStorage.getItem('yb_unsaved_draft'));
+  ok(params().batch === BATCH && params().tab === 'hymn', 'the address bar names the batch and page', page.url());
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  ok((await editorUp()) === 'hymn', 'refresh: the editor opens again on the same page, not the start screen', page.url());
+
+  dialogs.length = 0;
+  await typeAt('Hymn reload four');
+  await hardReload();                      // well before autosave's 2 seconds
+  ok(dialogs.length === 0, 'no "leave site?" question on refresh', dialogs.join());
+  ok((await editorUp()) === 'hymn', 'hard refresh: same page again');
+  ok(await page.$eval(field, el => el.value) === 'Hymn reload four', 'the text typed just before the refresh is back in its box');
+  await pause(4000);
+  ok((await saved()) === 'Hymn reload four' && /All changes saved/.test(await label()), 'and it is saved', `${await saved()} | ${await label()}`);
+  ok((await draftLeft()) === null, 'nothing left over in the browser once saved');
+
+  await openPage('secretary_message');
+  await pause(1200);
+  await page.focus('#contentTextarea');
+  await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
+  await page.keyboard.type('Message typed right before a refresh.');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  ok((await editorUp()) === 'secretary_message', "refresh on the Secretary's Message: same page");
+  await pause(4000);
+  ok((await messagesOf(BATCH)).secretary_message === 'Message typed right before a refresh.', 'the message typed before the refresh is saved',
+    (await messagesOf(BATCH)).secretary_message);
+
+  await page.evaluate(() => leaveEditor());
+  await pause(800);
+  ok(!params().batch, 'leaving the editor clears the address bar', page.url());
+  await page.reload({ waitUntil: 'networkidle2' });
+  await pause(1500);
+  ok(await page.$eval('#ybApp', a => a.hidden), 'refresh after leaving shows the start screen');
+  await page.select('#sharedBatchYear', BATCH);
+  await pause(800);
+  await page.click('#step1Next');
+  await editorUp();
+  await openPage('hymn');
 
   // ── 4. Leaving through the sidebar straight after typing ─────────────────
   await typeAt('Hymn autosave three');
