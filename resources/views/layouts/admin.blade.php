@@ -19,6 +19,10 @@
   @stack('styles')
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
   <script src="{{ asset('js/turbo.js') }}?v={{ filemtime(public_path('js/turbo.js')) }}" defer></script>
+  {{-- Pop-up messages and "stay where you were after saving" (in <head>, so they load once) --}}
+  <link rel="stylesheet" href="{{ asset('css/notice.css') }}?v={{ filemtime(public_path('css/notice.css')) }}">
+  <script src="{{ asset('js/notice.js') }}?v={{ filemtime(public_path('js/notice.js')) }}" defer></script>
+  <script src="{{ asset('js/keep-place.js') }}?v={{ filemtime(public_path('js/keep-place.js')) }}" defer></script>
 </head>
 <body data-date="{{ now()->format('F d, Y') }}">
 <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -262,27 +266,16 @@
   </header>
 
   <main class="content" id="main-content" tabindex="-1">
+    {{-- Result of the last action, shown as a pop-up at the top centre (js/notice.js) --}}
     @if(session('success'))
-      <div class="admin-flash admin-flash-success" role="status">
-        <i class="fa fa-circle-check"></i> {{ session('success') }}
-      </div>
+      <script type="application/json" data-notice>{!! json_encode(['text' => session('success'), 'kind' => 'success'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
     @endif
     @if(session('sticky'))
       {{-- Stays until closed: holds something to copy, like a temporary password --}}
-      <div class="admin-flash admin-flash-success admin-flash-sticky" role="status">
-        <i class="fa fa-key"></i>
-        <span>{{ session('sticky') }}
-          @if(session('sticky_code'))<code class="admin-flash-code" title="Click to select">{{ session('sticky_code') }}</code>@endif
-        </span>
-        <button type="button" class="admin-flash-close" onclick="this.parentElement.remove()" aria-label="Close">
-          <i class="fa fa-xmark"></i>
-        </button>
-      </div>
+      <script type="application/json" data-notice>{!! json_encode(['text' => session('sticky'), 'kind' => 'success', 'sticky' => true, 'icon' => 'fa-key', 'code' => session('sticky_code')], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
     @endif
     @if(session('error') || $errors->any())
-      <div class="admin-flash admin-flash-error" role="alert">
-        <i class="fa fa-circle-exclamation"></i> {{ session('error') ?: $errors->first() }}
-      </div>
+      <script type="application/json" data-notice>{!! json_encode(['text' => session('error') ?: $errors->first(), 'kind' => 'error'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
     @endif
     @if($errors->any() && session()->hasOldInput('_restore_form'))
       {{-- Reopens the pop-up form with what was typed (dashboard.js) --}}

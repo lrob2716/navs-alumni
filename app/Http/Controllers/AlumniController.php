@@ -284,6 +284,8 @@ class AlumniController extends Controller
             'achievements'   => 'nullable|string',
             'photo'          => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=8000,max_height=8000',
             'remove_photo'   => 'nullable|in:0,1',
+        ], [
+            'email.unique' => 'This email is already used by another alumni record or account.',
         ]);
 
         $data['name'] = trim($data['first_name'] . ' ' . $data['last_name']);

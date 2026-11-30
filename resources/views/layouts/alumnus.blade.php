@@ -12,6 +12,10 @@
   <link rel="stylesheet" href="{{ asset('css/alumnus/layout.css') }}?v={{ filemtime(public_path('css/alumnus/layout.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/alumnus/chat.css') }}?v={{ filemtime(public_path('css/alumnus/chat.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/live-refresh.css') }}?v={{ filemtime(public_path('css/live-refresh.css')) }}">
+  {{-- Pop-up messages and "stay where you were after saving" --}}
+  <link rel="stylesheet" href="{{ asset('css/notice.css') }}?v={{ filemtime(public_path('css/notice.css')) }}">
+  <script src="{{ asset('js/notice.js') }}?v={{ filemtime(public_path('js/notice.js')) }}" defer></script>
+  <script src="{{ asset('js/keep-place.js') }}?v={{ filemtime(public_path('js/keep-place.js')) }}" defer></script>
   @stack('styles')
   <link rel="stylesheet" href="{{ asset('css/fontawesome/css/all.min.css') }}?v={{ filemtime(public_path('css/fontawesome/css/all.min.css')) }}">
 </head>

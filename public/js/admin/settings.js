@@ -94,6 +94,15 @@
       s.classList.toggle('active', s.id === 'tab-' + name);
     });
     if (name === 'sections') sectionsLoad();
+    // Remember the tab: in the address (a refresh opens it again) and in the
+    // form (saving comes back to it).
+    const field = document.getElementById('settingsTab');
+    if (field) field.value = name;
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('tab', name);
+      history.replaceState(history.state, '', url);
+    } catch (e) { /* old browser: the tab is still remembered for saving */ }
     // The two-step and batch-year tabs have their own buttons; the settings Save bar does not apply there.
     document.querySelector('.set-footer')?.toggleAttribute('hidden', name === 'twofactor' || name === 'years');
   };

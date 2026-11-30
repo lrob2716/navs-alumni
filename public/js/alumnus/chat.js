@@ -303,11 +303,7 @@ function nowTime() {
   return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 }
 
+// The portal's pop-up at the top centre (js/notice.js).
 function showToast(msg, type = 'info') {
-  const t = document.createElement('div');
-  t.className   = `al-toast al-toast-${type}`;
-  t.textContent = msg;
-  document.body.appendChild(t);
-  setTimeout(() => t.classList.add('show'), 10);
-  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 350); }, 3200);
+  window.notify?.(msg, type);
 }

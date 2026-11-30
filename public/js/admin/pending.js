@@ -59,7 +59,7 @@ function initPending() {
     setTimeout(() => {
       tr.style.opacity = '1';
       tr.style.transform = 'translateX(0)';
-    }, 380 + i * 80);
+    }, 380 + Math.min(i, 8) * 80);   // long lists: the rest appear together
   });
 
 }

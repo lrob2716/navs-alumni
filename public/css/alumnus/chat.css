@@ -377,35 +377,6 @@
   object-fit: cover;
 }
 
-.al-toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%) translateY(20px);
-  background: var(--dark);
-  color: #fff;
-  padding: 12px 22px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  z-index: 9999;
-  opacity: 0;
-  transition: all .3s ease;
-  box-shadow: var(--shadow-lg);
-}
-
-.al-toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-.al-toast-error {
-  background: #b91c1c;
-}
-
-.al-toast-success {
-  background: #15803d;
-}
 
 
 @media (max-width: 640px) {

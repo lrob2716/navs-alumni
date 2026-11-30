@@ -56,19 +56,8 @@ function toast(message, type = 'info') {
   if (type === 'error') state.errorCount = (state.errorCount || 0) + 1;
   else if (state.autoSaving || state.batchSaving) return;   // one message per Save; automatic saves only change the label
   else if (type === 'success' && state.dirty && !$('ybApp')?.hidden) setSaveState('saved');
-  $('ybToast')?.remove();
-  const icons = { error: 'circle-exclamation', success: 'circle-check', info: 'circle-info' };
-  const el = document.createElement('div');
-  el.id = 'ybToast';
-  el.className = `yb-toast yb-toast-${icons[type] ? type : 'info'}`;
-  el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-  el.innerHTML = `<span class="yb-toast-icon"><i class="fa fa-${icons[type] || icons.info}"></i></span>
-    <span class="yb-toast-text"></span>
-    <button type="button" class="yb-toast-close" aria-label="Dismiss"><i class="fa fa-xmark"></i></button>`;
-  el.querySelector('.yb-toast-text').textContent = message;
-  el.querySelector('.yb-toast-close').onclick = () => el.remove();
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), type === 'error' ? 7000 : 4000);
+  // The same top-centre pop-up as the rest of the portal (js/notice.js).
+  window.notify?.(message, type, { id: 'ybToast' });
 }
 window.showYbToast = toast;
 

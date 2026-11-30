@@ -42,7 +42,7 @@ function _strandInit() {
     setTimeout(function () {
       card.style.opacity = '1';
       card.style.transform = 'translateY(0)';
-    }, 80 + i * 100);
+    }, 80 + Math.min(i, 8) * 100);   // many strands: the rest appear together
   });
 
   document.querySelectorAll('.strand-progress-bar').forEach(function (bar) {

@@ -863,34 +863,6 @@ a.stat-card { text-decoration: none; color: inherit; }
 .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 99; }
 .sidebar-overlay.active { display: block; }
 
-/* Flash messages (rendered by layouts/admin.blade.php) */
-.admin-flash {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 20px;
-  border: 1px solid transparent;
-  animation: fadeUp .25s ease both;
-}
-
-.admin-flash-success { background: rgba(22, 163, 74, .08); border-color: rgba(22, 163, 74, .25); color: #15803d; }
-.admin-flash-error   { background: rgba(155, 28, 28, .07); border-color: rgba(155, 28, 28, .22); color: #9b1c1c; }
-.admin-flash-sticky span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.6; }
-.admin-flash-code {
-  display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 6px;
-  background: #fff; color: #111827; border: 1px dashed currentColor;
-  font: 700 14px/1.6 ui-monospace, Consolas, monospace; letter-spacing: .04em; user-select: all; cursor: text;
-}
-.admin-flash-close {
-  margin-left: auto; flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px;
-  border: 0; background: transparent; color: inherit; cursor: pointer;
-}
-.admin-flash-close:hover { background: rgba(0, 0, 0, .06); }
-
 /* ─── Admin AI assistant (floating) ───────────────────────────────────── */
 
 .admin-ai-fab {
@@ -971,8 +943,6 @@ html.dark .chat-conv-row:hover { background: var(--surface2); }
 html.dark .ic1 { color: #f87171; background: rgba(239, 68, 68, .14); }
 html.dark .ic2 { color: #fbbf24; }
 html.dark .ic4 { color: #60a5fa; }
-html.dark .admin-flash-success { background: rgba(34, 197, 94, .10); border-color: rgba(34, 197, 94, .30); color: #86efac; }
-html.dark .admin-flash-error   { background: rgba(239, 68, 68, .10); border-color: rgba(239, 68, 68, .32); color: #fca5a5; }
 html.dark .panel-title i,
 html.dark .set-tab:not(.active) i { color: #f87171; }
 html.dark .panel-link { color: #f87171; }

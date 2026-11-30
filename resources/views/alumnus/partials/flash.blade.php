@@ -1,7 +1,8 @@
-{{-- Result of the last action: success, failure, or the first validation problem --}}
+{{-- Result of the last action (success, failure, or the first validation problem),
+     shown as a pop-up at the top centre by js/notice.js --}}
 @if(session('success'))
-  <div class="al-flash al-flash-success" role="status"><i class="fa fa-circle-check"></i> {{ session('success') }}</div>
+  <script type="application/json" data-notice>{!! json_encode(['text' => session('success'), 'kind' => 'success'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
 @endif
 @if(session('error') || $errors->any())
-  <div class="al-flash al-flash-error" role="alert"><i class="fa fa-circle-exclamation"></i> {{ session('error') ?: $errors->first() }}</div>
+  <script type="application/json" data-notice>{!! json_encode(['text' => session('error') ?: $errors->first(), 'kind' => 'error'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
 @endif

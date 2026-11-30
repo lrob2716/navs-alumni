@@ -6,7 +6,6 @@
 /* The editor uses the full content area, and sizes itself to it. */
 body.yed-open .content { padding: 0; }
 .yed { container-type: inline-size; container-name: yed; }
-body.yed-open .admin-flash { margin: 12px 20px 0; }
 
 /* ─── Start screen ─────────────────────────────────────────────────────── */
 

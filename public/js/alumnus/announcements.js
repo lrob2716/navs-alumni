@@ -10,5 +10,5 @@ document.querySelectorAll('.al-ann-card').forEach((card, i) => {
   setTimeout(() => {
     card.style.opacity = '1';
     card.style.transform = 'none';
-  }, 80 + i * 60);
+  }, 80 + Math.min(i, 8) * 60);   // long lists: the rest appear together
 });

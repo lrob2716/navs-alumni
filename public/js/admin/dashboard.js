@@ -171,29 +171,12 @@ function initAdminPage() {
     });
   }
 
-  document.querySelectorAll('.admin-flash-success:not(.admin-flash-sticky)').forEach(el => {
-    if (el._dismissed) return;
-    el._dismissed = true;
-    setTimeout(() => {
-      el.style.transition = 'opacity .5s ease';
-      el.style.opacity = '0';
-      setTimeout(() => el.remove(), 500);
-    }, 4000);
-  });
 }
 
 // ─── Shared notices and error wording for background requests ──────────────
-// adminNotice(text, 'error'|'success'|'info') shows a short message in the corner.
+// adminNotice(text, 'error'|'success'|'info') shows a pop-up at the top centre (js/notice.js).
 window.adminNotice = function (text, kind) {
-  document.getElementById('adminNotice')?.remove();
-  const el = document.createElement('div');
-  el.id = 'adminNotice';
-  el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
-  const bg = kind === 'error' ? '#9b1c1c' : (kind === 'success' ? '#166534' : '#1f2430');
-  el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100000;max-width:min(92vw,440px);padding:12px 18px;border-radius:12px;color:#fff;font:600 13.5px/1.5 Inter,system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.25);background:' + bg;
-  el.textContent = text;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 5000);
+  if (window.notify) window.notify(text, kind);
 };
 
 // A clear sentence for a failed request: the server's own reason when it gave one.
@@ -310,9 +293,16 @@ window.requestErrorMessage = function (res, data, fallback) {
     });
 
     if (String(old._method || '').toUpperCase() === 'PUT') {
+      // It was an edit: "New strand" / "Add …" becomes "Edit …", the button "Save changes".
+      form.dataset.mode = 'edit';
+      if (old.code != null) form.dataset.oldCode = String(old.code);
       const title = document.getElementById('modalTitle');
-      if (title) title.innerHTML = title.innerHTML.replace(/\bAdd\b/, 'Edit');
+      if (title) title.textContent = title.textContent.replace(/\b(Add|New)\b/, 'Edit');
+      const save = document.getElementById('saveBtnText');
+      if (save) save.textContent = 'Save changes';
     }
+    // Let the page update what depends on the fields (previews, button labels).
+    form.dispatchEvent(new Event('change', { bubbles: true }));
 
     form.querySelector('.form-restore-error')?.remove();
     const box = document.createElement('div');
@@ -321,8 +311,11 @@ window.requestErrorMessage = function (res, data, fallback) {
     box.style.cssText = 'margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.5;';
     const list = Object.values(errors).map(function (m) { return m[0]; });
     box.textContent = list.length > 1 ? 'Please fix these and save again: ' + list.join(' ') : (list[0] || 'Please check the form and save again.');
-    const firstField = form.querySelector('input:not([type=hidden]), select, textarea');
-    (firstField?.closest('.pr-field, .form-group, label, div') || form.firstElementChild)?.before(box);
+    // At the top of the form's body, above the first field.
+    const body = form.querySelector('.pr-modal-body');
+    if (body) body.prepend(box);
+    else form.querySelector('input:not([type=hidden]):not([type=file]):not([type=radio]), select, textarea')
+      ?.closest('.pr-field, .form-group, div')?.before(box);
 
     let focused = false;
     Object.keys(errors).forEach(function (name) {

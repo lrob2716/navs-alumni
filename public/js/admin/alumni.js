@@ -205,7 +205,7 @@
     setTimeout(() => {
       tr.style.opacity   = '1';
       tr.style.transform = 'translateX(0)';
-    }, 150 + i * 60);
+    }, 150 + Math.min(i, 8) * 60);   // long lists: the rest appear together
   });
 
   document.querySelectorAll('.stat-num[data-target]').forEach(el => {

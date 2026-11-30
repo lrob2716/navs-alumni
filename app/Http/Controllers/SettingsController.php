@@ -140,7 +140,10 @@ class SettingsController extends Controller
 
         \App\Models\AuditLog::record('settings.updated', ($isAdmin ? 'Saved the school contact settings' : 'Updated own account settings') . ($changePassword ? ' and changed own password' : ''));
 
-        return redirect()->route('settings.index')
+        // Back to the tab that was open (the page reads and checks ?tab itself).
+        $tab = in_array($request->input('tab'), ['general', 'assistant', 'security', 'sections'], true) ? $request->input('tab') : null;
+
+        return redirect()->route('settings.index', array_filter(['tab' => $tab]))
                          ->with('success', $changePassword ? 'Settings saved and password changed.' : 'Settings saved successfully.');
     }
 }

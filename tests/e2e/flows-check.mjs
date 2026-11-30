@@ -48,7 +48,7 @@ async function signIn(browser, email) {
   return page;
 }
 
-const flash = page => page.$eval('.admin-flash', el => el.className + ' | ' + el.innerText.trim()).catch(() => '(no message)');
+const flash = page => page.$eval('#noticeHost .notice:last-child', el => el.className + ' | ' + el.innerText.trim()).catch(() => '(no message)');
 
 async function submitAndWait(page, selector) {
   await page.bringToFront();   // Chrome holds back confirm() boxes in a background tab

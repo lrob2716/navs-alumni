@@ -19,6 +19,8 @@
 
   <form method="POST" action="{{ route('settings.update') }}" id="settingsForm">
     @csrf @method('PUT')
+    {{-- The open tab, so saving comes back to it --}}
+    <input type="hidden" name="tab" id="settingsTab" value="{{ $startTab }}">
 
     <div class="set-tabs">
       @php $isAdmin = auth()->user()->isAdmin(); @endphp
