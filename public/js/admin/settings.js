@@ -4,24 +4,32 @@
   function secEl(){ return document.getElementById('tab-sections'); }
   function csrf(){ return document.querySelector('meta[name="csrf-token"]')?.content || ''; }
 
+  // Several loads can overlap (opening the page, the tab, after adding or
+  // deleting); only the newest one may draw the list, so an older, slower
+  // answer never puts back a section that was just deleted.
+  let loadTurn = 0;
   window.sectionsLoad = async function () {
     const root = secEl(); if (!root) return;
+    const turn   = ++loadTurn;
     const strand = document.getElementById('secStrand')?.value || '';
     const list   = document.getElementById('secList');
-    if (list) list.innerHTML = '<span style="color:var(--muted);font-size:13px;">Loading&hellip;</span>';
+    if (list && !list.querySelector('[onclick*="sectionsDelete"]')) {
+      list.innerHTML = '<span style="color:var(--muted);font-size:13px;">Loading&hellip;</span>';
+    }
     try {
       const url = root.dataset.sectionsUrl + '?strand=' + encodeURIComponent(strand);
       const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
-      renderSections(data.sections || []);
+      if (turn === loadTurn) renderSections(data.sections || []);
     } catch (e) {
-      if (list) list.innerHTML = '<span style="color:#9b1c1c;font-size:13px;">Failed to load sections.</span>';
+      if (list && turn === loadTurn) list.innerHTML = '<span style="color:#9b1c1c;font-size:13px;">Failed to load sections.</span>';
     }
   };
 
   function renderSections(sections) {
     const list = document.getElementById('secList'); if (!list) return;
+    list.dataset.loaded = '1';
     if (!sections.length) {
       list.innerHTML = '<span style="color:var(--muted);font-size:13px;">No sections yet for this strand. Add one above.</span>';
       return;
@@ -93,7 +101,7 @@
     document.querySelectorAll('.set-section').forEach(function (s) {
       s.classList.toggle('active', s.id === 'tab-' + name);
     });
-    if (name === 'sections') sectionsLoad();
+    if (name === 'sections' && !document.getElementById('secList')?.dataset.loaded) sectionsLoad();
     // Remember the tab: in the address (a refresh opens it again) and in the
     // form (saving comes back to it).
     const field = document.getElementById('settingsTab');

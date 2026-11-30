@@ -32,7 +32,9 @@
 
   function buttonLabel(button) {
     if (!button) return '';
-    var t = (button.textContent || button.value || '').replace(/\s+/g, ' ').trim();
+    // The button's words; for an icon-only button (✕), its accessible name.
+    var t = (button.textContent || button.value || '').replace(/\s+/g, ' ').trim()
+         || (button.getAttribute('aria-label') || button.title || '').trim();
     return t.length > 0 && t.length <= 30 ? t : '';
   }
 
@@ -145,16 +147,21 @@
     var submitter = e.submitter && e.submitter.form === form ? e.submitter : null;
 
     window.askConfirm(asked, { okText: buttonLabel(submitter) || undefined }).then(function (yes) {
-      if (!yes || !form.isConnected) return;
-      form._confirmPass = true;
-      window.confirm = function () { return true; };   // the form's own check now passes
-      try {
-        if (form.requestSubmit) form.requestSubmit(submitter || undefined);
-        else form.submit();
-      } finally {
-        window.confirm = realConfirm;
-        form._confirmPass = false;
-      }
+      if (!yes) return;
+      // Sent again on the next turn: a browser ignores a second submit started
+      // while it is still handling the first one (an OK pressed at once).
+      setTimeout(function () {
+        if (!form.isConnected) return;
+        form._confirmPass = true;
+        window.confirm = function () { return true; };   // the form's own check now passes
+        try {
+          if (form.requestSubmit) form.requestSubmit(submitter && submitter.isConnected ? submitter : undefined);
+          else form.submit();
+        } finally {
+          window.confirm = realConfirm;
+          form._confirmPass = false;
+        }
+      }, 0);
     });
   }, true);
 
