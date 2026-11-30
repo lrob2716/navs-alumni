@@ -31,9 +31,13 @@ class PendingController extends Controller
                 'yearbook_ready' => $r->alumni && Yearbook::visibleTo($r->alumni)->exists(),
             ])->toArray();
 
-        $pendingCount  = collect($requests)->where('status', 'pending')->count();
-        $approvedCount = collect($requests)->where('status', 'approved')->count();
-        $rejectedCount = collect($requests)->where('status', 'rejected')->count();
+        // Named for this page only: "pendingCount" is shared with every admin
+        // page for the sidebar badge (accounts + requests) and would replace it.
+        $requestCounts = [
+            'pending'  => collect($requests)->where('status', 'pending')->count(),
+            'approved' => collect($requests)->where('status', 'approved')->count(),
+            'rejected' => collect($requests)->where('status', 'rejected')->count(),
+        ];
 
         // New portal accounts waiting for a decision (and the ones turned down,
         // so a mistake can be undone).
@@ -56,9 +60,12 @@ class PendingController extends Controller
             ]);
         $accountsPending = $accounts->where('status', 'pending')->count();
 
-        return view('admin.pending', compact(
-            'requests', 'pendingCount', 'approvedCount', 'rejectedCount', 'accounts', 'accountsPending'
-        ));
+        // Open the tab that has someone waiting (or the one asked for).
+        $tab = in_array(request('tab'), ['accounts', 'requests'], true)
+            ? request('tab')
+            : ($accountsPending === 0 && $requestCounts['pending'] > 0 ? 'requests' : 'accounts');
+
+        return view('admin.pending', compact('requests', 'requestCounts', 'accounts', 'accountsPending', 'tab'));
     }
 
     /**

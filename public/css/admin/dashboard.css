@@ -791,9 +791,16 @@ a.stat-card { text-decoration: none; color: inherit; }
 .badge-info     { background: rgba(37, 99, 235, .10);  color: #1d4ed8; }
 .badge-warn,
 .badge-pending  { background: rgba(217, 119, 6, .12);  color: #92400e; }
-.badge-rejected { background: rgba(220, 38, 38, .10);  color: #dc2626; }
+.badge-rejected { background: rgba(220, 38, 38, .10);  color: #b91c1c; }   /* #dc2626 was below 4.5:1 on this pink */
 .badge-muted    { background: var(--surface3);         color: var(--muted); }
 .badge-primary  { background: var(--primary-soft);     color: var(--primary); }
+/* Dark mode: lighter text so the badges stay readable on dark panels */
+html.dark .badge-success  { background: rgba(74, 222, 128, .12);  color: #4ade80; }
+html.dark .badge-info     { background: rgba(96, 165, 250, .14);  color: #93c5fd; }
+html.dark .badge-warn,
+html.dark .badge-pending  { background: rgba(251, 191, 36, .12);  color: #fbbf24; }
+html.dark .badge-rejected { background: rgba(248, 113, 113, .12); color: #f87171; }
+html.dark .panel-badge { color: #fca5a5; }
 
 /* ─── Buttons (shared by the newer pages) ─────────────────────────────── */
 

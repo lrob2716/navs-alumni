@@ -339,3 +339,14 @@ html.dark .alm-fm-link-btn { color: #f87171; }
   .alm-fm-photo { align-items: flex-start; }
   #modalOverlay .alm-fm-foot .alm-fm-btn-primary { flex: 1; }
 }
+
+/* Dark mode: lighter text so the strand labels and row buttons stay readable */
+html.dark .alm-strand-stem  { color: #93c5fd; }
+html.dark .alm-strand-abm   { color: #4ade80; }
+html.dark .alm-strand-humss { color: #c4b5fd; }
+html.dark .alm-strand-gas   { color: #fcd34d; }
+html.dark .alm-strand-tvl   { color: #fca5a5; }
+html.dark .alm-btn-view   { color: #93c5fd; }
+html.dark .alm-btn-edit   { color: #fcd34d; }
+html.dark .alm-btn-delete { color: #fca5a5; }
+html.dark .alm-btn-view:hover, html.dark .alm-btn-edit:hover, html.dark .alm-btn-delete:hover { color: #fff; }
