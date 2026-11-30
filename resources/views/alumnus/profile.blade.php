@@ -201,7 +201,7 @@
                 Wrong? <button type="button" class="al-link-btn" onclick="document.getElementById('alChatFab')?.click()">Tell us in Chat</button> and the admin will fix it.
               </p>
 
-              <div class="al-form-grid-3" style="margin-top:14px;">
+              <div class="al-form-grid-3" style="margin-top:16px;">
                 <div class="al-fg">
                   <label class="al-label" for="section">Section</label>
                   <select name="section" id="section" class="al-input">
@@ -238,7 +238,7 @@
                        style="background:var(--surface3);cursor:not-allowed;opacity:.7"/>
                 <p class="al-locked-hint"><i class="fa fa-lock"></i> This is also your sign-in email. To change it, message the admin in Chat.</p>
               </div>
-              <div class="al-fg" style="margin-top:14px">
+              <div class="al-fg">
                 <input type="hidden" name="show_photo_to_batch" value="0">
                 <label class="al-privacy-toggle">
                   <input type="checkbox" name="show_photo_to_batch" value="1" @checked($alumni->show_photo_to_batch)>

@@ -80,7 +80,7 @@
             <textarea name="school_address" id="schoolAddress" class="set-input set-textarea"
               placeholder="Enter school address">{{ old('school_address', $settings['school_address'] ?? '') }}</textarea>
           </div>
-          <div class="set-row" style="margin-top:14px">
+          <div class="set-row">
             <div class="set-group">
               <label class="set-label" for="dpoName">Data Protection Officer</label>
               <input type="text" name="dpo_name" id="dpoName" class="set-input" maxlength="120"
@@ -190,7 +190,7 @@
               </div>
             </div>
           </div>
-          <div class="set-group" style="max-width:calc(50% - 8px)">
+          <div class="set-group set-group-half">
             <label class="set-label" for="confPass">Confirm New Password</label>
             <div class="set-pass-wrap">
               <input type="password" name="new_password_confirmation" id="confPass"
