@@ -147,64 +147,83 @@
 @endsection
 
 @push('modals')
+  @php $annCategories = ['Event', 'Activity', 'Update', 'Workshop', 'Newsletter', 'Notice']; @endphp
   <div class="pr-modal-overlay" id="modalOverlay" onclick="closeModal(event)">
-    <div class="pr-modal" style="max-width:520px">
-      <div class="pr-modal-header">
-        <h3 class="pr-modal-title" id="modalTitle">
-          <span class="ann-modal-icon"><i class="fa fa-bullhorn"></i></span> Add Announcement
-        </h3>
-        <button class="pr-modal-close" onclick="closeModal(null)" aria-label="Close">
+    <div class="pr-modal an-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="pr-modal-header an-head">
+        <div class="an-head-text">
+          <h3 class="an-title" id="modalTitle">New announcement</h3>
+          <p class="an-sub" id="modalSub">Published announcements appear on every alumnus's dashboard.</p>
+        </div>
+        <button type="button" class="pr-modal-close" onclick="closeModal(null)" aria-label="Close">
           <i class="fa fa-xmark"></i>
         </button>
       </div>
       <form method="POST" id="annForm"
             action="{{ route('announcements.store') }}"
             data-store-url="{{ route('announcements.store') }}"
-            data-update-url="{{ route('announcements.update', '__ID__') }}">
+            data-update-url="{{ route('announcements.update', '__ID__') }}"
+            data-can-publish="{{ $canPublish ? '1' : '0' }}">
         @csrf
         <input type="hidden" name="_method" id="formMethod" value="POST">
         <input type="hidden" name="ann_id" id="annId">
-        <div class="pr-modal-body" style="align-items:stretch;padding:24px;">
-          <div class="ann-form-group">
-            <label class="ann-field-label" for="fTitle">Title</label>
-            <input type="text" name="title" id="fTitle" class="ann-form-input"
-              placeholder="e.g. Alumni Homecoming 2025" required/>
-          </div>
-          <div class="ann-form-row">
-            <div class="ann-form-group">
-              <label class="ann-field-label" for="fCategory">Category</label>
-              <select name="category" id="fCategory" class="ann-form-input">
-                <option value="Event">Event</option>
-                <option value="Activity">Activity</option>
-                <option value="Update">Update</option>
-                <option value="Workshop">Workshop</option>
-                <option value="Newsletter">Newsletter</option>
-                <option value="Notice">Notice</option>
-              </select>
+        <div class="pr-modal-body an-body">
+
+          <div class="an-field">
+            <div class="an-label-row">
+              <label class="an-label" for="fTitle">Title</label>
+              <span class="an-counter" id="fTitleCount" aria-live="polite">0 / 255</span>
             </div>
-            <div class="ann-form-group">
-              <label class="ann-field-label" for="fStatus">Visibility</label>
-              <select name="status" id="fStatus" class="ann-form-input">
-                <option value="published">Published — visible to alumni</option>
-                <option value="draft">Draft — hidden from alumni</option>
-              </select>
+            <input type="text" name="title" id="fTitle" class="an-input" maxlength="255"
+              placeholder="e.g. Alumni Homecoming 2026" autocomplete="off" required/>
+          </div>
+
+          <fieldset class="an-field">
+            <legend class="an-label">Category</legend>
+            <div class="an-chips">
+              @foreach($annCategories as $cat)
+                <label class="an-chip">
+                  <input type="radio" name="category" value="{{ $cat }}" @checked($loop->first)>
+                  <span>{{ $cat }}</span>
+                </label>
+              @endforeach
             </div>
+          </fieldset>
+
+          <div class="an-field">
+            <label class="an-label" for="fContent">Message</label>
+            <textarea name="content" id="fContent" class="an-input an-textarea"
+              placeholder="What do you want alumni to know? Include the date, time and place for events."></textarea>
           </div>
-          <div class="ann-form-group">
-            <label class="ann-field-label" for="fContent">Content</label>
-            <textarea name="content" id="fContent"
-              class="ann-form-input ann-form-textarea"
-              placeholder="Write your announcement content here…"></textarea>
-          </div>
+
+          <fieldset class="an-field">
+            <legend class="an-label">Visibility</legend>
+            <div class="an-options">
+              <label class="an-option">
+                <input type="radio" name="status" value="published" @checked($canPublish) @disabled(!$canPublish)>
+                <span class="an-option-icon"><i class="fa fa-globe"></i></span>
+                <span class="an-option-text">
+                  <strong>Publish now</strong>
+                  <small>{{ $canPublish ? 'Alumni can see it right away.' : 'An administrator needs to publish it.' }}</small>
+                </span>
+              </label>
+              <label class="an-option">
+                <input type="radio" name="status" value="draft" @checked(!$canPublish)>
+                <span class="an-option-icon"><i class="fa fa-file-pen"></i></span>
+                <span class="an-option-text">
+                  <strong>Save as draft</strong>
+                  <small>Only staff can see it.</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
         </div>
-        <div class="pr-modal-footer">
-          <button type="button" class="ann-btn ann-btn-cancel"
-            onclick="closeModal(null)">
-            <i class="fa fa-xmark"></i> Cancel
-          </button>
-          <button type="submit" class="ann-btn ann-btn-save">
-            <i class="fa fa-floppy-disk"></i>
-            <span id="saveBtnText">Save Announcement</span>
+        <div class="pr-modal-footer an-foot">
+          <button type="button" class="an-btn an-btn-ghost" onclick="closeModal(null)">Cancel</button>
+          <button type="submit" class="an-btn an-btn-primary">
+            <i class="fa fa-paper-plane" id="saveBtnIcon"></i>
+            <span id="saveBtnText">Publish announcement</span>
           </button>
         </div>
       </form>
