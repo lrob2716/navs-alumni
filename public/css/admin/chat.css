@@ -348,12 +348,46 @@ html.dark .chat-conv-item.active { background: rgba(155,28,28,.14); border-color
 html.dark .chat-main             { background: var(--surface); }
 html.dark .chat-main-placeholder .big-icon { background: rgba(155,28,28,.14); }
 
+/* The chat fills the page edge to edge: its negative margin matches the
+   page padding (.content) at every width, so it never sticks out sideways. */
+@media (max-width: 900px) {
+  .chat-full-wrap, .chat-layout { margin: -20px -16px -32px; }
+}
+
+/* Phones: the conversation list on Messages, one conversation on its own page
+   (with a back arrow), and room left for the bottom menu bar. */
 @media (max-width: 768px) {
+  .chat-full-wrap, .chat-layout {
+    height: calc(100dvh - var(--topbar-h, 68px) - var(--mb-nav-h, 64px) - env(safe-area-inset-bottom, 0px));
+  }
   .chat-full-wrap    { grid-template-columns: 1fr; }
   .chat-full-sidebar { display: none; }
   .chat-layout       { grid-template-columns: 1fr; }
-  .chat-sidebar      { display: none; }
+  .chat-sidebar      { display: flex; border-right: 0; }
   .chat-main         { display: none; }
+  .chat-full-header  { padding: 12px 14px; gap: 10px; }
+  .chat-full-hd-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-full-header > div:not([class]) { min-width: 0; flex: 1; }
+}
+
+.chat-back-mobile { display: none; }
+/* Phones: inside a conversation the round assistant button would cover Send. */
+@media (max-width: 768px) {
+  body:has(.chat-full-wrap) #adminAiFab,
+  body:has(.chat-full-wrap) #adminAiPanel { display: none !important; }
+}
+@media (max-width: 520px) {
+  .chat-hd-btn-text { display: none; }          /* "Clear chat" becomes its icon */
+  .chat-full-hd-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 768px) {
+  .chat-back-mobile {
+    display: grid; place-items: center; flex-shrink: 0;
+    width: 36px; height: 36px; border-radius: 50%;
+    color: var(--text); background: var(--surface2); border: 1px solid var(--border);
+    text-decoration: none;
+  }
+  .chat-back-mobile:hover { background: var(--surface3); }
 }
 /* ─── NAVS AI Assistant in Messages ─────────────────────────────────────── */
 .chat-ai-avatar { background: linear-gradient(135deg, #1f2430, #3a4152) !important; color: #f5c842 !important; }

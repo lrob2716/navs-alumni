@@ -37,6 +37,14 @@
     button.innerHTML = `<i class="fa fa-spinner fa-spin"></i> <span>${label}</span>`;
   }
 
+  // ── First field gets the cursor on computers only ─────────────────────────
+  // On a phone that would scroll the page past the header and may open the
+  // keyboard before the person has seen the page.
+  const canAutofocus = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (canAutofocus) {
+    document.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
+  }
+
   // ── Success messages close by themselves ─────────────────────────────────
   // After 5 s the message fades and the form moves up smoothly. Pointing at it
   // keeps it open. Errors and the lockout countdown stay until they are dealt with.
@@ -120,14 +128,14 @@
   const field = id => document.getElementById(id);
   const steps = regForm.querySelectorAll('.auth-step');
 
-  function showStep(number) {
+  function showStep(number, focus = true) {
     steps.forEach(step => { step.hidden = Number(step.dataset.step) !== number; });
     document.querySelectorAll('#regSteps li').forEach(item => {
       const n = Number(item.dataset.step);
       item.classList.toggle('is-current', n === number);
       item.classList.toggle('is-done', n < number);
     });
-    regForm.querySelector(`.auth-step[data-step="${number}"] .auth-input`)?.focus();
+    if (focus) regForm.querySelector(`.auth-step[data-step="${number}"] .auth-input`)?.focus({ preventScroll: !canAutofocus });
   }
 
   function validateAccount() {
@@ -191,6 +199,6 @@
     field('strengthLabel').style.color     = level.color;
   });
 
-  showStep(Number(regForm.dataset.startStep) || 1);
+  showStep(Number(regForm.dataset.startStep) || 1, canAutofocus);   // on load: computers only
 
 })();

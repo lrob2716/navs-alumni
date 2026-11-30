@@ -35,11 +35,19 @@ const ok = (cond, label, detail = '') => {
 };
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
+// The portal's "Are you sure?" window (js/confirm-dialog.js) replaces the browser's
+// confirm() box: press its OK as soon as it opens, as d.accept() did before.
+const acceptConfirms = page => page.evaluateOnNewDocument(() => {
+  new MutationObserver(() => document.querySelector('.cfm-btn-ok')?.click())
+    .observe(document, { childList: true, subtree: true });
+});
+
 async function signIn(browser, email) {
   const ctx  = await browser.createBrowserContext();
   const page = await ctx.newPage();
   await page.setViewport({ width: 1366, height: 900 });
   page.on('dialog', d => d.accept());   // the confirm() boxes before Approve / Publish
+  await acceptConfirms(page);
   await page.goto(BASE + '/login', { waitUntil: 'networkidle2' });
   await page.type('#email', email);
   await page.type('#passwordInput', PASS);
@@ -98,6 +106,7 @@ try {
   const tab1 = admin;
   const tab2 = await admin.browserContext().newPage();
   tab2.on('dialog', d => d.accept());
+  await acceptConfirms(tab2);
   await tab1.goto(BASE + '/pending', { waitUntil: 'networkidle2' });
   await tab2.goto(BASE + '/pending', { waitUntil: 'networkidle2' });   // stale copy of the same page
 

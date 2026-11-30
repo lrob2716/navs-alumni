@@ -23,6 +23,9 @@
   <link rel="stylesheet" href="{{ asset('css/notice.css') }}?v={{ filemtime(public_path('css/notice.css')) }}">
   <script src="{{ asset('js/notice.js') }}?v={{ filemtime(public_path('js/notice.js')) }}" defer></script>
   <script src="{{ asset('js/keep-place.js') }}?v={{ filemtime(public_path('js/keep-place.js')) }}" defer></script>
+  {{-- Styled "Are you sure?" window in place of the browser's confirm box --}}
+  <link rel="stylesheet" href="{{ asset('css/confirm-dialog.css') }}?v={{ filemtime(public_path('css/confirm-dialog.css')) }}">
+  <script src="{{ asset('js/confirm-dialog.js') }}?v={{ filemtime(public_path('js/confirm-dialog.js')) }}" defer></script>
 </head>
 <body data-date="{{ now()->format('F d, Y') }}">
 <a href="#main-content" class="skip-link">Skip to main content</a>

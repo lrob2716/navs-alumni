@@ -1,0 +1,97 @@
+/* "Are you sure?" window (public/js/confirm-dialog.js). Both portals. */
+
+.cfm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;             /* above every page window, below pop-up messages */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, .45);
+  backdrop-filter: blur(2px);
+  animation: cfmFade .14s ease both;
+}
+.cfm-overlay.is-leaving { animation: cfmFadeOut .14s ease both; }
+
+.cfm-box {
+  width: 100%;
+  max-width: 440px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  padding: 24px 24px 20px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid rgba(15, 23, 42, .08);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, .25);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  animation: cfmIn .18s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+.cfm-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+}
+.cfm-primary .cfm-icon { background: rgba(155, 28, 28, .08); color: #9b1c1c; }
+.cfm-success .cfm-icon { background: rgba(22, 163, 74, .10); color: #15803d; }
+.cfm-danger  .cfm-icon { background: rgba(220, 38, 38, .10); color: #b91c1c; }
+
+.cfm-text { min-width: 0; padding-top: 2px; }
+.cfm-title { margin: 0; font-size: 16.5px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.cfm-body  { margin: 6px 0 0; font-size: 14px; line-height: 1.55; color: #4b5563; overflow-wrap: anywhere; }
+
+.cfm-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.cfm-btn {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.cfm-btn-ghost { background: #ffffff; border: 1px solid #d1d5db; color: #111827; }
+.cfm-btn-ghost:hover { background: #f3f4f6; }
+.cfm-btn-ok { border: 1px solid transparent; color: #ffffff; }
+.cfm-primary .cfm-btn-ok { background: #9b1c1c; }
+.cfm-primary .cfm-btn-ok:hover { background: #7f1616; }
+.cfm-success .cfm-btn-ok { background: #15803d; }
+.cfm-success .cfm-btn-ok:hover { background: #166534; }
+.cfm-danger  .cfm-btn-ok { background: #b91c1c; }
+.cfm-danger  .cfm-btn-ok:hover { background: #991b1b; }
+.cfm-btn:focus-visible { outline: 2px solid #9b1c1c; outline-offset: 2px; }
+
+html.dark .cfm-box { background: #1b1f2a; color: #f3f4f6; border-color: rgba(255, 255, 255, .10); box-shadow: 0 24px 64px rgba(0, 0, 0, .55); }
+html.dark .cfm-body { color: #b3b9cb; }
+html.dark .cfm-btn-ghost { background: #232836; border-color: #3a4152; color: #f3f4f6; }
+html.dark .cfm-btn-ghost:hover { background: #2a3040; }
+html.dark .cfm-primary .cfm-icon { background: rgba(248, 113, 113, .12); color: #fca5a5; }
+html.dark .cfm-success .cfm-icon { background: rgba(74, 222, 128, .12); color: #4ade80; }
+html.dark .cfm-danger  .cfm-icon { background: rgba(248, 113, 113, .12); color: #f87171; }
+html.dark .cfm-btn:focus-visible { outline-color: #fca5a5; }
+
+@media (max-width: 480px) {
+  .cfm-box { grid-template-columns: 1fr; text-align: center; padding: 22px 18px 18px; }
+  .cfm-icon { margin: 0 auto 8px; }
+  .cfm-actions { flex-direction: column-reverse; }
+  .cfm-btn { width: 100%; }
+}
+
+@keyframes cfmFade    { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cfmFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cfmIn      { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cfm-overlay, .cfm-box, .cfm-overlay.is-leaving { animation: none; } }

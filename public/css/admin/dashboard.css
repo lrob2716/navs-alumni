@@ -1149,3 +1149,18 @@ main:focus { outline: none; }
 /* WCAG 2.2 "Focus not obscured": keep focused items clear of the sticky top bar and phone bottom bar */
 html { scroll-padding-top: 76px; scroll-padding-bottom: 24px; }
 @media (max-width: 900px) { html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); } }
+
+/* Dashboard on phones: each activity is one row (what happened, then its
+   status and time underneath) instead of a cramped three-column table. */
+@media (max-width: 600px) {
+  .dash-activity thead { display: none; }
+  .dash-activity, .dash-activity tbody { display: block; width: 100%; }
+  .dash-activity tr {
+    display: grid; grid-template-columns: 1fr auto; align-items: center;
+    gap: 6px 10px; padding: 12px 14px; border-bottom: 1px solid var(--border);
+  }
+  .dash-activity tbody tr:last-child { border-bottom: 0; }
+  .dash-activity td { display: block; padding: 0 !important; border: 0 !important; }
+  .dash-activity td:first-child, .dash-activity td[colspan] { grid-column: 1 / -1; }
+  .dash-activity td.dash-time { text-align: right; color: var(--muted); font-size: 12px; white-space: nowrap; }
+}

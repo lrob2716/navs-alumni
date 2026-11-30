@@ -35,13 +35,13 @@
   <button type="button" class="pq-tab {{ $tab === 'accounts' ? 'active' : '' }}" role="tab" id="tabAccounts"
           aria-controls="panelAccounts" aria-selected="{{ $tab === 'accounts' ? 'true' : 'false' }}" data-tab="accounts">
     <i class="fa fa-user-clock" aria-hidden="true"></i>
-    <span>New accounts</span>
+    <span class="pq-tab-long">New accounts</span><span class="pq-tab-short">Accounts</span>
     <span class="pq-count {{ $accountsPending ? 'is-waiting' : '' }}">{{ $accountsPending }}</span>
   </button>
   <button type="button" class="pq-tab {{ $tab === 'requests' ? 'active' : '' }}" role="tab" id="tabRequests"
           aria-controls="panelRequests" aria-selected="{{ $tab === 'requests' ? 'true' : 'false' }}" data-tab="requests">
     <i class="fa fa-book-open" aria-hidden="true"></i>
-    <span>Yearbook requests</span>
+    <span class="pq-tab-long">Yearbook requests</span><span class="pq-tab-short">Yearbooks</span>
     <span class="pq-count {{ $requestCounts['pending'] ? 'is-waiting' : '' }}">{{ $requestCounts['pending'] }}</span>
   </button>
 </div>

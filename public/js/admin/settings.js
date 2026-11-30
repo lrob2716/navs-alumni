@@ -64,7 +64,7 @@
 
   window.sectionsDelete = async function (id, btn) {
     const root = secEl(); if (!root) return;
-    if (!confirm('Delete this section?')) return;
+    if (!(window.askConfirm ? await askConfirm('Delete this section?', { okText: 'Delete' }) : confirm('Delete this section?'))) return;
     try {
       const url = root.dataset.destroyUrl.replace('__ID__', id);
       const res = await fetch(url, {

@@ -1,4 +1,4 @@
-.alm-header-actions { display:flex; align-items:center; gap:10px; }
+.alm-header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 
 .alm-btn-print, .alm-btn-export, .alm-btn-add {
   display: inline-flex; align-items: center; gap: 8px;
@@ -350,3 +350,21 @@ html.dark .alm-btn-view   { color: #93c5fd; }
 html.dark .alm-btn-edit   { color: #fcd34d; }
 html.dark .alm-btn-delete { color: #fca5a5; }
 html.dark .alm-btn-view:hover, html.dark .alm-btn-edit:hover, html.dark .alm-btn-delete:hover { color: #fff; }
+
+/* ── Narrow screens: header buttons and filters wrap instead of running off-screen ── */
+@media (max-width: 900px) {
+  .alm-filters { flex-wrap: wrap; padding: 16px; }
+  .alm-filter-group { flex: 1 1 160px !important; min-width: 0; }
+  .alm-filter-group:nth-child(3) { flex-basis: 100% !important; }
+}
+@media (max-width: 600px) {
+  .alm-header-actions { width: 100%; }
+  .alm-header-actions > * { flex: 1 1 auto; }
+  .alm-header-actions .alm-btn-print,
+  .alm-header-actions .alm-btn-export,
+  .alm-header-actions .alm-btn-add { justify-content: center; padding: 10px 14px; }
+  .alm-header-actions .alm-btn-add { flex-basis: 100%; order: -1; }
+  .alm-export > summary { width: 100%; justify-content: center; }
+  /* The Export menu opens across the screen (it was cut off on the right) */
+  .alm-export-menu { position: fixed; top: auto; left: 16px; right: 16px; min-width: 0; margin-top: 6px; }
+}

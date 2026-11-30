@@ -494,3 +494,9 @@
 .alm-search-input {
   cursor: text !important;
 }
+
+/* Phones: the page header stacks (title, then its buttons) and stays left-aligned;
+   the rule above centres it, which on a column centred the title. */
+@media (max-width: 600px) {
+  .page-header { align-items: stretch !important; }
+}

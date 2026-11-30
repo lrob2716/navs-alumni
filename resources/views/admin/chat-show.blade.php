@@ -37,6 +37,9 @@
   <div class="chat-full-main">
 
     <div class="chat-full-header">
+      <a href="{{ route('admin.chat.index') }}" class="chat-back-mobile" aria-label="Back to all conversations" title="All conversations">
+        <i class="fa fa-arrow-left" aria-hidden="true"></i>
+      </a>
       <div class="chat-full-hd-avatar">{{ strtoupper(substr($alumni->name, 0, 1)) }}</div>
       <div>
         <div class="chat-full-hd-name">{{ $alumni->name }}</div>

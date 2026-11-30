@@ -45,10 +45,18 @@ const ok = (cond, label, detail = '') => {
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const launch = () => puppeteer.launch({ executablePath: CHROME, headless: true });
 
+// The portal's "Are you sure?" window (js/confirm-dialog.js) replaces the browser's
+// confirm() box: press its OK as soon as it opens, as d.accept() did before.
+const acceptConfirms = page => page.evaluateOnNewDocument(() => {
+  new MutationObserver(() => document.querySelector('.cfm-btn-ok')?.click())
+    .observe(document, { childList: true, subtree: true });
+});
+
 async function signIn(browser, email, viewport = { width: 1366, height: 900 }) {
   const page = await (await browser.createBrowserContext()).newPage();
   await page.setViewport(viewport);
   page.on('dialog', d => d.accept());
+  await acceptConfirms(page);
   page.on('pageerror', e => { ok(false, `script error on ${page.url()}`, e.message); });
   await page.goto(BASE + '/login', { waitUntil: 'networkidle2' });
   await page.type('#email', email);

@@ -336,7 +336,7 @@ function pickFor(slot) {
 }
 
 async function removeSlotPhoto(slot) {
-  if (!confirm(`Remove this picture (${slot.dataset.label})?`)) return false;
+  if (!(window.askConfirm ? await askConfirm(`Remove this picture (${slot.dataset.label})?`, { okText: 'Remove' }) : confirm(`Remove this picture (${slot.dataset.label})?`))) return false;
 
   slot.classList.add('is-busy');
   try {
@@ -1619,7 +1619,7 @@ window.leaveEditor = async function () {
   await saveMessageIfChanged();
   if (hasUnsaved()) await saveCurrent({ quiet: true });
   // Only when saving failed (the error is shown): ask before dropping the edits.
-  if (state.dirty && !confirm('Some changes on this page could not be saved. Leave the editor anyway?')) return;
+  if (state.dirty && !(window.askConfirm ? await askConfirm('Some changes on this page could not be saved. Leave the editor anyway?', { okText: 'Leave anyway' }) : confirm('Some changes on this page could not be saved. Leave the editor anyway?'))) return;
   clearSelection();
   setMode('edit');
   $('ybApp').hidden   = true;
@@ -2941,8 +2941,8 @@ window.saveEvent = function (id, button) {
 };
 
 // Publishing is a separate, deliberate action: saving never publishes.
-window.setEventStatus = function (id, status, button) {
-  if (status === 'draft' && !confirm('Unpublish this event? Alumni will no longer see it in their events album.')) return;
+window.setEventStatus = async function (id, status, button) {
+  if (status === 'draft' && !(window.askConfirm ? await askConfirm('Unpublish this event? Alumni will no longer see it in their events album.', { okText: 'Unpublish' }) : confirm('Unpublish this event? Alumni will no longer see it in their events album.'))) return;
   return busy(button, status === 'published' ? 'Publishing…' : 'Unpublishing…', async () => {
     const data = await api(`${R.events}/${id}/status`, { method: 'PATCH', body: { status } });
     toast(data.message, 'success');
@@ -2950,8 +2950,8 @@ window.setEventStatus = function (id, status, button) {
   });
 };
 
-window.deleteEvent = function (id, button) {
-  if (!confirm('Delete this event and all of its pictures?')) return;
+window.deleteEvent = async function (id, button) {
+  if (!(window.askConfirm ? await askConfirm('Delete this event and all of its pictures?', { okText: 'Delete' }) : confirm('Delete this event and all of its pictures?'))) return;
   return busy(button, '', async () => {
     const data = await api(`${R.events}/${id}`, { method: 'DELETE' });
     toast(data.message || 'Event removed.', 'success');
@@ -3766,10 +3766,10 @@ window.filterYearbooks = function (query) {
   ybUpdateBulk();
 };
 
-window.ybBulkDelete = function () {
+window.ybBulkDelete = async function () {
   const boxes = libraryChecks().filter(c => c.checked);
   if (!boxes.length) return;
-  if (!confirm(`Delete ${boxes.length} selected yearbook${boxes.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+  if (!(window.askConfirm ? await askConfirm(`Delete ${boxes.length} selected yearbook${boxes.length === 1 ? '' : 's'}? This cannot be undone.`, { okText: 'Delete' }) : confirm(`Delete ${boxes.length} selected yearbook${boxes.length === 1 ? '' : 's'}? This cannot be undone.`))) return;
 
   return busy($('ybBulkDelBtn'), 'Deleting…', async () => {
     const data = await api(R.bulkDestroy, { method: 'POST', body: { ids: boxes.map(c => c.value) } });

@@ -97,7 +97,7 @@
 
     /* Stats band + footer */
     .band { margin: 56px 0 0; background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-    .band .wrap { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 20px; align-items: center; padding: 30px 0; }
+    .band .wrap { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 20px; align-items: start; padding: 30px 0; }
     .band b { display: block; font-size: 28px; font-weight: 700; color: var(--primary); }
     .band span { font-size: 13px; color: var(--muted); }
     footer { padding: 26px 0 34px; font-size: 12.5px; color: var(--muted); }
@@ -120,6 +120,16 @@
       .cards { grid-template-columns: 1fr 1fr; gap: 12px; }
       .tag { display: none; }
       .band b { font-size: 22px; }
+      .band .wrap { gap: 14px 10px; }
+      /* The two buttons under the search: same width, one under the other */
+      .hero-actions { flex-direction: column; }
+      .hero-actions .btn { justify-content: center; }
+      .search input { font-size: 13.5px; padding: 10px 8px; }
+    }
+    @media (max-width: 360px) {
+      .band b { font-size: 20px; }
+      .band span { font-size: 12px; }
+      .brand strong { font-size: 11.5px; }
     }
   </style>
 </head>
@@ -151,7 +161,7 @@
       <h1>Our Story Lives On</h1>
       <p>Explore our yearbooks, school events and treasured memories. Alumni sign in to open their batch yearbook and the events album of their school year.</p>
       <form class="search" method="GET" action="{{ route('home') }}#results" role="search">
-        <input type="search" name="q" value="{{ $q }}" placeholder="Search yearbooks or events by name or year…" aria-label="Search yearbooks and events">
+        <input type="search" name="q" value="{{ $q }}" placeholder="Search yearbooks or events…" aria-label="Search yearbooks and events">
         <button type="submit" aria-label="Search"><i class="fa fa-magnifying-glass"></i></button>
       </form>
       <div class="hero-actions">

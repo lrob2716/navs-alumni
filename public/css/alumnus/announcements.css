@@ -1,6 +1,6 @@
 .al-ann-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 18px;
 }
 
@@ -27,6 +27,7 @@
 }
 
 .al-ann-title {
+  overflow-wrap: anywhere;
   font-size: 15px;
   font-weight: 700;
   color: var(--text);
@@ -53,6 +54,7 @@
 }
 
 .al-ann-body {
+  overflow-wrap: anywhere;
   font-size: 13.5px;
   color: var(--text2);
   line-height: 1.65;

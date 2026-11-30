@@ -66,6 +66,7 @@
 
 .set-tabs {
   display: flex;
+  flex-wrap: wrap;                 /* never wider than the page (it was at 1024 px) */
   gap: 6px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -364,16 +365,21 @@
     grid-template-columns: 1fr;
   }
 
+  /* Tablets and phones: an even grid of tabs, each label on one line */
   .set-tabs {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .set-tab {
-    flex: 1;
-    justify-content: center;
+    justify-content: flex-start;
     padding: 10px 12px;
-    font-size: 12.5px;
+    font-size: 13px;
+    white-space: nowrap;
+    min-width: 0;
   }
+
+  .set-tab > span:not([class]), .set-tab { overflow: hidden; text-overflow: ellipsis; }
 
   .set-footer {
     flex-direction: column;
@@ -443,4 +449,8 @@
   .by-add { max-width: none; }
   .by-add-row { flex-direction: column; }
   .by-add-row .set-input { flex: none; width: 100%; }
+}
+
+@media (max-width: 520px) {
+  .set-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

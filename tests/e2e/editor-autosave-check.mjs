@@ -332,6 +332,8 @@ try {
       if (uploaded) {
         await page.click(`${slot}.has-photo`);
         await page.click('#ybInspectPhoto [onclick*="remove"]');
+        // "Remove this picture?" is the portal's own window (js/confirm-dialog.js), not the browser's.
+        await page.waitForSelector('.cfm-btn-ok', { timeout: 5000 }).then(() => page.click('.cfm-btn-ok')).catch(() => {});
         await page.waitForSelector(`${slot}:not(.has-photo)`, { timeout: 15000 });
       }
     }

@@ -40,6 +40,9 @@
   <div class="chat-full-main">
 
     <div class="chat-full-header">
+      <a href="{{ route('admin.chat.index') }}" class="chat-back-mobile" aria-label="Back to all conversations" title="All conversations">
+        <i class="fa fa-arrow-left" aria-hidden="true"></i>
+      </a>
       <div class="chat-full-hd-avatar chat-ai-avatar"><i class="fa fa-robot"></i></div>
       <div>
         <div class="chat-full-hd-name">NAVS AI Assistant</div>
@@ -51,8 +54,8 @@
           <span class="ai-switch-track"><span class="ai-switch-thumb"></span></span>
           <span class="ai-switch-label">Floating button</span>
         </label>
-        <button type="button" class="chat-hd-btn" id="aiClearBtn" {{ $messages->isEmpty() ? 'disabled' : '' }}>
-          <i class="fa fa-trash-can"></i> Clear chat
+        <button type="button" class="chat-hd-btn" id="aiClearBtn" aria-label="Clear chat" title="Clear chat" {{ $messages->isEmpty() ? 'disabled' : '' }}>
+          <i class="fa fa-trash-can" aria-hidden="true"></i> <span class="chat-hd-btn-text">Clear chat</span>
         </button>
       </div>
     </div>
@@ -170,7 +173,7 @@
   page.addEventListener('click', e => { const chip = e.target.closest('.ai-chip'); if (chip) send(chip.dataset.prompt); });
 
   document.getElementById('aiClearBtn').addEventListener('click', async e => {
-    if (!confirm('Clear your whole conversation with the AI Assistant?')) return;
+    if (!(window.askConfirm ? await askConfirm('Clear your whole conversation with the AI Assistant?', { okText: 'Clear' }) : confirm('Clear your whole conversation with the AI Assistant?'))) return;
     await fetch(page.dataset.clear, { method: 'DELETE', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf } });
     window.location.reload();
   });

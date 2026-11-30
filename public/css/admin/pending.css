@@ -242,7 +242,15 @@ html.dark .pq-status-no { color: #f87171; }
   .pq-rejected summary small { flex-basis: 100%; padding-left: 18px; }
 }
 @media (max-width: 420px) {
-  .pq-tab span:not(.pq-count) { font-size: 13px; }
+  .pq-tabs { gap: 4px; padding: 4px; }
+  .pq-tab { min-width: 0; gap: 6px; padding: 0 8px; font-size: 13px; }
+  .pq-tab span:not(.pq-count) { overflow: hidden; text-overflow: ellipsis; }
   .pq-tab .fa { display: none; }
+  .pq-count { min-width: 20px; height: 20px; padding: 0 6px; font-size: 11px; }
+}
+.pq-tab-short { display: none; }
+@media (max-width: 380px) {                        /* very small phones: short tab names */
+  .pq-tab-long { display: none; }
+  .pq-tab-short { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) { .pq-panel { animation: none; } }

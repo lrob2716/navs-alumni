@@ -49,7 +49,7 @@
             <i class="fa fa-envelope"></i>
             <input type="email" id="email" name="email" class="auth-input"
                    placeholder="name@example.com" value="{{ old('email') }}"
-                   autocomplete="email" autofocus required/>
+                   autocomplete="email" data-autofocus required/>
           </div>
           <p class="auth-error" id="emailError">Please enter a valid email address.</p>
         </div>
