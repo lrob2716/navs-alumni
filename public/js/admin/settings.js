@@ -108,10 +108,19 @@
     if (icon) { icon.classList.toggle('fa-eye', !show); icon.classList.toggle('fa-eye-slash', show); }
   };
 
-  function initSections(){ if (secEl()) sectionsLoad(); }
+  function initSections(){
+    const root = secEl();
+    if (!root || root._sectionsReady) return;   // once per page view
+    root._sectionsReady = true;
+    sectionsLoad();
+  }
   if (!window.__SETTINGS_LOAD_BOUND__) {
     window.__SETTINGS_LOAD_BOUND__ = true;
     document.addEventListener('DOMContentLoaded', initSections);
     document.addEventListener('turbo:load', initSections);
   }
+  // A page opened from the sidebar (Turbo) loads this script after Turbo's
+  // "page ready" event has already fired, so the setup also runs right away.
+  // The marker on the page element keeps it to once per page view.
+  if (document.readyState !== 'loading') initSections();
 })();

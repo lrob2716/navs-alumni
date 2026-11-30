@@ -128,12 +128,20 @@ if (!window.__ANNOUNCEMENTS_LOAD_BOUND__) {
   document.addEventListener('turbo:load',       initAnnouncements);
   document.addEventListener('turbo:render',     initAnnouncements);
 }
+// A page opened from the sidebar (Turbo) loads this script after Turbo's
+// "page ready" event has already fired, so the setup also runs right away.
+// The marker on the page element keeps it to once per page view.
+if (document.readyState !== 'loading') initAnnouncements();
 
 function initAnnouncements() {
+  // Only on the Announcements page, once per page view (other pages have
+  // filter buttons with the same class).
+  const annTable = document.getElementById('annTable');
+  if (!annTable || annTable._annReady) return;
+  annTable._annReady = true;
 
   const annForm = document.getElementById('annForm');
-  if (annForm && !annForm._annBound) {
-    annForm._annBound = true;
+  if (annForm) {
     annForm.addEventListener('input', annRefresh);
     annForm.addEventListener('change', annRefresh);
   }

@@ -115,12 +115,21 @@
 
 @push('modals')
 
+@php
+  $strandIcons = [
+    'fa-graduation-cap' => 'Graduation cap', 'fa-flask' => 'Science', 'fa-briefcase' => 'Business',
+    'fa-book-open' => 'Book', 'fa-screwdriver-wrench' => 'Tools', 'fa-laptop-code' => 'Computers',
+    'fa-calculator' => 'Mathematics', 'fa-palette' => 'Arts', 'fa-heart-pulse' => 'Health',
+    'fa-utensils' => 'Cooking', 'fa-landmark' => 'Humanities', 'fa-person-running' => 'Sports',
+  ];
+@endphp
 <div id="modalOverlay" style="display:none;" onclick="window.closeModal(event)">
-  <div class="pr-modal" style="max-width:480px">
-    <div class="pr-modal-header">
-      <h3 class="pr-modal-title" id="modalTitle">
-        <i class="fa fa-graduation-cap"></i> Add Strand
-      </h3>
+  <div class="pr-modal sf-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="pr-modal-header sf-head">
+      <div>
+        <h3 class="sf-title" id="modalTitle">New strand</h3>
+        <p class="sf-sub">Strands group alumni, class sections and yearbooks.</p>
+      </div>
       <button class="pr-modal-close" type="button" onclick="window.closeModal(null)" aria-label="Close">
         <i class="fa fa-xmark"></i>
       </button>
@@ -131,52 +140,51 @@
       @csrf
       <input type="hidden" name="_method" id="formMethod" value="POST">
       <input type="hidden" name="strand_id" id="strandId">
-      <div style="padding:24px;display:flex;flex-direction:column;gap:16px;">
+      <div class="pr-modal-body sf-body">
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-          <div style="display:flex;flex-direction:column;gap:6px;">
-            <label for="fCode" style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
-              <span style="width:5px;height:5px;border-radius:50%;background:var(--primary);display:inline-block;"></span>
-              Strand Code
-            </label>
-            <input type="text" name="code" id="fCode" placeholder="e.g. STEM" maxlength="10" autocomplete="off" required
-              style="height:44px;width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:0 14px;color:var(--text);font-size:13.5px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;"
-              onfocus="this.style.borderColor='rgba(155,28,28,.40)';this.style.boxShadow='0 0 0 3px rgba(155,28,28,.07)'"
-              onblur="this.style.borderColor='';this.style.boxShadow=''"/>
+        <div class="sf-grid">
+          <div class="sf-field">
+            <label class="sf-label" for="fCode">Code</label>
+            <input type="text" name="code" id="fCode" class="sf-input sf-code" placeholder="e.g. STEM"
+                   maxlength="20" pattern="[A-Za-z0-9_\-]+" autocomplete="off" spellcheck="false" required
+                   title="Letters, numbers, - and _ only"/>
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px;">
-            <label for="fGraduates" style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
-              <span style="width:5px;height:5px;border-radius:50%;background:var(--gold);display:inline-block;"></span>
-              Total Graduates <span style="text-transform:none;letter-spacing:0;font-weight:500;">(auto-calculated)</span>
-            </label>
-            <input type="number" name="graduates" id="fGraduates" placeholder="0" min="0" autocomplete="off" readonly
-              style="height:44px;width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:11px;padding:0 14px;color:var(--muted);font-size:13.5px;font-family:inherit;outline:none;cursor:not-allowed;"/>
+          <div class="sf-field">
+            <label class="sf-label" for="fName">Full name</label>
+            <input type="text" name="name" id="fName" class="sf-input" maxlength="255"
+                   placeholder="e.g. General Academic Strand" autocomplete="off" required/>
           </div>
         </div>
+        <p class="sf-hint" id="fCodeHint">The short name shown on cards and alumni records. Letters, numbers, - and _ only.</p>
+        <p class="sf-note" id="fRenameNote" hidden>
+          <i class="fa fa-circle-info" aria-hidden="true"></i>
+          Changing the code also renames it on every alumni record, class section and yearbook that uses it.
+        </p>
 
-        <div style="display:flex;flex-direction:column;gap:6px;">
-          <label for="fName" style="font-size:10.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px;">
-            <span style="width:5px;height:5px;border-radius:50%;background:#7c3aed;display:inline-block;"></span>
-            Full Name / Description
-          </label>
-          <input type="text" name="name" id="fName"
-            placeholder="e.g. Science, Technology, Engineering, Mathematics" autocomplete="off" required
-            style="height:44px;width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:0 14px;color:var(--text);font-size:13.5px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;"
-            onfocus="this.style.borderColor='rgba(155,28,28,.40)';this.style.boxShadow='0 0 0 3px rgba(155,28,28,.07)'"
-            onblur="this.style.borderColor='';this.style.boxShadow=''"/>
+        <fieldset class="sf-field">
+          <legend class="sf-label">Icon</legend>
+          <div class="sf-icons">
+            @foreach($strandIcons as $iconClass => $iconLabel)
+              <label class="sf-icon" title="{{ $iconLabel }}">
+                <input type="radio" name="icon" value="{{ $iconClass }}" @checked($loop->first) aria-label="{{ $iconLabel }}">
+                <span><i class="fa {{ $iconClass }}" aria-hidden="true"></i></span>
+              </label>
+            @endforeach
+          </div>
+        </fieldset>
+
+        <div class="sf-preview" aria-hidden="true">
+          <span class="sf-preview-icon" id="fPreviewIcon"><i class="fa fa-graduation-cap"></i></span>
+          <span class="sf-preview-text">
+            <strong id="fPreviewCode">CODE</strong>
+            <small id="fPreviewName">Full name of the strand</small>
+          </span>
+          <span class="sf-preview-tag">Preview</span>
         </div>
-
-        <input type="hidden" name="icon" id="fIcon" value="fa-graduation-cap"/>
       </div>
-      <div class="pr-modal-footer">
-        <button type="button" class="pr-btn pr-btn-view"
-          style="color:var(--text)" onclick="window.closeModal(null)">
-          <i class="fa fa-xmark"></i> Cancel
-        </button>
-        <button type="submit" class="alm-btn alm-btn-save">
-          <i class="fa fa-floppy-disk"></i>
-          <span id="saveBtnText">Save Strand</span>
-        </button>
+      <div class="pr-modal-footer sf-foot">
+        <button type="button" class="sf-btn sf-btn-ghost" onclick="window.closeModal(null)">Cancel</button>
+        <button type="submit" class="sf-btn sf-btn-primary"><span id="saveBtnText">Add strand</span></button>
       </div>
     </form>
   </div>

@@ -1,6 +1,9 @@
 'use strict';
 
 function _strandInit() {
+  var grid = document.getElementById('strandGrid');
+  if (!grid || grid._strandReady) return;
+  grid._strandReady = true;
 
   document.querySelectorAll('.stat-num[data-target]').forEach(function (el) {
     el._counted = false;
@@ -53,11 +56,7 @@ function _strandInit() {
   document.addEventListener('click', _strandOutsideClick);
 
   // The whole card opens the strand details (the ⋮ menu keeps its own actions).
-  var grid = document.getElementById('strandGrid');
-  if (grid && !grid._cardClickBound) {
-    grid._cardClickBound = true;
-    grid.addEventListener('click', _strandCardClick);
-  }
+  grid.addEventListener('click', _strandCardClick);
 }
 
 function _strandCardClick(e) {
@@ -152,6 +151,14 @@ function _svKey(e) {
   if (e.key === 'Escape') window.closeView(null);
 }
 
+if (!window.__STRAND_FORM_ESC__) {
+  window.__STRAND_FORM_ESC__ = true;
+  document.addEventListener('keydown', function (e) {
+    var el = document.getElementById('modalOverlay');
+    if (e.key === 'Escape' && el && el.style.display === 'flex') window.closeModal(null);
+  });
+}
+
 function openViewModal(btn) {
   var el = document.getElementById('viewOverlay');
   if (!el || !btn || !btn.dataset) return;
@@ -220,33 +227,85 @@ window.closeView = function (e) {
   _svOpener = null;
 };
 
-function openEditModal(id, code, name, graduates, icon) {
+// ── Add / edit strand window ────────────────────────────────────────────
+
+function _sfOverlayOpen() {
+  var overlay = document.getElementById('modalOverlay');
+  if (overlay) overlay.style.cssText = 'display:flex;position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.45);align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px);pointer-events:all;opacity:1;';
+}
+
+// The little card at the bottom shows how the strand will look.
+function _sfPreview() {
   var form = document.getElementById('strandForm');
   if (!form) return;
-  document.getElementById('modalTitle').innerHTML = '<i class="fa fa-pen-to-square"></i> Edit Strand';
-  document.getElementById('formMethod').value  = 'PUT';
-  document.getElementById('strandId').value    = id;
-  document.getElementById('fCode').value       = code;
-  document.getElementById('fName').value       = name;
-  document.getElementById('fGraduates').value  = graduates;
-  var storeUrl = form.dataset.storeUrl || '';
-  form.action = storeUrl.replace('/strands', '/strands/' + id);
-  var overlay = document.getElementById('modalOverlay');
-  if (overlay) overlay.style.cssText = 'display:flex;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);pointer-events:all;opacity:1;';
+  var code = document.getElementById('fCode');
+  var name = document.getElementById('fName');
+  var icon = form.querySelector('input[name="icon"]:checked');
+  var pc = document.getElementById('fPreviewCode');
+  var pn = document.getElementById('fPreviewName');
+  var pi = document.getElementById('fPreviewIcon');
+  if (pc) pc.textContent = (code && code.value.trim()) || 'CODE';
+  if (pn) pn.textContent = (name && name.value.trim()) || 'Full name of the strand';
+  if (pi) {
+    var iconClass = icon ? icon.value : (form.dataset.keepIcon || 'fa-graduation-cap');
+    var i = document.createElement('i');
+    i.className = 'fa ' + (/^fa-[a-z0-9-]+$/.test(iconClass) ? iconClass : 'fa-graduation-cap');
+    pi.replaceChildren(i);
+  }
+  var note = document.getElementById('fRenameNote');
+  if (note) note.hidden = !(form.dataset.mode === 'edit' && code && code.value.trim() !== (form.dataset.oldCode || ''));
+}
+
+function _sfBind() {
+  var form = document.getElementById('strandForm');
+  if (!form || form._sfBound) return;
+  form._sfBound = true;
+  form.addEventListener('input', function (e) {
+    if (e.target.id === 'fCode') {
+      // Codes are written in capitals (STEM, ABM); keep the cursor where it was.
+      var el = e.target, pos = el.selectionStart;
+      el.value = el.value.toUpperCase();
+      try { el.setSelectionRange(pos, pos); } catch (err) {}
+    }
+    _sfPreview();
+  });
+  form.addEventListener('change', _sfPreview);
+}
+
+function _sfFill(mode, id, code, name, icon) {
+  var form = document.getElementById('strandForm');
+  if (!form) return false;
+  _sfBind();
+  form.reset();
+  form.dataset.mode = mode;
+  form.dataset.oldCode = code || '';
+  form.dataset.keepIcon = icon || '';
+  document.getElementById('modalTitle').textContent = mode === 'edit' ? 'Edit strand' : 'New strand';
+  document.getElementById('saveBtnText').textContent = mode === 'edit' ? 'Save changes' : 'Add strand';
+  document.getElementById('formMethod').value = mode === 'edit' ? 'PUT' : 'POST';
+  document.getElementById('strandId').value   = id || '';
+  document.getElementById('fCode').value      = code || '';
+  document.getElementById('fName').value      = name || '';
+  var radios = form.querySelectorAll('input[name="icon"]');
+  if (mode === 'edit') {
+    // An icon that is not in the list is kept as it is (nothing is sent).
+    radios.forEach(function (r) { r.checked = r.value === icon; });
+  }
+  var storeUrl = form.dataset.storeUrl || form.action;
+  form.action = mode === 'edit' ? storeUrl.replace('/strands', '/strands/' + id) : storeUrl;
+  _sfPreview();
+  return true;
+}
+
+function openEditModal(id, code, name, graduates, icon) {
+  if (!_sfFill('edit', id, code, name, icon)) return;
+  _sfOverlayOpen();
 }
 
 window.strandOpenAdd = function () {
-  var form = document.getElementById('strandForm');
-  if (!form) return;
-  document.getElementById('modalTitle').innerHTML = '<i class="fa fa-graduation-cap"></i> Add Strand';
-  document.getElementById('formMethod').value = 'POST';
-  document.getElementById('strandId').value   = '';
-  document.getElementById('fCode').value      = '';
-  document.getElementById('fName').value      = '';
-  document.getElementById('fGraduates').value = '';
-  form.action = form.dataset.storeUrl || form.action;
-  var overlay = document.getElementById('modalOverlay');
-  if (overlay) overlay.style.cssText = 'display:flex;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);pointer-events:all;opacity:1;';
+  if (!_sfFill('add')) return;
+  _sfOverlayOpen();
+  setTimeout(function () { var c = document.getElementById('fCode'); if (c) c.focus(); }, 50);
 };
 
 window.closeModal = function (e) {
@@ -261,3 +320,7 @@ if (!window.__STRANDS_LOAD_BOUND__) {
   document.addEventListener('turbo:load',       _strandInit);
   document.addEventListener('turbo:render',     _strandInit);
 }
+// A page opened from the sidebar (Turbo) loads this script after Turbo's
+// "page ready" event has already fired, so the setup also runs right away.
+// The marker on the page element keeps it to once per page view.
+if (document.readyState !== 'loading') _strandInit();

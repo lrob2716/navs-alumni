@@ -61,7 +61,7 @@ class StrandController extends Controller
         $data = $request->validate([
             'code' => 'required|string|max:20|alpha_dash|unique:strands,code',
             'name' => 'required|string|max:255',
-            'icon' => 'nullable|string|max:100',
+            'icon' => ['nullable', 'string', 'max:100', 'regex:/^fa-[a-z0-9-]+$/'],   // a Font Awesome icon name
         ]);
 
         $data['icon']      = $data['icon'] ?? 'fa-graduation-cap';
@@ -81,7 +81,7 @@ class StrandController extends Controller
         $data = $request->validate([
             'code' => 'required|string|max:20|alpha_dash|unique:strands,code,' . $id,
             'name' => 'required|string|max:255',
-            'icon' => 'nullable|string|max:100',
+            'icon' => ['nullable', 'string', 'max:100', 'regex:/^fa-[a-z0-9-]+$/'],   // a Font Awesome icon name
         ]);
 
         $data['icon'] = $data['icon'] ?? $strand->icon ?? 'fa-graduation-cap';

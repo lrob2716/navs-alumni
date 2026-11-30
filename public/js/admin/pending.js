@@ -1,4 +1,8 @@
 function initPending() {
+  // Only on the Pending Requests page, once per page view.
+  const pendingBody = document.getElementById('pendingBody');
+  if (!pendingBody || pendingBody._pendingReady) return;
+  pendingBody._pendingReady = true;
 
   const filterBtns = document.querySelectorAll('.pr-filter-btn');
   const rows       = document.querySelectorAll('#pendingBody tr[data-status]');   // request rows only
@@ -64,3 +68,7 @@ if (!window.__PENDING_LOAD_BOUND__) {
   window.__PENDING_LOAD_BOUND__ = true;
   document.addEventListener('turbo:load', initPending);
 }
+// A page opened from the sidebar (Turbo) loads this script after Turbo's
+// "page ready" event has already fired, so the setup also runs right away.
+// The marker on the page element keeps it to once per page view.
+if (document.readyState !== 'loading') initPending();

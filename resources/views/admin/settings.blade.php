@@ -103,7 +103,7 @@
             <span class="set-check-custom"></span>
             <div class="set-check-text">
               <span class="set-check-title">Answer alumni automatically with AI</span>
-              <span class="set-check-sub">Alumni messages (with only their first name, strand and batch) are sent to Google Gemini, which processes them outside the Philippines. Turn off to keep every message on the school's server; alumni then get built-in answers and replies from staff.</span>
+              <span class="set-check-sub">Messages are sent to an outside AI service to reply instantly. Turn off to keep them on the school's server.</span>
             </div>
           </label>
         </div>
