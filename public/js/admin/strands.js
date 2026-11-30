@@ -71,50 +71,136 @@ function toggleMenu(id) {
   if (!isOpen) el.classList.add('open');
 }
 
-function openViewModal(code, name, graduates, color, icon, alumni) {
+// ── Strand details window ──────────────────────────────────────────────────
+// Names come from alumni records (people type them when they register), so
+// they are only ever set as text, never as HTML.
+
+function _svInitials(name) {
+  var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  var first = parts[0].charAt(0);
+  var last  = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+  return (first + last).toUpperCase();
+}
+
+function _svRow(a) {
+  var li = document.createElement('li');
+  li.className = 'sv-row';
+  li.dataset.search = (String(a.name || '') + ' ' + (a.year || '')).toLowerCase();
+
+  var avatar = document.createElement('span');
+  avatar.className = 'sv-avatar';
+  avatar.setAttribute('aria-hidden', 'true');
+  avatar.textContent = _svInitials(a.name);
+
+  var main = document.createElement('span');
+  main.className = 'sv-row-main';
+  var name = document.createElement('span');
+  name.className = 'sv-row-name';
+  name.textContent = a.name || 'Unnamed';
+  var meta = document.createElement('span');
+  meta.className = 'sv-row-meta';
+  meta.textContent = a.year ? 'Batch ' + a.year : 'Batch not set';
+  main.appendChild(name);
+  main.appendChild(meta);
+
+  li.appendChild(avatar);
+  li.appendChild(main);
+
+  if (a.account) {
+    var tag = document.createElement('span');
+    tag.className = 'sv-tag';
+    tag.textContent = 'Has account';
+    li.appendChild(tag);
+  }
+  return li;
+}
+
+function _svFilter() {
+  var input = document.getElementById('vSearch');
+  var q = input ? input.value.trim().toLowerCase() : '';
+  var shown = 0;
+  document.querySelectorAll('#vAlumniList .sv-row').forEach(function (row) {
+    var match = !q || row.dataset.search.indexOf(q) !== -1;
+    row.hidden = !match;
+    if (match) shown++;
+  });
+  var none = document.getElementById('vNoMatch');
+  if (none) none.hidden = shown !== 0 || !q;
+}
+
+var _svOpener = null;
+
+function _svKey(e) {
+  if (e.key === 'Escape') window.closeView(null);
+}
+
+function openViewModal(btn) {
   var el = document.getElementById('viewOverlay');
-  if (!el) return;
+  if (!el || !btn || !btn.dataset) return;
 
-  var vCode        = document.getElementById('vCode');
-  var vName        = document.getElementById('vName');
-  var vGrads       = document.getElementById('vGrads');
-  var vIcon        = document.getElementById('vIcon');
-  var vAlumniList  = document.getElementById('vAlumniList');
-  var vAlumniCount = document.getElementById('vAlumniCount');
+  var d = btn.dataset;
+  var alumni = [];
+  try { alumni = JSON.parse(d.alumni || '[]'); } catch (err) { alumni = []; }
+  if (!Array.isArray(alumni)) alumni = [];
+  // Older pages sent names only.
+  alumni = alumni.map(function (a) { return typeof a === 'string' ? { name: a, year: null, account: false } : a; });
 
-  if (vCode)  vCode.textContent  = code;
-  if (vName)  vName.textContent  = name;
-  if (vGrads) vGrads.textContent = graduates;
-  if (vIcon)  vIcon.innerHTML    = '<i class="fa ' + icon + '"></i>';
+  var set = function (id, text) { var n = document.getElementById(id); if (n) n.textContent = text; };
+  set('vCode', d.code || '—');
+  set('vName', d.name || '');
+  set('vGrads', String(alumni.length));
+  set('vAccounts', String(alumni.filter(function (a) { return a.account; }).length));
+  var years = {};
+  alumni.forEach(function (a) { if (a.year) years[a.year] = true; });
+  set('vBatches', String(Object.keys(years).length));
+  set('vListCount', String(alumni.length));
+  set('vEmptyTitle', 'No graduates in ' + (d.code || 'this strand') + ' yet');
 
-  var alumniArr = Array.isArray(alumni) ? alumni : [];
-  if (vAlumniCount) vAlumniCount.textContent = alumniArr.length;
-
-  if (vAlumniList) {
-    if (alumniArr.length === 0) {
-      vAlumniList.innerHTML =
-        '<div style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0;">' +
-        '<i class="fa fa-users" style="font-size:24px;display:block;margin-bottom:8px;opacity:.3;"></i>' +
-        'No alumni registered yet.</div>';
-    } else {
-      vAlumniList.innerHTML = alumniArr.map(function (n, i) {
-        var initial = n.charAt(0).toUpperCase();
-        return '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);">' +
-          '<div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--gold));color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex-shrink:0;">' + initial + '</div>' +
-          '<span style="font-size:13px;font-weight:600;color:var(--text);">' + n + '</span>' +
-          '<span style="margin-left:auto;font-size:11px;color:var(--muted);font-weight:500;">#' + (i + 1) + '</span>' +
-          '</div>';
-      }).join('');
-    }
+  var icon = document.getElementById('vIcon');
+  if (icon) {
+    var i = document.createElement('i');
+    i.className = 'fa ' + (/^fa-[a-z0-9-]+$/.test(d.icon || '') ? d.icon : 'fa-graduation-cap');
+    icon.replaceChildren(i);
   }
 
-  el.style.cssText = 'display:flex;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);pointer-events:all;opacity:1;';
+  var list = document.getElementById('vAlumniList');
+  if (list) {
+    list.replaceChildren.apply(list, alumni.map(_svRow));
+    list.hidden = alumni.length === 0;
+  }
+  var empty = document.getElementById('vEmpty');
+  if (empty) empty.hidden = alumni.length !== 0;
+
+  var search = document.getElementById('vSearch');
+  if (search) {
+    search.value = '';
+    search.hidden = alumni.length < 6;
+    search.oninput = _svFilter;
+  }
+  _svFilter();
+
+  var link = document.getElementById('vAlumniLink');
+  if (link && link.dataset.base) {
+    link.href = link.dataset.base + (d.code ? '?strand=' + encodeURIComponent(d.code) : '');
+  }
+
+  el.style.cssText = 'display:flex;position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.45);align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px);pointer-events:all;opacity:1;';
+  document.removeEventListener('keydown', _svKey);
+  document.addEventListener('keydown', _svKey);
+  _svOpener = btn;
+  var close = el.querySelector('.pr-modal-close');
+  if (close) close.focus();
 }
 
 window.closeView = function (e) {
   if (e && e.target !== document.getElementById('viewOverlay')) return;
   var el = document.getElementById('viewOverlay');
-  if (el) el.style.cssText = 'display:none;';
+  if (!el || el.style.display === 'none') return;
+  el.style.cssText = 'display:none;';
+  document.removeEventListener('keydown', _svKey);
+  if (_svOpener && document.contains(_svOpener)) _svOpener.focus();
+  _svOpener = null;
 };
 
 function openEditModal(id, code, name, graduates, icon) {

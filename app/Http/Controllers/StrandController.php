@@ -15,12 +15,18 @@ class StrandController extends Controller
             ->groupBy('strand')
             ->pluck('total', 'strand');
 
+        // For the details window: each graduate's name, batch year and whether
+        // they have signed up for an account.
         $alumniByStrand = DB::table('alumni')
-            ->select('strand', 'name')
+            ->select('strand', 'name', 'year_graduated', 'user_id')
             ->orderBy('name')
             ->get()
             ->groupBy('strand')
-            ->map(fn($group) => $group->pluck('name')->toArray());
+            ->map(fn($group) => $group->map(fn($a) => [
+                'name'    => $a->name,
+                'year'    => $a->year_graduated ? (int) $a->year_graduated : null,
+                'account' => $a->user_id !== null,
+            ])->values()->all());
 
         $strands = Strand::orderBy('code')->get()->map(function ($s) use ($graduateCounts, $alumniByStrand) {
             return [
@@ -36,7 +42,9 @@ class StrandController extends Controller
 
         $totalStrands   = count($strands);
         $totalGraduates = collect($strands)->sum('graduates');
-        $topStrand      = collect($strands)->sortByDesc('graduates')->first();
+        // No "top strand" until some strand has graduates (otherwise the first
+        // strand in the list would be named the top one with 0).
+        $topStrand      = $totalGraduates > 0 ? collect($strands)->sortByDesc('graduates')->first() : null;
         $avgGraduates   = $totalStrands > 0 ? round($totalGraduates / $totalStrands) : 0;
 
         return view('admin.strands', compact(

@@ -43,7 +43,7 @@
         </div>
       </div>
       <span class="stat-num" data-target="{{ $topStrand['graduates'] ?? 0 }}">0</span>
-      <span class="stat-label">Top Strand ({{ $topStrand['code'] ?? '—' }})</span>
+      <span class="stat-label">{{ $topStrand ? "Top Strand ({$topStrand['code']})" : 'Top Strand' }}</span>
       <div class="stat-shimmer"></div>
     </div>
     <div class="stat-card" style="--delay:.26s;--card-top:linear-gradient(90deg,#7c3aed,#a78bfa);--card-orb:radial-gradient(circle,rgba(124,58,237,0.08),transparent 70%)">
@@ -61,7 +61,6 @@
     <div class="strand-card strand-card-{{ $s['color'] }}"
          style="--delay:{{ 0.05 + $loop->index * 0.08 }}s"
          data-id="{{ $s['id'] }}">
-      <div class="strand-top-bar"></div>
       <div class="strand-card-header">
         <div class="strand-card-icon strand-icon-{{ $s['color'] }}">
           <i class="fa {{ $s['icon'] }}"></i>
@@ -98,21 +97,14 @@
              style="--bar-width:{{ $totalGraduates > 0 ? round(($s['graduates'] / ($topStrand['graduates'] ?? 1)) * 100) : 0 }}%">
         </div>
       </div>
-      <button class="strand-view-btn"
+      <button class="strand-view-btn" type="button"
         data-code="{{ $s['code'] }}"
         data-name="{{ $s['name'] }}"
         data-graduates="{{ $s['graduates'] }}"
         data-color="{{ $s['color'] }}"
         data-icon="{{ $s['icon'] }}"
-        data-alumni='{{ json_encode($s['alumni']) }}'
-        onclick="openViewModal(
-          this.dataset.code,
-          this.dataset.name,
-          this.dataset.graduates,
-          this.dataset.color,
-          this.dataset.icon,
-          JSON.parse(this.dataset.alumni)
-        )">
+        data-alumni="{{ json_encode($s['alumni']) }}"
+        onclick="openViewModal(this)">
         <i class="fa fa-eye"></i> View Details
       </button>
     </div>
@@ -191,58 +183,55 @@
 </div>
 
 <div id="viewOverlay" style="display:none;" onclick="window.closeView(event)">
-  <div class="pr-modal" style="max-width:460px;overflow:hidden;">
+  <div class="pr-modal sv-modal" role="dialog" aria-modal="true" aria-labelledby="vCode">
 
-    <div id="vBanner" style="background:linear-gradient(135deg,#9b1c1c,#c8960c);padding:24px 24px 20px;position:relative;overflow:hidden;">
-      <div style="position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 16px,rgba(255,255,255,.03) 16px,rgba(255,255,255,.03) 17px);pointer-events:none;"></div>
-
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px;">
-        <div style="display:flex;align-items:center;gap:14px;">
-          <div id="vIcon" style="width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.30);color:#fff;font-size:24px;display:grid;place-items:center;flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,.20);">
-            <i class="fa fa-flask"></i>
-          </div>
-          <div>
-            <div id="vCode" style="font-size:26px;font-weight:900;color:#fff;letter-spacing:-.02em;line-height:1;">—</div>
-            <div id="vName" style="font-size:12px;color:rgba(255,255,255,.75);font-weight:500;margin-top:3px;line-height:1.4;max-width:240px;">—</div>
-          </div>
-        </div>
-        <button type="button" onclick="window.closeView(null)"
-          style="width:30px;height:30px;flex-shrink:0;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:13px;cursor:pointer;display:grid;place-items:center;transition:background .18s;position:relative;z-index:2;"
-          onmouseover="this.style.background='rgba(255,255,255,.28)'" onmouseout="this.style.background='rgba(255,255,255,.15)'">
-          <i class="fa fa-xmark"></i>
-        </button>
-      </div>
-
-      <div style="display:flex;gap:12px;">
-        <div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.20);border-radius:12px;padding:10px 16px;flex:1;text-align:center;">
-          <div id="vGrads" style="font-size:22px;font-weight:800;color:#fff;line-height:1;">—</div>
-          <div style="font-size:10px;color:rgba(255,255,255,.65);font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-top:2px;">Graduates</div>
-        </div>
-        <div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.20);border-radius:12px;padding:10px 16px;flex:1;text-align:center;">
-          <div id="vAlumniCount" style="font-size:22px;font-weight:800;color:#fff;line-height:1;">0</div>
-          <div style="font-size:10px;color:rgba(255,255,255,.65);font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-top:2px;">Registered</div>
+    <div class="pr-modal-header sv-head">
+      <div class="sv-title">
+        <div class="sv-icon" id="vIcon" aria-hidden="true"><i class="fa fa-graduation-cap"></i></div>
+        <div class="sv-title-text">
+          <span class="sv-eyebrow">Academic strand</span>
+          <h3 class="sv-code" id="vCode">—</h3>
+          <p class="sv-name" id="vName">—</p>
         </div>
       </div>
-    </div>
-
-    <div style="padding:20px 24px;">
-      <div style="font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:6px;">
-        <i class="fa fa-users" style="color:var(--primary);"></i> Alumni in this Strand
-      </div>
-      <div id="vAlumniList" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;">
-        <div style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0;">
-          <i class="fa fa-users" style="font-size:24px;display:block;margin-bottom:8px;opacity:.3;"></i>
-          No alumni registered yet.
-        </div>
-      </div>
-    </div>
-
-    <div class="pr-modal-footer">
-      <button type="button" class="pr-btn pr-btn-view" style="color:var(--text)" onclick="window.closeView(null)">
-        <i class="fa fa-xmark"></i> Close
+      <button type="button" class="pr-modal-close" onclick="window.closeView(null)" aria-label="Close">
+        <i class="fa fa-xmark"></i>
       </button>
-      <a href="{{ route('alumni.index') }}" class="alm-btn alm-btn-view" style="text-decoration:none;">
-        <i class="fa fa-users"></i> View Alumni
+    </div>
+
+    <div class="pr-modal-body sv-body">
+      <dl class="sv-stats">
+        <div class="sv-stat">
+          <dt>Graduates</dt>
+          <dd id="vGrads">0</dd>
+        </div>
+        <div class="sv-stat">
+          <dt>Accounts</dt>
+          <dd id="vAccounts">0</dd>
+        </div>
+        <div class="sv-stat">
+          <dt>Batches</dt>
+          <dd id="vBatches">0</dd>
+        </div>
+      </dl>
+
+      <div class="sv-section-head">
+        <h4 class="sv-section-title">Graduates <span class="sv-count" id="vListCount">0</span></h4>
+        <input type="search" class="sv-search" id="vSearch" placeholder="Search by name or year" aria-label="Search graduates" autocomplete="off" hidden>
+      </div>
+      <ul class="sv-list" id="vAlumniList" aria-live="polite"></ul>
+      <div class="sv-empty" id="vEmpty" hidden>
+        <div class="sv-empty-icon"><i class="fa fa-user-graduate"></i></div>
+        <p class="sv-empty-title" id="vEmptyTitle">No graduates yet</p>
+        <p class="sv-empty-text">Graduates appear here once they register or are added under this strand in Alumni.</p>
+      </div>
+      <p class="sv-nomatch" id="vNoMatch" hidden>No graduate matches your search.</p>
+    </div>
+
+    <div class="pr-modal-footer sv-foot">
+      <button type="button" class="sv-btn sv-btn-ghost" onclick="window.closeView(null)">Close</button>
+      <a href="{{ route('alumni.index') }}" class="sv-btn sv-btn-primary" id="vAlumniLink" data-base="{{ route('alumni.index') }}">
+        <i class="fa fa-users"></i> Open in Alumni
       </a>
     </div>
 
