@@ -10,6 +10,9 @@
     </div>
   </div>
   <div class="al-header-right">
+    <button type="button" class="al-header-btn" id="alThemeBtn" aria-label="Switch to dark mode" aria-pressed="false" title="Dark mode">
+      <i class="fa fa-moon" id="alThemeIcon" aria-hidden="true"></i>
+    </button>
     <div class="al-notif-wrap">
       <button class="al-header-btn" id="alNotifBtn" aria-label="Notifications">
         <i class="fa fa-bell"></i>

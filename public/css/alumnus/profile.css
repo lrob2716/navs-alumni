@@ -111,7 +111,7 @@
 .al-progress-pct {
   font-size: 22px;
   font-weight: 900;
-  color: var(--primary);
+  color: var(--primary-ink);
   text-align: right;
   margin-bottom: 16px;
 }
@@ -160,7 +160,7 @@
   padding: 9px 12px;
   border-radius: var(--radius-sm);
   background: var(--primary-lt);
-  color: var(--primary);
+  color: var(--primary-ink);
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;

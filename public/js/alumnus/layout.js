@@ -1,5 +1,25 @@
 'use strict';
 
+// ── Light / dark ───────────────────────────────────────────────────────────
+// The choice is kept in this browser (navs_theme, the same as the admin portal).
+function alSyncThemeButton() {
+  const dark = document.documentElement.classList.contains('dark');
+  const btn  = document.getElementById('alThemeBtn');
+  const icon = document.getElementById('alThemeIcon');
+  if (icon) icon.className = 'fa ' + (dark ? 'fa-sun' : 'fa-moon');
+  if (btn) {
+    btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    btn.title = dark ? 'Light mode' : 'Dark mode';
+  }
+}
+document.getElementById('alThemeBtn')?.addEventListener('click', () => {
+  const dark = document.documentElement.classList.toggle('dark');
+  try { localStorage.setItem('navs_theme', dark ? 'dark' : 'light'); } catch (e) { /* storage blocked */ }
+  alSyncThemeButton();
+});
+alSyncThemeButton();
+
 function toggleSidebar() {
   document.getElementById('alSidebar').classList.toggle('open');
   document.getElementById('alSbOverlay').classList.toggle('active');

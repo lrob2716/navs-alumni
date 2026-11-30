@@ -27,6 +27,7 @@
   --primary2:     #c41e1e;
   --primary-dark: #7a1414;
   --primary-lt:   rgba(155, 28, 28, .08);
+  --primary-ink:  #9b1c1c;      /* maroon used as text (links, active tab); lighter in dark mode */
   --gold:         #c8960c;
   --gold2:        #f5c842;
   --green:        #16a34a;
@@ -55,6 +56,32 @@
   --shadow-xl:    0 16px 48px rgba(16, 24, 40, .16);
   --sidebar-w:    248px;
   --bottom-nav-h: 0px;
+}
+
+/* ── Dark mode (the moon button in the top bar; the same colours as the admin portal) ── */
+html.dark {
+  color-scheme: dark;
+  --text:       #e8eaf2;
+  --text2:      #b3b9cb;
+  --muted:      #8d94a8;
+  --muted2:     #6f768a;
+  --bg:         #0d0f15;
+  --surface:    #151821;
+  --surface2:   #1b1f2a;
+  --surface3:   #232836;
+  --border:     #2a2f3d;
+  --primary-lt: rgba(239, 68, 68, .12);
+  --primary-ink: #f87171;
+  --sb-bg:      #2a0b0d;
+  --sb-bg2:     #1d0708;
+  --sb-active:  #8f1919;
+  --dark:       #0f1219;
+  --dark2:      #181c27;
+  --dark3:      #232836;
+  --shadow-sm:  0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-md:  0 6px 20px rgba(0, 0, 0, .45);
+  --shadow-lg:  0 18px 50px rgba(0, 0, 0, .55);
+  --shadow-xl:  0 24px 64px rgba(0, 0, 0, .6);
 }
 
 *,
@@ -445,7 +472,7 @@ a.al-stat:hover { box-shadow: var(--shadow-md); }
 .al-stat-label { grid-area: label; font-size: 13px; color: var(--muted); font-weight: 500; align-self: end; }
 .al-stat-num   { grid-area: num; font-size: 26px; font-weight: 700; color: var(--text); line-height: 1; align-self: start; }
 .al-stat-icon  { grid-area: icon; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; }
-.tone-red    { background: rgba(155, 28, 28, .09); color: var(--primary); }
+.tone-red    { background: rgba(155, 28, 28, .09); color: var(--primary-ink); }
 .tone-gold   { background: rgba(200, 150, 12, .13); color: #a87b06; }
 .tone-blue   { background: rgba(37, 99, 235, .10); color: #2563eb; }
 .tone-green  { background: rgba(22, 163, 74, .10); color: #16a34a; }
@@ -454,7 +481,7 @@ a.al-stat:hover { box-shadow: var(--shadow-md); }
 .al-panel + .al-panel { margin-top: 20px; }
 .al-panel-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 20px; border-bottom: 1px solid var(--border); }
 .al-panel-hd h2 { font-size: 15px; font-weight: 700; color: var(--text); }
-.al-panel-link { font-size: 12.5px; font-weight: 600; color: var(--primary); text-decoration: none; white-space: nowrap; }
+.al-panel-link { font-size: 12.5px; font-weight: 600; color: var(--primary-ink); text-decoration: none; white-space: nowrap; }
 .al-panel-link:hover { text-decoration: underline; }
 .al-panel-body { padding: 16px 20px; }
 
@@ -513,7 +540,7 @@ a.al-stat:hover { box-shadow: var(--shadow-md); }
 .al-btn-primary { background: var(--primary); color: #fff; }
 .al-btn-primary:hover { background: var(--primary-dark); }
 .al-btn-outline { background: var(--surface); color: var(--text); border-color: var(--border); }
-.al-btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+.al-btn-outline:hover { border-color: var(--primary); color: var(--primary-ink); }
 
 /* ─── Bottom tab bar (phones): the only navigation on small screens ─────── */
 
@@ -544,7 +571,7 @@ a.al-stat:hover { box-shadow: var(--shadow-md); }
     font-family: var(--font); font-size: 10.5px; font-weight: 500; color: var(--muted); text-decoration: none;
   }
   .al-bottom-nav i { font-size: 18px; }
-  .al-bottom-nav .active { color: var(--primary); font-weight: 700; }
+  .al-bottom-nav .active { color: var(--primary-ink); font-weight: 700; }
   .al-bottom-nav .active::before {
     content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
     width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--primary);
@@ -591,7 +618,7 @@ a.al-stat:hover { box-shadow: var(--shadow-md); }
     padding: 14px 8px; border: none; border-radius: 12px; background: none;
     font-family: var(--font); font-size: 15px; font-weight: 500; color: var(--text); text-decoration: none; text-align: left; cursor: pointer;
   }
-  .al-sheet-item > i:first-child { width: 22px; text-align: center; color: var(--primary); font-size: 17px; }
+  .al-sheet-item > i:first-child { width: 22px; text-align: center; color: var(--primary-ink); font-size: 17px; }
   .al-sheet-item > .fa-chevron-right { margin-left: auto; font-size: 11px; color: var(--muted2); }
   .al-sheet-item:active { background: var(--surface3); }
   .al-sheet-logout { color: #dc2626; }
@@ -621,7 +648,7 @@ a.al-stat:hover { box-shadow: var(--shadow-md); }
 }
 
 .al-section-title i {
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 .al-section-count {
@@ -674,7 +701,7 @@ a.al-stat:hover { box-shadow: var(--shadow-md); }
 .al-link-btn {
   background: none;
   border: none;
-  color: var(--primary);
+  color: var(--primary-ink);
   cursor: pointer;
   font-weight: 700;
   text-decoration: underline;
@@ -710,7 +737,7 @@ a.al-stat:hover { box-shadow: var(--shadow-md); }
   height: 38px;
   border-radius: 10px;
   background: var(--primary-lt);
-  color: var(--primary);
+  color: var(--primary-ink);
   display: grid;
   place-items: center;
   font-size: 15px;
@@ -838,7 +865,7 @@ textarea.al-input {
 
 .al-btn-reset:hover {
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 
@@ -919,3 +946,8 @@ main:focus { outline: none; }
 /* WCAG 2.2 "Focus not obscured": keep focused items clear of the sticky top bar and phone bottom bar */
 html { scroll-padding-top: 76px; scroll-padding-bottom: 24px; }
 @media (max-width: 900px) { html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); } }
+
+/* Dark mode: pieces drawn with fixed light colours */
+html.dark .al-bottom-nav { background: rgba(21, 24, 33, .96) !important; border-top-color: var(--border) !important; }
+html.dark .al-sheet-logout { color: #f87171; }
+html.dark .al-header-logo, html.dark .al-sb-logo { background: #fff; }   /* the round school seal stays on white */

@@ -6,9 +6,12 @@
   <meta name="robots" content="noindex">
   <title>@yield('title') · NAVS Alumni</title>
   <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+  <script>try { var t = localStorage.getItem('navs_theme'); if (t === 'dark' || t === 'light') document.documentElement.classList.add(t); } catch (e) {}</script>
   <style>
-    :root { --primary: #9b1c1c; --gold: #c8960c; --bg: #f6f3ef; --surface: #fff; --text: #1f2430; --muted: #5f6676; --border: #e7e1d8; }
-    @media (prefers-color-scheme: dark) { :root { --bg: #15171c; --surface: #1d2027; --text: #eef0f4; --muted: #a8afbf; --border: #2c303a; } }
+    :root { --primary: #9b1c1c; --gold: #a16207; --bg: #f6f3ef; --surface: #fff; --text: #1f2430; --muted: #5f6676; --border: #e7e1d8; }
+    /* Dark: the portal's moon button decides; without a choice, the device setting does */
+    @media (prefers-color-scheme: dark) { :root:not(.light) { --gold: #e6b84a; --bg: #15171c; --surface: #1d2027; --text: #eef0f4; --muted: #a8afbf; --border: #2c303a; } }
+    html.dark { --gold: #e6b84a; --bg: #15171c; --surface: #1d2027; --text: #eef0f4; --muted: #a8afbf; --border: #2c303a; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
     .card { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 36px 28px 30px; text-align: center; box-shadow: 0 20px 50px rgba(16, 24, 40, .08); border-top: 4px solid var(--primary); }

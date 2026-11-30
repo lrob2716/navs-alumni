@@ -137,7 +137,7 @@
 
 .al-chat-qbtn-outline:hover {
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 .al-chat-messages {
@@ -320,7 +320,7 @@
 .al-chat-attach-btn:hover {
   background: var(--primary-lt);
   border-color: rgba(155, 28, 28, .20);
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 .al-chat-attach-preview {
@@ -395,7 +395,7 @@
 .al-chat-from-system .al-chat-avatar-admin { background: #fef3c7; color: #b45309; }
 .al-chat-from-person .al-chat-avatar-admin { background: var(--primary); color: #fff; }
 .al-chat-from-person .al-chat-bubble       { background: var(--primary-lt, #fde8e8); border: 1px solid rgba(155, 28, 28, .15); }
-.al-chat-from-person .al-chat-label        { color: var(--primary); font-weight: 700; }
+.al-chat-from-person .al-chat-label        { color: var(--primary-ink); font-weight: 700; }
 
 /* A yearbook the admin sent: one tap downloads it */
 a.al-chat-yb {
@@ -403,7 +403,7 @@ a.al-chat-yb {
   text-decoration: none; color: var(--text);
   border: 1px solid var(--border); background: var(--surface);
 }
-a.al-chat-yb > i:first-child { font-size: 18px; color: var(--primary); }
+a.al-chat-yb > i:first-child { font-size: 18px; color: var(--primary-ink); }
 a.al-chat-yb span { display: flex; flex-direction: column; font-weight: 700; }
 a.al-chat-yb small { font-weight: 500; color: var(--muted); font-size: 11px; }
 a.al-chat-yb > i:last-child { margin-left: auto; color: var(--muted); }

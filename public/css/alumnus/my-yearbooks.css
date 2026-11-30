@@ -109,7 +109,7 @@
 
 .al-yb-btn-view {
   background: var(--primary-lt);
-  color: var(--primary);
+  color: var(--primary-ink);
   border: 1.5px solid rgba(155, 28, 28, .20);
 }
 
@@ -149,7 +149,7 @@
 
 .al-yb-btn-graduates:hover {
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-ink);
 }
 
 .al-yb-status-banner {
