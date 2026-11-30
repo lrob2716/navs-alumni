@@ -192,7 +192,7 @@ class ActionsTest extends TestCase
             'password' => 'A-long-pass-phrase-123', 'password_confirmation' => 'A-long-pass-phrase-123',
             'strand' => 'STEM', 'year_graduated' => 2021, 'age_group' => 'adult', 'privacy_consent' => 1,
         ])->assertRedirect(route('login'))
-          ->assertSessionHas('success', fn($m) => str_contains($m, 'nothing new was created') && !str_contains($m, 'Your account was created'));
+          ->assertSessionHas('success', fn($m) => str_contains($m, 'Already have an account with this email') && !str_contains($m, 'Your account was created'));
 
         $this->assertSame(1, User::where('email', 'taken@example.test')->count());
         $this->assertSame(2019, (int) $alumni->fresh()->year_graduated);   // the existing record is untouched

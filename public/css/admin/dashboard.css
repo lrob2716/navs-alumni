@@ -901,6 +901,24 @@ html.dark textarea:focus {
 html.dark input::placeholder,
 html.dark textarea::placeholder { color: var(--muted) !important; }
 
+/* Fields drawn inside their own box (search bars, message boxes): the box has
+   the background, border and focus ring, so the field itself stays clear.
+   Without this the rule above paints a darker strip inside the box. */
+html.dark .chat-search input,
+html.dark .chat-input-wrap textarea,
+html.dark .yts-search input,
+html.dark #adminAiInput,
+html.dark .yed-swatches input[type="color"] {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html.dark .chat-search input,
+html.dark .chat-input-wrap textarea,
+html.dark .yts-search input,
+html.dark #adminAiInput {
+  border-color: transparent !important;
+}
+
 html.dark .pr-modal,
 html.dark #modalOverlay .pr-modal,
 html.dark #viewOverlay .pr-modal {

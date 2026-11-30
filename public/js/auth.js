@@ -37,6 +37,26 @@
     button.innerHTML = `<i class="fa fa-spinner fa-spin"></i> <span>${label}</span>`;
   }
 
+  // ── Success messages close by themselves ─────────────────────────────────
+  // After 5 s the message fades and the form moves up smoothly. Pointing at it
+  // keeps it open. Errors and the lockout countdown stay until they are dealt with.
+  function fadeAway(el, ms) {
+    if (!el || el._fading) return;
+    let timer;
+    const start = () => { clearTimeout(timer); timer = setTimeout(close, ms); };
+    const close = () => {
+      el._fading = true;
+      el.style.height = el.offsetHeight + 'px';
+      el.offsetHeight;                       // apply the height before animating it
+      el.classList.add('is-leaving');
+      setTimeout(() => el.remove(), 450);
+    };
+    el.addEventListener('mouseenter', () => clearTimeout(timer));
+    el.addEventListener('mouseleave', () => { if (!el._fading) { clearTimeout(timer); timer = setTimeout(close, 2000); } });
+    start();
+  }
+  document.querySelectorAll('.auth-alert.is-success').forEach(el => fadeAway(el, 5000));
+
   // ── Sign in ───────────────────────────────────────────────────────────────
   const loginForm = document.getElementById('loginForm');
 
@@ -66,6 +86,7 @@
         alert.classList.add('is-success');
         alert.querySelector('i').className = 'fa fa-unlock';
         text.textContent = 'You can sign in again.';
+        fadeAway(alert, 4000);
       }
       document.getElementById('passwordInput').focus();
     };

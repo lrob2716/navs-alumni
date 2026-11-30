@@ -288,10 +288,29 @@ body {
 }
 
 .auth-alert.is-success {
-  border-color: rgba(22, 101, 52, .25);
-  border-left-color: var(--success);
-  background: #f1f8f3;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.auth-alert.is-success i {
   color: var(--success);
+}
+
+/* Closing by itself (js/auth.js): fade, then fold away so the form slides up */
+.auth-alert.is-leaving {
+  opacity: 0;
+  height: 0 !important;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-width: 0;
+  overflow: hidden;
+  transition: opacity .25s ease, height .35s ease .1s, padding .35s ease .1s, margin .35s ease .1s, border-width .35s ease .1s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-alert.is-leaving { transition: none; }
 }
 
 .auth-field {

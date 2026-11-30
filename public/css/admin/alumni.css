@@ -86,7 +86,7 @@
   position: absolute; left: 13px; top: 50%;
   transform: translateY(-50%);
   color: var(--muted,#6b7280); font-size: 12px;
-  pointer-events: none; z-index: 4;
+  pointer-events: none; z-index: 20;   /* above the field (the filter fields sit at 15) */
 }
 .alm-search-input {
   padding-left: 36px !important;
