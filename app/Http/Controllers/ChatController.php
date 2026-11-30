@@ -16,7 +16,11 @@ use App\Services\YearbookNotifier;
 
 class ChatController extends Controller
 {
-    public function adminIndex()
+    /**
+     * The conversation list on the left of every Messages screen (the AI
+     * Assistant pinned first, then the alumni chats, newest first).
+     */
+    private function conversationList(): array
     {
         $conversations = Conversation::with(['alumni', 'latestMessage'])
             ->withCount([
@@ -37,8 +41,6 @@ class ChatController extends Controller
                 'unread'       => $c->unread_count ?? 0,
             ]);
 
-        $totalUnread = $conversations->sum('unread');
-
         $aiLast = AdminAiMessage::where('user_id', Auth::id())->latest('id')->first();
         $assistant = [
             'count'        => AdminAiMessage::where('user_id', Auth::id())->count(),
@@ -46,7 +48,16 @@ class ChatController extends Controller
             'last_time'    => $aiLast?->created_at?->diffForHumans() ?? '',
         ];
 
-        return view('admin.chat', compact('conversations', 'totalUnread', 'assistant'));
+        return [
+            'conversations' => $conversations,
+            'totalUnread'   => $conversations->sum('unread'),
+            'assistant'     => $assistant,
+        ];
+    }
+
+    public function adminIndex()
+    {
+        return view('admin.chat', $this->conversationList() + ['activeChat' => null]);
     }
 
     public function adminShow($id)
@@ -69,7 +80,9 @@ class ChatController extends Controller
 
         $aiPaused = $this->adminIsActive($conversation);
 
-        return view('admin.chat-show', compact('conversation', 'messages', 'alumni', 'yearbooks', 'aiPaused'));
+        // Read first, so the list on the left no longer counts these as unread.
+        return view('admin.chat-show', compact('conversation', 'messages', 'alumni', 'yearbooks', 'aiPaused')
+            + $this->conversationList() + ['activeChat' => $conversation->id]);
     }
 
     public function adminSend(Request $request, $id)
@@ -211,7 +224,7 @@ class ChatController extends Controller
         return view('admin.chat-assistant', [
             'messages'  => $messages,
             'aiVisible' => \App\Models\Setting::aiAssistantVisible(Auth::id()),
-        ]);
+        ] + $this->conversationList() + ['activeChat' => 'assistant']);
     }
 
     /** Show or hide the floating AI Assistant button for the signed-in admin. */

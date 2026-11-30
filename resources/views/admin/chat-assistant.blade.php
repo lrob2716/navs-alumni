@@ -14,28 +14,7 @@
      data-clear="{{ route('admin.ai.clear') }}"
      data-visibility="{{ route('admin.ai.visibility') }}">
 
-  <div class="chat-full-sidebar">
-    <div class="chat-full-sidebar-hd">
-      <a href="{{ route('admin.chat.index') }}" title="Back to all conversations" aria-label="Back to all conversations">
-        <i class="fa fa-arrow-left"></i>
-      </a>
-      <span class="chat-full-sidebar-title">Conversations</span>
-    </div>
-    <div class="chat-full-list">
-      <div class="chat-full-item active">
-        <div class="chat-full-avatar chat-ai-avatar"><i class="fa fa-robot"></i></div>
-        <div>
-          <div class="chat-full-name">NAVS AI Assistant</div>
-          <div class="chat-full-preview">Your private helper</div>
-        </div>
-      </div>
-      <div style="padding:16px 12px;text-align:center;font-size:12px;">
-        <a href="{{ route('admin.chat.index') }}" style="color:var(--primary);font-weight:600;text-decoration:none;">
-          <i class="fa fa-list"></i> Alumni conversations
-        </a>
-      </div>
-    </div>
-  </div>
+  @include('admin.partials.chat-list')
 
   <div class="chat-full-main">
 

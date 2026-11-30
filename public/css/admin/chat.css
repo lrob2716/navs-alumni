@@ -1,8 +1,8 @@
 .chat-full-wrap {
   display: grid;
-  grid-template-columns: 300px 1fr;
+  grid-template-columns: 320px 1fr;          /* the same list width as the Messages page */
   height: calc(100vh - var(--topbar-h, 68px));
-  margin: -32px;
+  margin: -28px -32px -40px;                 /* exactly the page padding: fills the screen, no scrolling */
   overflow: hidden;
   background: var(--bg);
 }
@@ -245,7 +245,7 @@
   display: grid;
   grid-template-columns: 320px 1fr;
   height: calc(100vh - var(--topbar-h, 68px));
-  margin: -32px;
+  margin: -28px -32px -40px;
   overflow: hidden;
   background: var(--bg);
 }
@@ -363,7 +363,8 @@ html.dark .chat-main-placeholder .big-icon { background: rgba(155,28,28,.14); }
   .chat-full-wrap    { grid-template-columns: 1fr; }
   .chat-full-sidebar { display: none; }
   .chat-layout       { grid-template-columns: 1fr; }
-  .chat-sidebar      { display: flex; border-right: 0; }
+  .chat-layout .chat-sidebar    { display: flex; border-right: 0; }
+  .chat-full-wrap .chat-sidebar { display: none; }   /* a conversation fills the phone; the back arrow returns to the list */
   .chat-main         { display: none; }
   .chat-full-header  { padding: 12px 14px; gap: 10px; }
   .chat-full-hd-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -371,11 +372,13 @@ html.dark .chat-main-placeholder .big-icon { background: rgba(155,28,28,.14); }
 }
 
 .chat-back-mobile { display: none; }
-/* Phones: inside a conversation the round assistant button would cover Send. */
-@media (max-width: 768px) {
-  body:has(.chat-full-wrap) #adminAiFab,
-  body:has(.chat-full-wrap) #adminAiPanel { display: none !important; }
-}
+.chat-list-empty { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 13px; }
+.chat-list-empty i { font-size: 28px; display: block; margin-bottom: 10px; opacity: .3; }
+.chat-list-empty[hidden], .chat-conv-item[hidden] { display: none !important; }
+/* Inside a conversation the round assistant button would sit on Send; the
+   assistant is always in the list on the left. */
+body:has(.chat-full-wrap) #adminAiFab,
+body:has(.chat-full-wrap) #adminAiPanel { display: none !important; }
 @media (max-width: 520px) {
   .chat-hd-btn-text { display: none; }          /* "Clear chat" becomes its icon */
   .chat-full-hd-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

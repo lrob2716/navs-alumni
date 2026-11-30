@@ -11,28 +11,7 @@
 
 <div class="chat-full-wrap">
 
-  <div class="chat-full-sidebar">
-    <div class="chat-full-sidebar-hd">
-      <a href="{{ route('admin.chat.index') }}" title="Back">
-        <i class="fa fa-arrow-left"></i>
-      </a>
-      <span class="chat-full-sidebar-title">Conversations</span>
-    </div>
-    <div class="chat-full-list">
-      <div style="padding:20px 12px;text-align:center;color:var(--muted);font-size:12px;">
-        <a href="{{ route('admin.chat.index') }}" style="color:var(--primary);font-weight:600;text-decoration:none;">
-          <i class="fa fa-list"></i> View all conversations
-        </a>
-      </div>
-      <div class="chat-full-item active">
-        <div class="chat-full-avatar">{{ strtoupper(substr($alumni->name, 0, 1)) }}</div>
-        <div>
-          <div class="chat-full-name">{{ $alumni->name }}</div>
-          <div class="chat-full-preview">{{ $alumni->strand }} · {{ $alumni->year_graduated }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
+  @include('admin.partials.chat-list')
 
   <div class="chat-full-main">
 
