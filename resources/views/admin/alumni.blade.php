@@ -144,13 +144,16 @@
             data-name="{{ strtolower($a['name']) }}">
           <td>
             <div class="alm-name-cell">
-              <div class="alm-avatar">
-                @if(!empty($a['photo_url']))
-                  <img src="{{ $a['photo_url'] }}" alt="{{ $a['name'] }}"/>
-                @else
-                  {{ strtoupper(substr($a['name'], 0, 1)) }}
-                @endif
-              </div>
+              @if(!empty($a['photo_url']))
+                <div class="alm-avatar">
+                  <img src="{{ $a['photo_url'] }}" alt="{{ $a['name'] }}" loading="lazy"/>
+                </div>
+              @else
+                <div class="alm-avatar is-empty" title="No photo yet">
+                  <i class="fa fa-user" aria-hidden="true"></i>
+                  <span class="sr-only">No photo yet</span>
+                </div>
+              @endif
               <span class="alm-name-text">{{ $a['name'] }}
                 @if($a['account_status'] === 'pending')
                   <a href="{{ route('pending.index') }}#newAccounts" class="badge badge-pending" style="margin-left:6px;font-size:10px;text-decoration:none" title="Registered; waiting for your approval">Waiting approval</a>
@@ -258,11 +261,14 @@
 
 @push('modals')
 {{-- Add / Edit Modal --}}
-<div id="modalOverlay" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);">
-  <div style="background:var(--surface,#fff);border-radius:18px;width:100%;max-width:560px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 32px 80px rgba(0,0,0,.28);overflow:hidden;animation:almIn .25s cubic-bezier(.22,1,.36,1) both;">
+<div id="modalOverlay" style="display:none;" onclick="closeModal(event)">
+  <div class="pr-modal alm-fm" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
 
-    <div class="pr-modal-header">
-      <h3 class="pr-modal-title" id="modalTitle"><i class="fa fa-user-plus"></i> Add Alumni</h3>
+    <div class="pr-modal-header alm-fm-head">
+      <div>
+        <h3 class="alm-fm-title" id="modalTitle">New alumni record</h3>
+        <p class="alm-fm-sub">A graduate whose email is on record is let into the portal automatically when they register.</p>
+      </div>
       <button class="pr-modal-close" type="button" onclick="almCloseModal()" aria-label="Close"><i class="fa fa-xmark"></i></button>
     </div>
 
@@ -271,79 +277,66 @@
           data-store-url="{{ route('alumni.store') }}"
           data-update-url="{{ route('alumni.update', '__ID__') }}"
           enctype="multipart/form-data"
-          style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
+          class="alm-fm-form">
       @csrf
       <input type="hidden" name="_method"   id="formMethod" value="POST">
       <input type="hidden" name="alumni_id" id="alumniId">
 
-      <div class="alm-modal-body">
-        {{-- Photo Section --}}
-        <div class="alm-modal-photo-section">
-          <div class="alm-modal-avatar" id="photoPreview">
-            <i class="fa fa-user"></i>
+      <div class="pr-modal-body alm-fm-body">
+
+        {{-- Yearbook photo --}}
+        <div class="alm-fm-photo">
+          <div class="alm-fm-avatar is-empty" id="photoPreview"><i class="fa fa-user" aria-hidden="true"></i></div>
+          <div class="alm-fm-photo-text">
+            <span class="alm-fm-label">Yearbook photo <span class="alm-fm-optional">(optional)</span></span>
+            <span class="alm-fm-hint">Used for the graduate's portrait in the yearbook. JPG, PNG or WebP, up to 2 MB.</span>
+            <div class="alm-fm-photo-actions">
+              <label class="alm-fm-btn alm-fm-btn-ghost alm-fm-btn-sm" for="photoFileInput">
+                <i class="fa fa-arrow-up-from-bracket" aria-hidden="true"></i> <span id="photoBtnText">Upload photo</span>
+              </label>
+              <input type="file" name="photo" id="photoFileInput" class="alm-fm-file" accept="image/jpeg,image/png,image/webp"/>
+              <button type="button" class="alm-fm-link-btn" id="photoRemoveBtn" hidden onclick="removePhoto()">Remove</button>
+            </div>
+            <span class="alm-fm-error" id="photoError" role="alert" hidden></span>
           </div>
-          <label class="alm-modal-photo-btn" for="photoFileInput">
-            <i class="fa fa-camera"></i> Upload Photo
-            <input type="file" name="photo" id="photoFileInput" accept="image/jpeg,image/png,image/webp" style="display:none"/>
-          </label>
-          <button type="button" class="alm-modal-photo-remove" id="photoRemoveBtn" style="display:none" onclick="removePhoto()">
-            <i class="fa fa-trash"></i>
-          </button>
-          <span class="alm-modal-photo-hint">JPG, PNG or WebP · Max 2 MB</span>
           <input type="hidden" name="remove_photo" id="removePhotoFlag" value="0"/>
         </div>
 
-        {{-- Divider --}}
-        <div class="alm-modal-divider"></div>
-
-        {{-- Fields --}}
-        <div class="alm-modal-fields">
-          <div class="alm-modal-row">
-            <div class="alm-modal-field">
-              <label class="alm-modal-label" for="fFirstName">First Name <span class="alm-req">*</span></label>
-              <input type="text" name="first_name" id="fFirstName" class="alm-modal-input" placeholder="Juan" autocomplete="given-name" required/>
-            </div>
-            <div class="alm-modal-field">
-              <label class="alm-modal-label" for="fLastName">Last Name <span class="alm-req">*</span></label>
-              <input type="text" name="last_name" id="fLastName" class="alm-modal-input" placeholder="dela Cruz" autocomplete="family-name" required/>
+        <div class="alm-fm-grid">
+          <div class="alm-fm-field">
+            <label class="alm-fm-label" for="fFirstName">First name</label>
+            <input type="text" name="first_name" id="fFirstName" class="alm-fm-input" placeholder="e.g. Juan" maxlength="100" autocomplete="off" required/>
+          </div>
+          <div class="alm-fm-field">
+            <label class="alm-fm-label" for="fLastName">Last name</label>
+            <input type="text" name="last_name" id="fLastName" class="alm-fm-input" placeholder="e.g. Dela Cruz" maxlength="100" autocomplete="off" required/>
+          </div>
+          <div class="alm-fm-field alm-fm-span">
+            <label class="alm-fm-label" for="fEmail">Email address</label>
+            <input type="email" name="email" id="fEmail" class="alm-fm-input" placeholder="name@example.com" autocomplete="off" required/>
+            <span class="alm-fm-hint">The graduate signs up for the portal with this email.</span>
+          </div>
+          <div class="alm-fm-field">
+            <label class="alm-fm-label" for="fStrand">Strand</label>
+            <div class="alm-fm-select-wrap">
+              <select name="strand" id="fStrand" class="alm-fm-input alm-fm-select" required>
+                @foreach($strandCodes as $code)
+                  <option value="{{ $code }}">{{ $code }}</option>
+                @endforeach
+              </select>
             </div>
           </div>
-          <div class="alm-modal-field" style="width:100%">
-            <label class="alm-modal-label" for="fEmail">Email Address <span class="alm-req">*</span></label>
-            <div class="alm-modal-input-icon-wrap">
-              <i class="fa fa-envelope alm-modal-input-icon"></i>
-              <input type="email" name="email" id="fEmail" class="alm-modal-input alm-modal-input-with-icon" placeholder="juan@email.com" autocomplete="email" required/>
-            </div>
-          </div>
-          <div class="alm-modal-row">
-            <div class="alm-modal-field">
-              <label class="alm-modal-label" for="fStrand">Strand <span class="alm-req">*</span></label>
-              <div style="position:relative">
-                <select name="strand" id="fStrand" class="alm-modal-input alm-modal-select">
-                  @foreach($strandCodes as $code)
-                    <option value="{{ $code }}">{{ $code }}</option>
-                  @endforeach
-                </select>
-                <i class="fa fa-chevron-down" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--muted);pointer-events:none"></i>
-              </div>
-            </div>
-            <div class="alm-modal-field">
-              <label class="alm-modal-label" for="fYear">Year Graduated <span class="alm-req">*</span></label>
-              <div class="alm-modal-input-icon-wrap">
-                <i class="fa fa-calendar alm-modal-input-icon"></i>
-                <input type="number" name="year_graduated" id="fYear" class="alm-modal-input alm-modal-input-with-icon" placeholder="2023" min="1990" max="2099" autocomplete="off" required/>
-              </div>
-            </div>
+          <div class="alm-fm-field">
+            <label class="alm-fm-label" for="fYear">Year graduated</label>
+            <input type="number" name="year_graduated" id="fYear" class="alm-fm-input" placeholder="e.g. {{ now()->year }}" min="1990" max="2099" inputmode="numeric" autocomplete="off" required/>
           </div>
         </div>
       </div>
 
-      <div class="pr-modal-footer">
-        <button type="button" class="pr-btn pr-btn-view" style="color:var(--text)" onclick="almCloseModal()">
-          <i class="fa fa-xmark"></i> Cancel
-        </button>
-        <button type="submit" class="alm-btn alm-btn-save">
-          <i class="fa fa-floppy-disk"></i> <span id="saveBtnText">Save Alumni</span>
+      <div class="pr-modal-footer alm-fm-foot">
+        <button type="button" class="alm-fm-btn alm-fm-btn-ghost" onclick="almCloseModal()">Cancel</button>
+        <button type="submit" class="alm-fm-btn alm-fm-btn-primary">
+          <span id="saveBtnText">Add alumni</span>
         </button>
       </div>
     </form>
@@ -355,31 +348,17 @@
       <h3 class="pr-modal-title"><i class="fa fa-id-card"></i> Alumni Profile</h3>
       <button class="pr-modal-close" type="button" onclick="almCloseView()" aria-label="Close"><i class="fa fa-xmark"></i></button>
     </div>
-    <div class="pr-modal-body">
-      <div class="alm-view-avatar" id="vAvatar">J</div>
-      <div class="pr-modal-grid">
-        <div class="pr-modal-field">
-          <span class="pr-modal-label">Full Name</span>
-          <span class="pr-modal-value" id="vName">—</span>
-        </div>
-        <div class="pr-modal-field">
-          <span class="pr-modal-label">Strand</span>
-          <span class="pr-modal-value" id="vStrand">—</span>
-        </div>
-        <div class="pr-modal-field">
-          <span class="pr-modal-label">Year Graduated</span>
-          <span class="pr-modal-value" id="vYear">—</span>
-        </div>
-        <div class="pr-modal-field">
-          <span class="pr-modal-label">Email</span>
-          <span class="pr-modal-value" id="vEmail">—</span>
-        </div>
-      </div>
+    <div class="pr-modal-body alm-view-body">
+      <div class="alm-view-avatar is-empty" id="vAvatar"><i class="fa fa-user" aria-hidden="true"></i></div>
+      <h4 class="alm-view-name" id="vName">—</h4>
+      <div class="alm-view-sub"><span id="vStrand">—</span><span class="alm-view-batch">Batch <span id="vYear">—</span></span></div>
+      <dl class="alm-view-list">
+        <div><dt>Email</dt><dd id="vEmail">—</dd></div>
+        <div><dt>Yearbook photo</dt><dd id="vPhoto">—</dd></div>
+      </dl>
     </div>
-    <div class="pr-modal-footer">
-      <button type="button" class="pr-btn pr-btn-view" style="color:var(--text)" onclick="almCloseView()">
-        <i class="fa fa-xmark"></i> Close
-      </button>
+    <div class="pr-modal-footer alm-view-foot">
+      <button type="button" class="alm-view-close" onclick="almCloseView()">Close</button>
     </div>
   </div>
 </div>

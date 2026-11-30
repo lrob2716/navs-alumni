@@ -96,12 +96,13 @@
 .alm-name-cell { display:flex; align-items:center; gap:11px; }
 .alm-avatar {
   width:38px; height:38px; border-radius:50%; flex-shrink:0; overflow:hidden;
-  background:linear-gradient(135deg,#9b1c1c,#c8960c);
+  background:var(--surface3,#eef0f4);
+  border:1px solid var(--border,rgba(0,0,0,.08));
   display:grid; place-items:center;
-  font-size:15px; font-weight:800; color:#fff;
-  box-shadow:0 2px 10px rgba(155,28,28,.22);
 }
 .alm-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+/* No photo uploaded yet: a plain face, not the person's initial. */
+.alm-avatar.is-empty { color:var(--muted,#6b7280); font-size:16px; }
 .alm-name-text  { font-size:13.5px; font-weight:700; color:var(--text,#0f172a); }
 
 .alm-strand {
@@ -165,115 +166,14 @@
 @media (max-width: 520px) { .alm-form-row { grid-template-columns:1fr; } }
 
 .alm-view-avatar {
-  width:72px; height:72px; border-radius:50%;
-  background:linear-gradient(135deg,#9b1c1c,#c8960c);
-  color:#fff; font-size:28px; font-weight:800;
+  width:80px; height:80px; border-radius:50%;
+  background:var(--surface3,#eef0f4);
   display:grid; place-items:center;
-  margin:0 auto 8px;
-  box-shadow:0 6px 22px rgba(155,28,28,.28);
-  border:3px solid rgba(155,28,28,.18); overflow:hidden;
+  margin:0 auto 10px;
+  border:1px solid var(--border,rgba(0,0,0,.08)); overflow:hidden;
 }
-
-.alm-modal-body {
-  display: flex;
-  gap: 24px;
-  padding: 24px;
-  align-items: flex-start;
-}
-
-.alm-modal-photo-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-  width: 110px;
-}
-
-.alm-modal-avatar {
-  width: 90px; height: 90px; border-radius: 50%;
-  background: linear-gradient(135deg, rgba(155,28,28,.12), rgba(200,150,12,.12));
-  border: 2.5px dashed rgba(155,28,28,.30);
-  display: grid; place-items: center;
-  font-size: 32px; color: rgba(155,28,28,.45);
-  overflow: hidden; flex-shrink: 0;
-  transition: border-color .2s;
-}
-.alm-modal-avatar:hover { border-color: rgba(155,28,28,.55); }
-.alm-modal-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
-
-.alm-modal-photo-btn {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 6px 12px; border-radius: 8px;
-  background: rgba(155,28,28,.08); color: #9b1c1c;
-  border: 1.5px solid rgba(155,28,28,.22);
-  font-size: 11.5px; font-weight: 700; cursor: pointer;
-  transition: background .18s; white-space: nowrap;
-}
-.alm-modal-photo-btn:hover { background: rgba(155,28,28,.15); }
-
-.alm-modal-photo-remove {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px; border-radius: 8px;
-  background: rgba(239,68,68,.08); color: #ef4444;
-  border: 1.5px solid rgba(239,68,68,.22);
-  font-size: 12px; cursor: pointer; transition: background .18s;
-}
-.alm-modal-photo-remove:hover { background: rgba(239,68,68,.18); }
-
-.alm-modal-photo-hint {
-  font-size: 9.5px; color: var(--muted); text-align: center; line-height: 1.4;
-}
-
-.alm-modal-divider {
-  width: 1px; background: var(--border, rgba(0,0,0,.08));
-  align-self: stretch; flex-shrink: 0;
-}
-
-.alm-modal-fields {
-  flex: 1; display: flex; flex-direction: column; gap: 14px;
-}
-
-.alm-modal-row {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
-}
-
-.alm-modal-field {
-  display: flex; flex-direction: column; gap: 5px;
-}
-
-.alm-modal-label {
-  font-size: 11px; font-weight: 700;
-  letter-spacing: .08em; text-transform: uppercase;
-  color: var(--muted, #6b7280);
-}
-.alm-req { color: #ef4444; }
-
-.alm-modal-input {
-  height: 40px; width: 100%;
-  background: var(--surface2, #f9fafb);
-  border: 1.5px solid var(--border, rgba(0,0,0,.08));
-  border-radius: 10px;
-  padding: 0 12px;
-  color: var(--text, #0f172a);
-  font-size: 13px; font-family: inherit;
-  outline: none; box-sizing: border-box;
-  transition: border-color .2s, box-shadow .2s;
-  appearance: none;
-}
-.alm-modal-input:focus {
-  border-color: rgba(155,28,28,.40);
-  box-shadow: 0 0 0 3px rgba(155,28,28,.07);
-}
-.alm-modal-select { padding-right: 32px; cursor: pointer; }
-
-.alm-modal-input-icon-wrap { position: relative; }
-.alm-modal-input-icon {
-  position: absolute; left: 11px; top: 50%;
-  transform: translateY(-50%);
-  font-size: 12px; color: var(--muted); pointer-events: none;
-}
-.alm-modal-input-with-icon { padding-left: 32px; }
+.alm-view-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.alm-view-avatar.is-empty { color:var(--muted,#6b7280); font-size:32px; }
 
 html.dark .alm-dropdown {
   background: rgba(31,36,56,.70);
@@ -310,3 +210,132 @@ a.alm-btn-print { text-decoration: none; }
 .alm-pager { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-top: 1px solid var(--border); }
 .alm-pager [aria-disabled="true"] { opacity: .45; pointer-events: none; }
 .alm-page-info { font-size: 12.5px; color: var(--muted); }
+
+/* ── Alumni Profile window ── */
+#viewOverlay .alm-view-body {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 24px 24px 22px !important; text-align: center;
+}
+.alm-view-name { font-size: 18px; font-weight: 700; color: var(--text); margin: 0; line-height: 1.3; word-break: break-word; }
+.alm-view-sub { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.alm-view-batch { font-size: 13px; color: var(--muted); }
+.alm-view-list {
+  width: 100%; margin: 20px 0 0; text-align: left;
+  border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+}
+.alm-view-list > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 14px; }
+.alm-view-list > div + div { border-top: 1px solid var(--border); }
+.alm-view-list dt { font-size: 13px; color: var(--muted); margin: 0; flex-shrink: 0; }
+.alm-view-list dd { font-size: 13px; font-weight: 600; color: var(--text); margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.alm-view-list dd.is-missing { color: #b45309; }
+html.dark .alm-view-list dd.is-missing { color: #fbbf24; }
+#viewOverlay .alm-view-foot { padding: 14px 24px !important; justify-content: flex-end; }
+.alm-view-close {
+  height: 38px; padding: 0 18px; border-radius: 8px; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  font: inherit; font-size: 13px; font-weight: 600;
+}
+.alm-view-close:hover { background: var(--surface3); }
+.alm-view-close:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ── Add / edit alumni window ── */
+#modalOverlay .alm-fm {
+  max-width: 600px !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, .22) !important;
+}
+#modalOverlay .alm-fm-head {
+  align-items: flex-start !important; gap: 16px;
+  padding: 22px 24px 18px !important;
+  background: var(--surface) !important;
+}
+.alm-fm-title { font-size: 18px; font-weight: 700; color: var(--text); margin: 0; line-height: 1.3; }
+.alm-fm-sub { font-size: 13px; color: var(--muted); margin: 3px 0 0; line-height: 1.45; }
+.alm-fm-form { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+#modalOverlay .alm-fm-body {
+  display: flex !important; flex-direction: column; gap: 22px;
+  padding: 22px 24px 24px !important;
+}
+
+.alm-fm-photo {
+  display: flex; align-items: center; gap: 18px;
+  padding: 16px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface2);
+}
+.alm-fm-avatar {
+  width: 76px; height: 76px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+  display: grid; place-items: center;
+  background: var(--surface3, #eef0f4); border: 1px solid var(--border);
+}
+.alm-fm-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.alm-fm-avatar.is-empty { color: var(--muted); font-size: 30px; }
+.alm-fm-photo-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.alm-fm-photo-actions { display: flex; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
+#modalOverlay .alm-fm-file {
+  position: absolute !important; width: 1px; height: 1px; opacity: 0; overflow: hidden;
+  pointer-events: none !important; clip: rect(0 0 0 0);
+}
+.alm-fm-optional { font-weight: 400; color: var(--muted); }
+.alm-fm-error { font-size: 12.5px; font-weight: 600; color: #b91c1c; }
+html.dark .alm-fm-error { color: #f87171; }
+
+.alm-fm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 14px; }
+.alm-fm-span { grid-column: 1 / -1; }
+.alm-fm-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.alm-fm-label { font-size: 13px; font-weight: 600; color: var(--text); }
+.alm-fm-hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+#modalOverlay .alm-fm-input {
+  width: 100%; height: 42px; padding: 0 12px; box-sizing: border-box;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--text);
+  font: inherit; font-size: 14px; outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+#modalOverlay .alm-fm-input::placeholder { color: var(--muted); opacity: .8; }
+#modalOverlay .alm-fm-input:focus {
+  border-color: rgba(155, 28, 28, .5);
+  box-shadow: 0 0 0 3px rgba(155, 28, 28, .10);
+}
+#modalOverlay .alm-fm-select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 36px; }
+.alm-fm-select-wrap { position: relative; }
+.alm-fm-select-wrap::after {
+  content: ''; position: absolute; right: 15px; top: 50%; width: 7px; height: 7px;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: translateY(-70%) rotate(45deg); pointer-events: none;
+  z-index: 100002; /* the shared modal styles lift form fields to 100001 */
+}
+#modalOverlay .alm-fm-input[type=number]::-webkit-inner-spin-button { opacity: .5; }
+
+#modalOverlay .alm-fm-foot { padding: 14px 24px !important; justify-content: flex-end; }
+.alm-fm-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 18px; border-radius: 8px; cursor: pointer;
+  font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+  transition: background .15s, border-color .15s;
+}
+.alm-fm-btn-sm { height: 34px; padding: 0 12px; font-size: 13px; }
+.alm-fm-btn-ghost { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+.alm-fm-btn-ghost:hover { background: var(--surface3); }
+.alm-fm-btn-primary { background: var(--primary); border: 1px solid var(--primary); color: #fff; }
+.alm-fm-btn-primary:hover { background: #7f1616; border-color: #7f1616; }
+.alm-fm-link-btn {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 600; color: #b91c1c;
+}
+.alm-fm-link-btn:hover { text-decoration: underline; }
+.alm-fm-link-btn[hidden], .alm-fm-error[hidden] { display: none !important; }
+html.dark .alm-fm-link-btn { color: #f87171; }
+.alm-fm-btn:focus-visible, .alm-fm-link-btn:focus-visible,
+.alm-fm-btn-ghost:has(+ .alm-fm-file:focus-visible) {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  #modalOverlay .alm-fm-head, #modalOverlay .alm-fm-body, #modalOverlay .alm-fm-foot {
+    padding-left: 18px !important; padding-right: 18px !important;
+  }
+  .alm-fm-grid { grid-template-columns: 1fr; }
+  .alm-fm-photo { align-items: flex-start; }
+  #modalOverlay .alm-fm-foot .alm-fm-btn-primary { flex: 1; }
+}

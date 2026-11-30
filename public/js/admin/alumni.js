@@ -42,13 +42,42 @@
   const alumniForm = document.getElementById('alumniForm');
   const formMethod = document.getElementById('formMethod');
 
-  function resetPhotoUI() {
-    const preview   = document.getElementById('photoPreview');
+  // ── Add / edit window: the photo box ──────────────────────────────────
+  const MAX_PHOTO = 2 * 1024 * 1024;
+
+  function setPreview(src, alt) {
+    const preview = document.getElementById('photoPreview');
+    if (!preview) return;
+    preview.classList.toggle('is-empty', !src);
+    if (src) {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = alt || '';
+      preview.replaceChildren(img);
+    } else {
+      const icon = document.createElement('i');
+      icon.className = 'fa fa-user';
+      icon.setAttribute('aria-hidden', 'true');
+      preview.replaceChildren(icon);
+    }
     const removeBtn = document.getElementById('photoRemoveBtn');
+    if (removeBtn) removeBtn.hidden = !src;
+    const btnText = document.getElementById('photoBtnText');
+    if (btnText) btnText.textContent = src ? 'Change photo' : 'Upload photo';
+  }
+
+  function photoError(message) {
+    const el = document.getElementById('photoError');
+    if (!el) return;
+    el.textContent = message || '';
+    el.hidden = !message;
+  }
+
+  function resetPhotoUI() {
+    setPreview(null);
+    photoError('');
     const fileInput = document.getElementById('photoFileInput');
     const flag      = document.getElementById('removePhotoFlag');
-    if (preview)   { preview.innerHTML = '<i class="fa fa-user"></i>'; preview.style.background = ''; }
-    if (removeBtn) removeBtn.style.display = 'none';
     if (fileInput) fileInput.value = '';
     if (flag)      flag.value = '0';
   }
@@ -57,16 +86,18 @@
     if (!alumniForm) return;
     alumniForm.reset();
     document.getElementById('alumniId').value = '';
-    document.getElementById('modalTitle').innerHTML = '<i class="fa fa-user-plus"></i> Add Alumni';
-    document.getElementById('saveBtnText').textContent = 'Save Alumni';
+    document.getElementById('modalTitle').textContent = 'New alumni record';
+    document.getElementById('saveBtnText').textContent = 'Add alumni';
     formMethod.value  = 'POST';
     alumniForm.action = alumniForm.dataset.storeUrl;
     resetPhotoUI();
     showOverlay('modalOverlay');
+    setTimeout(() => document.getElementById('fFirstName')?.focus(), 50);
   });
 
   window.openEditModal = function (id, name, strand, year, email, photoUrl) {
     if (!alumniForm) return;
+    alumniForm.reset();
     const parts = name.trim().split(' ');
     const firstName = parts[0] || '';
     const lastName  = parts.slice(1).join(' ') || '';
@@ -76,33 +107,34 @@
     document.getElementById('fStrand').value    = strand;
     document.getElementById('fYear').value      = year;
     document.getElementById('fEmail').value     = email;
-    document.getElementById('modalTitle').innerHTML = '<i class="fa fa-pen-to-square"></i> Edit Alumni';
-    document.getElementById('saveBtnText').textContent = 'Update Alumni';
+    document.getElementById('modalTitle').textContent = 'Edit alumni record';
+    document.getElementById('saveBtnText').textContent = 'Save changes';
     formMethod.value  = 'PUT';
     alumniForm.action = alumniForm.dataset.updateUrl.replace('__ID__', id);
 
-    const preview   = document.getElementById('photoPreview');
-    const removeBtn = document.getElementById('photoRemoveBtn');
-    if (photoUrl && photoUrl !== 'null' && photoUrl !== '') {
-      if (preview)   preview.innerHTML = `<img src="${photoUrl}" alt="${name}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
-      if (removeBtn) removeBtn.style.display = 'inline-flex';
-    } else {
-      resetPhotoUI();
-    }
-    document.getElementById('removePhotoFlag').value = '0';
-    document.getElementById('photoFileInput').value  = '';
+    resetPhotoUI();
+    if (photoUrl && photoUrl !== 'null' && photoUrl !== '') setPreview(photoUrl, name);
     showOverlay('modalOverlay');
   };
 
   document.getElementById('photoFileInput')?.addEventListener('change', function () {
     const file = this.files[0];
     if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      this.value = '';
+      photoError('Choose a JPG, PNG or WebP picture.');
+      return;
+    }
+    if (file.size > MAX_PHOTO) {
+      this.value = '';
+      photoError('That picture is ' + (file.size / 1048576).toFixed(1) + ' MB. The limit is 2 MB.');
+      return;
+    }
+    photoError('');
     const reader = new FileReader();
     reader.onload = e => {
-      const preview = document.getElementById('photoPreview');
-      if (preview) preview.innerHTML = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
-      const btn = document.getElementById('photoRemoveBtn');
-      if (btn) btn.style.display = 'inline-flex';
+      setPreview(e.target.result, '');
+      document.getElementById('removePhotoFlag').value = '0';
     };
     reader.readAsDataURL(file);
   });
@@ -115,21 +147,39 @@
   window.openViewModal = function (id, name, strand, year, email, photoUrl) {
     const vAvatar = document.getElementById('vAvatar');
     if (!vAvatar) return;
-    if (photoUrl && photoUrl !== 'null' && photoUrl !== '') {
-      vAvatar.innerHTML = `<img src="${photoUrl}" alt="${name}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
-      vAvatar.style.background = 'none';
+    // A photo when one was uploaded, otherwise a plain "no photo" face.
+    // (Names are set as text, never as HTML.)
+    const hasPhoto = photoUrl && photoUrl !== 'null' && photoUrl !== '';
+    vAvatar.classList.toggle('is-empty', !hasPhoto);
+    if (hasPhoto) {
+      const img = document.createElement('img');
+      img.src = photoUrl;
+      img.alt = name;
+      vAvatar.replaceChildren(img);
     } else {
-      vAvatar.innerHTML = name.charAt(0).toUpperCase();
-      vAvatar.style.background = '';
+      const icon = document.createElement('i');
+      icon.className = 'fa fa-user';
+      icon.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.className = 'sr-only';
+      label.textContent = 'No photo yet';
+      vAvatar.replaceChildren(icon, label);
     }
     document.getElementById('vName').textContent  = name;
     document.getElementById('vYear').textContent  = year;
     document.getElementById('vEmail').textContent = email;
+    const vPhoto = document.getElementById('vPhoto');
+    if (vPhoto) {
+      vPhoto.textContent = hasPhoto ? 'Uploaded' : 'Not uploaded yet';
+      vPhoto.classList.toggle('is-missing', !hasPhoto);
+    }
 
     const colors = { STEM:'#1d4ed8', ABM:'#15803d', HUMSS:'#b45309', GAS:'#be185d', TVL:'#7c3aed' };
     const c = colors[strand] || '#9b1c1c';
-    document.getElementById('vStrand').innerHTML =
-      `<span style="background:${c}18;color:${c};border:1px solid ${c}33;padding:3px 11px;border-radius:20px;font-size:11px;font-weight:800">${strand}</span>`;
+    const pill = document.createElement('span');
+    pill.style.cssText = `background:${c}18;color:${c};border:1px solid ${c}33;padding:3px 11px;border-radius:20px;font-size:11px;font-weight:800`;
+    pill.textContent = strand;
+    document.getElementById('vStrand').replaceChildren(pill);
 
     showOverlay('viewOverlay');
   };
