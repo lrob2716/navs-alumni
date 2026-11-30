@@ -51,6 +51,23 @@ function _strandInit() {
 
   document.removeEventListener('click', _strandOutsideClick);
   document.addEventListener('click', _strandOutsideClick);
+
+  // The whole card opens the strand details (the ⋮ menu keeps its own actions).
+  var grid = document.getElementById('strandGrid');
+  if (grid && !grid._cardClickBound) {
+    grid._cardClickBound = true;
+    grid.addEventListener('click', _strandCardClick);
+  }
+}
+
+function _strandCardClick(e) {
+  if (e.target.closest('.strand-card-menu, .strand-view-btn, a, button, input, form')) return;
+  var card = e.target.closest('.strand-card');
+  if (!card) return;
+  var sel = window.getSelection && window.getSelection();
+  if (sel && !sel.isCollapsed && card.contains(sel.anchorNode)) return;   // selecting text, not clicking
+  var btn = card.querySelector('.strand-view-btn');
+  if (btn) openViewModal(btn);
 }
 
 function _strandOutsideClick(e) {

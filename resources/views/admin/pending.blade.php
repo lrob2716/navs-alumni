@@ -14,7 +14,10 @@
       : e($email);
 @endphp
 
-{{-- ── New accounts: registrations the school did not have on record ── --}}
+{{-- ── New accounts: registrations the school did not have on record.
+     Shown only while there is someone to approve or a rejected registration
+     to reconsider; it is the only place these accounts can be let in. ── --}}
+@if($accounts->isNotEmpty())
 <div class="panel pr-accounts" style="--delay:.04s" id="newAccounts">
   <div class="panel-header">
     <div>
@@ -25,9 +28,6 @@
     </div>
   </div>
 
-  @if($accounts->isEmpty())
-    <div class="pr-accounts-empty"><i class="fa fa-circle-check"></i> No accounts waiting. Graduates whose email the school already has are let in automatically.</div>
-  @else
   <div class="table-wrap">
     <table class="data-table pr-stack">
       <thead>
@@ -81,8 +81,8 @@
       </tbody>
     </table>
   </div>
-  @endif
 </div>
+@endif
 
 <h2 class="pr-section-title"><i class="fa fa-book-open"></i> Yearbook requests
   <small>Publishing a batch's yearbook approves its waiting requests automatically.</small>

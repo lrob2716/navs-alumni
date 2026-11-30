@@ -4,7 +4,7 @@ For school staff who run the portal. **Administrators** can do everything; **Yea
 
 ## 1. Daily checklist (administrators)
 1. **Pending Requests** (badge in the sidebar / *More* on phones):
-   - **New accounts**: approve real NAVS graduates, reject others. The row shows the strand and batch they claimed and how many others the school has for that batch. **Under 18** rows show the parent/guardian who gave consent.
+   - **New accounts** (shown only while someone is waiting, or a rejected registration is on file): approve real NAVS graduates, reject others. The row shows the strand and batch they claimed and how many others the school has for that batch. **Under 18** rows show the parent/guardian who gave consent.
    - **Yearbook requests**: the *Yearbook* column says whether it is already published. Approving sends the link if it is; otherwise they are told it is coming and get the link automatically when you publish.
 2. **Messages**: answer alumni. Your reply pauses the AI auto-reply for 15 minutes.
 3. Glance at the **Activity Log** for anything unexpected.
