@@ -11,7 +11,7 @@
         "test:e2e:richtext": "node tests/e2e/rich-text-check.mjs"
     },
     "devDependencies": {
-        "axe-core": "^4.10.2",
+        "axe-core": "^4.14.1",
         "puppeteer-core": "^25.16.0"
     }
 }
